@@ -19,9 +19,15 @@
     <Compile Include="UI\PanelGlyphs.cs" />
     <Compile Include="UI\MoonLightQoLPanel.cs" />
     <Compile Include="UI\PanelContentUI.cs" />
+    <Compile Include="UI\PanelPoliciesPage.cs" />
+    <Compile Include="UI\PanelStoragePage.cs" />
     <Compile Include="UI\PanelFeaturesPage.cs" />
     <Compile Include="UI\PanelManyCatsPage.cs" />
+    <Compile Include="UI\PanelManyCatsRows.cs" />
+    <Compile Include="UI\PanelManyCatsCatalog.cs" />
     <Compile Include="ManyCats\ManyCatsBridge.cs" />
+    <Compile Include="ManyCats\ManyCatsBridge.Maintenance.cs" />
+    <Compile Include="ManyCats\ManyCatsBridge.Actions.cs" />
     <Compile Include="ManyCats\ManyCatsAutoDiscovery.cs" />
     <Compile Include="ManyCats\Patch_ManyCats_ChunkStackBypass.cs" />
     <Compile Include="Policies\PolicyRegenerator.cs" />

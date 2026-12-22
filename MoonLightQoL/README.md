@@ -148,10 +148,16 @@ MoonLightQoL/
 │     ├─ UI/PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
 │     ├─ UI/PanelGlyphs.cs               程序化窗口图标纹理
 │     ├─ UI/MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放
-│     ├─ UI/PanelContentUI.cs            面板卡片与控件内容
+│     ├─ UI/PanelContentUI.cs            面板外壳 / 导航 / 共享绘制 helper
+│     ├─ UI/PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
+│     ├─ UI/PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
 │     ├─ UI/PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
-│     ├─ UI/PanelManyCatsPage.cs         好多猫工具箱页（全部设置、自动识别分组、对话框入口）
-│     ├─ ManyCats/ManyCatsBridge.cs       对 ManyCats 的反射读写 / 刷新 / 对话框桥接
+│     ├─ UI/PanelManyCatsPage.cs         好多猫页外壳（页签 / 布局 / 按钮 / 标签）
+│     ├─ UI/PanelManyCatsRows.cs         好多猫设置行测量与控件绘制
+│     ├─ UI/PanelManyCatsCatalog.cs      好多猫设置目录（4 页签行定义 + 自动发现追加）
+│     ├─ ManyCats/ManyCatsBridge.cs      ManyCats 反射桥核心（生命周期 / 主设置读写 / 保存）
+│     ├─ ManyCats/ManyCatsBridge.Maintenance.cs Maintenance 设置读写
+│     ├─ ManyCats/ManyCatsBridge.Actions.cs 颜色列表 / 一键全开 / 对话框 / 副作用刷新
 │     ├─ ManyCats/ManyCatsAutoDiscovery.cs 设置字段自动发现 / IL 页签映射 / 本地化键推导
 │     ├─ ManyCats/Patch_ManyCats_ChunkStackBypass.cs 堆叠 75 白名单 bypass 补强（可选安装）
 │     ├─ Policies/PolicyRegenerator.cs   方案扫描 / 选择插入 / 命名去重
