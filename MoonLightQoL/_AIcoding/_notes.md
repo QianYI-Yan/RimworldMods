@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.1
+- 版本：0.5.2
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -169,12 +169,17 @@
     - Low：`PanelManyCatsPage` 的 `__RomanceBlockAll` 行改用自有中英键 `MLQ.ManyCatsRomanceBlockAll(_Tooltip)`（ManyCats 1.1.8 缺失 `MCT_Relation_GlobalBlockRomance` 键）。
     - Low：`ManyCatsBridge.FlushPendingSaves(bool force = false)` 仅在 `WriteMainSettings()` 成功时清除 `mainDirty`，失败保留脏标记并 1 秒节流重试（避免每帧 IO）；面板关闭 / 按钮操作 / 确认一键全开使用 `force: true`，避免节流窗口内关闭面板漏写。`InvokeEnableAllFeatures` 写盘失败时同样保留 `mainDirty = true`，由后续 flush 重试。
     - 死代码清理：移除未使用的 `ManyCatsBridge.ResetRangeFinder`、`PanelManyCatsPage.AddHeaderIfKey`、`ManyCatsRow.IsFloat`；文档 stale 修正（README `Patch_SkipUploadDelay.cs`、About「四项轻量增强」、152 字段映射描述）。
-  - **死文件/孤立文件审计标记（代码审查附加）**：整文件级死文件 0 个——36 个 `.cs` 与 csproj `<Compile Include>` 36/36 对齐（拆分重构后由 30 增至 36），About / Languages / Textures 均有引用；Harmony 补丁类由 `PatchAll` 反射加载、`MoonLightQoLGameComponent` 由游戏自动实例化、`Patch_ManyCats_ChunkStackBypass` 显式 `Install`、`MLQ_InitStorageSettings.png` 由 `ContentFinder` 加载，均非孤立。保留候选：`MappedFieldCount` 为诊断属性（历史探针引用）；`Source/Directory.Build.props` 的 `RimWorldDir` 为模板遗留未用属性（无功能影响，暂留与其他模组一致）。v0.4.x 既有未使用成员（`MD3Widgets.DrawVerticalFade/DrawHoverState/MD3SegmentSlider/MD3NumberField`、`UiAnim.ResetState`、`StorageResetUtility.ApplyDefault`）仅标记，不属本版改动故未删除；`bin/obj` 被 .gitignore 忽略。
+  - **死文件/孤立文件审计标记（代码审查附加）**：整文件级死文件 0 个——37 个 `.cs` 与 csproj `<Compile Include>` 37/37 对齐（拆分 + Dialog_MD3Confirm 后由 30 增至 37），About / Languages / Textures 均有引用；Harmony 补丁类由 `PatchAll` 反射加载、`MoonLightQoLGameComponent` 由游戏自动实例化、`Patch_ManyCats_ChunkStackBypass` 显式 `Install`、`MLQ_InitStorageSettings.png` 由 `ContentFinder` 加载，均非孤立。保留候选：`MappedFieldCount` 为诊断属性（历史探针引用）；`Source/Directory.Build.props` 的 `RimWorldDir` 为模板遗留未用属性（无功能影响，暂留与其他模组一致）。v0.4.x 既有未使用成员（`MD3Widgets.DrawVerticalFade/DrawHoverState/MD3SegmentSlider/MD3NumberField`、`UiAnim.ResetState`、`StorageResetUtility.ApplyDefault`）仅标记，不属本版改动故未删除；`bin/obj` 被 .gitignore 忽略。
   - **死文件归档政策（用户追加指示）**：不直接删除死文件；已建立 `_AIcoding/_deadfiles/` 归档区（不参与编译、不被 build.bat 部署），包含 `README.md` 规则/清单与 `2026-12-23-v0.5.0-removed-unused-members.txt`（v0.5.0 清理的 3 个未使用成员片段文本存档），随 git 提交保留供以后参考。
   - **探针（隔离沙箱 Harmony + ManyCats + OgreStack + MoonLightQoL + Probe，mlq05b/c/d/e/f/g）**：最终 commit 对应 mlq05g `assertions=39 failures=0 errors=0`；确认 4 补丁 owner、`upload-dev-preserved-when-off` / `upload-dev-not-forced-when-off` / `upload-dev-forced-when-on` / `upload-official-blocked` / `upload-modsfolder-allowed`（修复开发者模式保留与官方来源拦截）、伪翻译开关生效/恢复、`Dialog_MessageBox` 延迟跳过/恢复、ManyCats 可用、`auto-discovery-mapped=152`、堆叠 bypass 生效、`stack-initial slag=75 sandstone=75 marble=75`（持久化配置二次启动验证 Mod 构造期补丁早于 ManyCats 应用；全新配置 mlq05f 为 1 且开启开关后恢复 75）、calling SetMainBool(false/true) 后自定义 12 保持且新 1 恢复 75、Maintenance/Main 设置读写与保存、RangeFinder 颜色列表读取、面板打开、ManyCats 四页签与 Features 页截图绘制 0 错误、`ConfirmEnableAllFeatures` 打开确认对话框且确认前不修改设置、`enable-all-invoked` 反射调用 `ManyCatsToolboxMod.EnableAllFeatures` 成功并改变设置。截图确认 Features 页双列、ManyCats Combat/QoL/DLC 三页双列卡片 + 说明常显 + 布局不溢出；中英 Keyed 91 键完全对齐（XML 解析通过）。
   - **最终独立复审（code-review agent 追加复核 `f67de03..6df639a`）**：确认原 High/Low 均修复、归档目录未编译/未部署、文档 stale 修正、EnableAllFeatures 目标为 ManyCats 1.1.8 `private static void`；指出唯一残余 Low（`InvokeEnableAllFeatures` 写盘失败未保留重试标记）已补修为失败置 `mainDirty = true`，随后 mlq05g 39 断言全通过并再次提交推送。
   - **大文件拆分（纯文件重组，无逻辑改动，用户请求）**：`PanelManyCatsPage.cs`（1581 → Page 372 / Rows 681 / Catalog 561）、`PanelContentUI.cs`（1342 → Core 379 / Policies 783 / Storage 210）、`ManyCatsBridge.cs`（1176 → Core 745 / Maintenance 217 / Actions 250）拆为 partial 文件；`PolicyRegenerator.cs`（1338）与 `MoonLightQoLPanel.cs`（1033）按评估保留不拆。拆分前后非空代码行逐行计数校验 0 丢失 / 0 新增，构建 0 警告 0 错误；csproj 与 README 目录结构同步，相关文件说明见「关键文件」。
   - **v0.5.1 版本收口**：上述审查修复（`6df639a` / `481732f`）与大文件拆分（`713ba81`）合并为 0.5.1 补丁版本；About.xml `modVersion`、README 与笔记版本号同步为 0.5.1（无新增玩法改动）。
+  - **v0.5.2 UI 修复与更宽屏适配**：
+    - **圆角接缝修复**：`MD3Widgets.DrawRoundedRect` 改为先把外接矩形四边/半径对齐整数像素网格（保留像素对齐的满宽，避免相邻控件独立取整产生 1px 间隙）并用固体色退化无圆角，圆角纹理设 `Clamp` + `Bilinear`；修复半透明 hover 叠加层九宫格切片在非整数坐标下出现 1px 亮/暗竖线的问题。
+    - **更宽屏多列**：`PanelFeaturesPage` 列数改为响应式 1 / 2 / 4（< 760 单列、≥ 760 双列、≥ 1450 四列），同排卡片等高；`PanelManyCatsPage` 布局从固定双列改为按最小列宽 400 自动 1–6 列（< 760 单列，≥ 760 双列，随宽度 3/4/5/6 列），分组标题 / 说明 / 颜色列表仍横跨整行，行组内等高。
+    - **主题化二次确认**：新增 `UI/Dialog_MD3Confirm.cs`（`WindowLayer.Dialog` 模态、MD3 卡片 + 主题按钮 + Esc 取消 / Enter 确认），替换 ManyCats「一键启用全部功能」的原版 `Dialog_MessageBox`；新增中英键 `MLQ.DialogConfirm` / `MLQ.DialogCancel`。
+    - **探针（ui2）**：`assertions=5 failures=0 errors=0`；校验 `FeaturesColumnsForWidth` = 1/2/4、`ManyCatsColumnsForWidth` = 1/2/3/4、面板打开、`Dialog_MD3Confirm` 打开且无原版 `Dialog_MessageBox`，截图确认 MD3 确认框与 1280 下双列布局正常。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件
@@ -184,6 +189,6 @@
 - 储物：`Source/MoonLightQoL/Storage/StorageResetUtility.cs`
 - ManyCats：`Source/MoonLightQoL/ManyCats/ManyCatsBridge.cs`（核心/主设置）、`ManyCatsBridge.Maintenance.cs`（Maintenance 设置读写）、`ManyCatsBridge.Actions.cs`（颜色列表/一键全开/对话框/副作用刷新）、`ManyCatsAutoDiscovery.cs`、`Patch_ManyCats_ChunkStackBypass.cs`
 - 补丁：`Source/MoonLightQoL/Patches/`（`Patch_PolicyLifecycle.cs`、`Patch_ZoneStockpile_RecordPreset.cs`、`Patch_ITabStorage_ResetButton.cs`、`Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`、`Patch_Game_Dispose_ClearCache.cs`、`Patch_DisablePseudoTranslation.cs`、`Patch_SkipUploadDelay.cs`、`Patch_ForceWorkshopUpload.cs`、`Patch_SpaceOnlyPause.cs`）
-- 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`（外壳/导航/共享 helper）、`PanelPoliciesPage.cs`、`PanelStoragePage.cs`、`PanelFeaturesPage.cs`、`PanelManyCatsPage.cs`（页外壳/布局）、`PanelManyCatsRows.cs`（行测量/绘制）、`PanelManyCatsCatalog.cs`（设置目录/自动发现追加）、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
+- 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`（外壳/导航/共享 helper）、`PanelPoliciesPage.cs`、`PanelStoragePage.cs`、`PanelFeaturesPage.cs`、`PanelManyCatsPage.cs`（页外壳/布局）、`PanelManyCatsRows.cs`（行测量/绘制）、`PanelManyCatsCatalog.cs`（设置目录/自动发现追加）、`Dialog_MD3Confirm.cs`（MD3 二次确认对话框）、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
 - 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
 - 构建：`build.bat`、`Source/MoonLightQoL/MoonLightQoL.csproj`

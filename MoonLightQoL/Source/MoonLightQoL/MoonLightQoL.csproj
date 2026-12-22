@@ -22,6 +22,7 @@
     <Compile Include="UI\PanelPoliciesPage.cs" />
     <Compile Include="UI\PanelStoragePage.cs" />
     <Compile Include="UI\PanelFeaturesPage.cs" />
+    <Compile Include="UI\Dialog_MD3Confirm.cs" />
     <Compile Include="UI\PanelManyCatsPage.cs" />
     <Compile Include="UI\PanelManyCatsRows.cs" />
     <Compile Include="UI\PanelManyCatsCatalog.cs" />

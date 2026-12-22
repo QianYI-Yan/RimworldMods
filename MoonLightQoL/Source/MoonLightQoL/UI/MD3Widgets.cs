@@ -81,6 +81,8 @@ namespace MoonLightQoL.UI
                 }
             }
             texture.SetPixels(pixels);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
             texture.Apply();
             return texture;
         }
@@ -141,9 +143,28 @@ namespace MoonLightQoL.UI
                 return;
             }
 
-            // 连圆角都放不下时才退化为实心矩形
+            // 对齐像素网格：九宫格切片在整数边界拼接，避免非整数坐标下亚像素采样产生 1px 接缝/重叠亮线
+            float snapX = Mathf.Round(rect.x);
+            float snapY = Mathf.Round(rect.y);
+            float snapXMax = Mathf.Round(rect.xMax);
+            float snapYMax = Mathf.Round(rect.yMax);
+            if (snapXMax <= snapX)
+            {
+                snapXMax = snapX + 1f;
+            }
+            if (snapYMax <= snapY)
+            {
+                snapYMax = snapY + 1f;
+            }
+            float snapWidth = snapXMax - snapX;
+            float snapHeight = snapYMax - snapY;
+            float snapRadius = Mathf.Clamp(Mathf.Round(radius), 0f, Mathf.Min(snapWidth, snapHeight) * 0.5f);
+            rect = new Rect(snapX, snapY, snapWidth, snapHeight);
+            radius = snapRadius;
+
+            // 无圆角或连圆角都放不下时退化为实心矩形
             // （允许 width == radius*2 的胶囊形，如细滚动条两端半圆）
-            if (rect.width < radius * 2f || rect.height < radius * 2f)
+            if (radius <= 0f || rect.width < radius * 2f || rect.height < radius * 2f)
             {
                 GUI.color = color;
                 GUI.DrawTexture(rect, SolidColorMaterials.NewSolidColorTexture(Color.white));

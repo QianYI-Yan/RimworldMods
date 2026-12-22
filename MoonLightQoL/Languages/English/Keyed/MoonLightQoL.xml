@@ -99,6 +99,8 @@
   <MLQ.ManyCatsAutoInvalid>Invalid value: {0}</MLQ.ManyCatsAutoInvalid>
   <MLQ.ManyCatsRomanceBlockAll>Globally block romance</MLQ.ManyCatsRomanceBlockAll>
   <MLQ.ManyCatsRomanceBlockAll_Tooltip>When enabled, globally blocks all romance relationships (ManyCats Maintenance romance mode set to block all); turning it off restores allowing them.</MLQ.ManyCatsRomanceBlockAll_Tooltip>
+  <MLQ.DialogConfirm>Confirm</MLQ.DialogConfirm>
+  <MLQ.DialogCancel>Cancel</MLQ.DialogCancel>
   <MLQ.ManyCatsEnableAllConfirmTitle>Enable all features?</MLQ.ManyCatsEnableAllConfirmTitle>
   <MLQ.ManyCatsEnableAllConfirmText>This enables every ManyCats Toolbox feature and immediately writes the related settings to its ModSettings config file; some features modify runtime Defs. Nothing is written to saves. Continue?</MLQ.ManyCatsEnableAllConfirmText>
 </LanguageData>

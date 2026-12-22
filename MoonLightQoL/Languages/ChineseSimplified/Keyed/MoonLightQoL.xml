@@ -99,6 +99,8 @@
   <MLQ.ManyCatsAutoInvalid>无效值：{0}</MLQ.ManyCatsAutoInvalid>
   <MLQ.ManyCatsRomanceBlockAll>全局禁止恋爱</MLQ.ManyCatsRomanceBlockAll>
   <MLQ.ManyCatsRomanceBlockAll_Tooltip>开启后全局禁止恋爱关系（ManyCats Maintenance 的恋爱模式设为全部阻止）；关闭时恢复为允许。</MLQ.ManyCatsRomanceBlockAll_Tooltip>
+  <MLQ.DialogConfirm>确定</MLQ.DialogConfirm>
+  <MLQ.DialogCancel>取消</MLQ.DialogCancel>
   <MLQ.ManyCatsEnableAllConfirmTitle>启用全部功能？</MLQ.ManyCatsEnableAllConfirmTitle>
   <MLQ.ManyCatsEnableAllConfirmText>这会启用 ManyCats Toolbox 的全部功能，并把相关设置立即写入其 ModSettings 配置文件；部分功能会修改运行期 Def。不会写入存档。是否继续？</MLQ.ManyCatsEnableAllConfirmText>
 </LanguageData>

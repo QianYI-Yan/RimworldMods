@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.5.1
+- 模组版本：0.5.2
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -78,7 +78,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 - **设置管理自动适配**：反射枚举 `ManyCatsToolboxSettings` 与 `MaintenanceSettings` 的公共字段；解析 ManyCats 自身设置页绘制方法（`DrawCombatSettings` / `DrawQolSettings` / `DrawDlcSettings` / `DrawBuildLogisticsSettings` / `RangeFinderFeature.DrawSettings` / Maintenance 设置 UI 补丁等）的 IL，自动把字段映射到对应页签；按命名约定（`MCT_Settings_<PascalField>`、`_Tooltip` / `_Tip`）自动查找本地化标签与提示；未在显式适配表中的新字段自动生成通用控件（bool 开关、int/float 字符串输入校验、string 文本输入、enum 循环切换），放入所属页签底部的「自动识别的新增设置」分组，并尝试按 `enableFoo → Features.FooFeature.ApplyCurrentSettingToDefs/ApplySettings/SettingChanged/SettingsChanged` 命名约定调用刷新方法。当前版本 IL 扫描映射了 152 个设置字段引用（页签归属），另有显式适配表提供更好用的控件（滑条、颜色列表、快捷键循环、文本校验等）。
 - **设置读写**：通过反射读写 ManyCats 自己的 `ManyCatsToolboxMod.Settings` / `MaintenanceMod.Settings`，变更后调用其 `Mod.WriteSettings()`（Additions 4 项走其 `ManyCatsToolboxSettingsApi.Set*`；部分设置调用其原版刷新方法如 `ChunkStackLimitFeature.ApplyCurrentSettingToDefs`、`HighFrequencyPatchManager.SyncNow`、`ChunkAutoHaulFeature.ApplySettings`、`EmergencySystem.SettingChanged` 等），写入目标仅为 ManyCats 的 ModSettings XML 配置文件，不写存档。
-- **功能入口**：除全部开关外，另提供 ManyCats 自带的「一键启用全部功能」按钮（点击后弹出二次确认对话框，确认后才启用并写入 ManyCats ModSettings）、紧急响应 / 撤离进度 / 殖民者分组与快捷键 / 关系控制面板入口按钮；按钮在无存档时给出 ManyCats 原文提示。
+- **功能入口**：除全部开关外，另提供 ManyCats 自带的「一键启用全部功能」按钮（点击后弹出主题化 MD3 二次确认对话框，确认后才启用并写入 ManyCats ModSettings）、紧急响应 / 撤离进度 / 殖民者分组与快捷键 / 关系控制面板入口按钮；按钮在无存档时给出 ManyCats 原文提示。
 - **堆叠 75 补强（自动常驻，无开关）**：`Patch_ManyCats_ChunkStackBypass` 仅当检测到 ManyCats 时安装，对 `ChunkStackLimitFeature.ExternalStackManagerActive()` 追加 Postfix 返回 `false`，取消其对 OgreStack / StackXXL / IncreasedStack / stackablechunks / RimToolkit 的整段白名单让路；随后由 ManyCats 自身 `ApplyCurrentSettingToDefs()` 逐 Def 检查，仅把 `stackLimit == 1` 的合格石块 / 钢渣改为 75，已有自定义上限（`!= 1`）保持不动。只改运行期 `ThingDef.stackLimit`，不写存档，不主动拆分 / 合并已有堆叠。
 
 ### 5. 游戏内自由面板
@@ -99,8 +99,8 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 左侧 MD3 导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；导航项使用与容器协调的圆角与描边。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
-  - 「功能开关」页：四张说明卡片 + 底部范围说明卡片（MD3 开关，滚动区）；宽屏双列卡片（< 760 单列），每张卡片的说明文字常显。
-  - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需二次确认）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动 MD3 设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；宽屏双列、窄屏单列，每项设置的 tooltip 说明常显在控件下方（与功能开关页一致），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
+  - 「功能开关」页：四张说明卡片 + 底部范围说明卡片（MD3 开关，滚动区）；响应式列数（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字常显。
+  - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化 MD3 二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动 MD3 设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明常显在控件下方（与功能开关页一致），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - 界面状态变化均带动画：侧栏宽度 / 标签淡入淡出、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面切换滑入淡入、条目选中与悬停、按钮 / 标题栏按钮悬停、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条拖动高亮与显隐过渡、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
 - **内容样式**：全部使用 MD3 Token 与自绘控件（卡片、按钮、复选框、开关、细滚动条），色板从 `Theme/MD3Theme.cs` 读取，无硬编码界面配色；动画统一按未缩放时间推进，游戏暂停时仍然流畅。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口；所有详细设置与功能仍集中在自由面板中。
@@ -151,6 +151,7 @@ MoonLightQoL/
 │     ├─ UI/PanelContentUI.cs            面板外壳 / 导航 / 共享绘制 helper
 │     ├─ UI/PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
 │     ├─ UI/PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
+│     ├─ UI/Dialog_MD3Confirm.cs         MD3 风格二次确认对话框（替代原版 Dialog_MessageBox）
 │     ├─ UI/PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
 │     ├─ UI/PanelManyCatsPage.cs         好多猫页外壳（页签 / 布局 / 按钮 / 标签）
 │     ├─ UI/PanelManyCatsRows.cs         好多猫设置行测量与控件绘制

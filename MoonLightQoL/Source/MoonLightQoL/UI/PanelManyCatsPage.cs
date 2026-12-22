@@ -14,10 +14,8 @@ namespace MoonLightQoL.UI
     {
         private sealed class ManyCatsLayoutEntry
         {
-            public ManyCatsRow Left;
-            public ManyCatsRow Right;
-            public int LeftIndex;
-            public int RightIndex;
+            public ManyCatsRow[] Rows;
+            public int[] Indices;
             public float Y;
             public float Height;
             public bool FullWidth;
@@ -32,6 +30,7 @@ namespace MoonLightQoL.UI
         private const float ManyCatsButtonHeight = 34f;
         private const float ManyCatsColorRowHeight = 48f;
         private const float ManyCatsHeaderHeight = 30f;
+        private const float ManyCatsMinColumnWidth = 400f;
 
         private static readonly string[] ManyCatsTabKeys =
         {
@@ -138,41 +137,55 @@ namespace MoonLightQoL.UI
                 return;
             }
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
-            bool twoColumns = contentWidth >= TwoColumnBreakpoint;
-            float columnWidth = twoColumns ? Mathf.Max(120f, (contentWidth - ManyCatsRowGap) * 0.5f) : contentWidth;
+            int columns = ManyCatsColumnsForWidth(contentWidth);
+            float columnWidth = columns > 1
+                ? Mathf.Max(120f, (contentWidth - ManyCatsRowGap * (columns - 1)) / columns)
+                : contentWidth;
 
             var layout = new List<ManyCatsLayoutEntry>();
             float y = 0f;
             for (int i = 0; i < rows.Count; i++)
             {
                 ManyCatsRow row = rows[i];
-                bool fullWidth = !twoColumns || ManyCatsRowIsFullWidth(row);
-                var entry = new ManyCatsLayoutEntry
+                if (columns <= 1 || ManyCatsRowIsFullWidth(row))
                 {
-                    Left = row,
-                    LeftIndex = i,
+                    float fullHeight = MeasureManyCatsRowHeight(row, contentWidth);
+                    layout.Add(new ManyCatsLayoutEntry
+                    {
+                        Rows = new[] { row },
+                        Indices = new[] { i },
+                        Y = y,
+                        Height = fullHeight,
+                        FullWidth = true
+                    });
+                    y += fullHeight + ManyCatsRowGap;
+                    continue;
+                }
+
+                int count = 0;
+                while (i + count < rows.Count && count < columns && !ManyCatsRowIsFullWidth(rows[i + count]))
+                {
+                    count++;
+                }
+                var groupRows = new ManyCatsRow[count];
+                var groupIndices = new int[count];
+                float rowHeight = 0f;
+                for (int k = 0; k < count; k++)
+                {
+                    groupRows[k] = rows[i + k];
+                    groupIndices[k] = i + k;
+                    rowHeight = Mathf.Max(rowHeight, MeasureManyCatsRowHeight(rows[i + k], columnWidth));
+                }
+                layout.Add(new ManyCatsLayoutEntry
+                {
+                    Rows = groupRows,
+                    Indices = groupIndices,
                     Y = y,
-                    FullWidth = fullWidth
-                };
-                if (fullWidth)
-                {
-                    entry.Height = MeasureManyCatsRowHeight(row, contentWidth);
-                }
-                else if (i + 1 < rows.Count && !ManyCatsRowIsFullWidth(rows[i + 1]))
-                {
-                    entry.Right = rows[i + 1];
-                    entry.RightIndex = i + 1;
-                    entry.Height = Mathf.Max(
-                        MeasureManyCatsRowHeight(row, columnWidth),
-                        MeasureManyCatsRowHeight(entry.Right, columnWidth));
-                    i++;
-                }
-                else
-                {
-                    entry.Height = MeasureManyCatsRowHeight(row, columnWidth);
-                }
-                layout.Add(entry);
-                y += entry.Height + ManyCatsRowGap;
+                    Height = rowHeight,
+                    FullWidth = false
+                });
+                y += rowHeight + ManyCatsRowGap;
+                i += count - 1;
             }
             float totalHeight = layout.Count > 0 ? Mathf.Max(0f, y - ManyCatsRowGap) : 0f;
 
@@ -190,14 +203,14 @@ namespace MoonLightQoL.UI
                     ManyCatsLayoutEntry entry = layout[i];
                     if (entry.FullWidth)
                     {
-                        DrawManyCatsRow(new Rect(0f, entry.Y, contentWidth, entry.Height), entry.Left, entry.LeftIndex);
+                        DrawManyCatsRow(new Rect(0f, entry.Y, contentWidth, entry.Height), entry.Rows[0], entry.Indices[0]);
                     }
                     else
                     {
-                        DrawManyCatsRow(new Rect(0f, entry.Y, columnWidth, entry.Height), entry.Left, entry.LeftIndex);
-                        if (entry.Right != null)
+                        for (int k = 0; k < entry.Rows.Length; k++)
                         {
-                            DrawManyCatsRow(new Rect(columnWidth + ManyCatsRowGap, entry.Y, columnWidth, entry.Height), entry.Right, entry.RightIndex);
+                            Rect rowRect = new Rect(k * (columnWidth + ManyCatsRowGap), entry.Y, columnWidth, entry.Height);
+                            DrawManyCatsRow(rowRect, entry.Rows[k], entry.Indices[k]);
                         }
                     }
                 }
@@ -206,6 +219,16 @@ namespace MoonLightQoL.UI
             {
                 MD3Widgets.MD3EndScrollView(viewRect, ref manyCatsScrollPosition, totalHeight, 5112, 8f);
             }
+        }
+
+        private static int ManyCatsColumnsForWidth(float width)
+        {
+            if (width < TwoColumnBreakpoint)
+            {
+                return 1;
+            }
+            int columns = Mathf.FloorToInt((width + ManyCatsRowGap) / (ManyCatsMinColumnWidth + ManyCatsRowGap));
+            return Mathf.Clamp(columns, 2, 6);
         }
 
         private static bool ManyCatsRowIsFullWidth(ManyCatsRow row)
@@ -219,11 +242,13 @@ namespace MoonLightQoL.UI
         {
             string title = ManyCatsText("MLQ.ManyCatsEnableAllConfirmTitle", true);
             string text = ManyCatsText("MLQ.ManyCatsEnableAllConfirmText", true);
-            Find.WindowStack?.Add(Dialog_MessageBox.CreateConfirmation(text, () =>
+            string confirmLabel = ManyCatsText("MLQ.DialogConfirm", true);
+            string cancelLabel = ManyCatsText("MLQ.DialogCancel", true);
+            Find.WindowStack?.Add(new Dialog_MD3Confirm(title, text, confirmLabel, cancelLabel, () =>
             {
                 ManyCatsBridge.FlushPendingSaves(force: true);
                 ManyCatsBridge.InvokeEnableAllFeatures();
-            }, false, title));
+            }));
         }
 
         private void FlushManyCatsPendingSavesIfReady()

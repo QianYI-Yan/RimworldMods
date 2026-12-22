@@ -8,6 +8,7 @@ namespace MoonLightQoL.UI
     {
         private const float FeatureCardPadding = 16f;
         private const float FeatureToggleRowHeight = 44f;
+        private const float FeaturesFourColumnBreakpoint = 1450f;
 
         private Vector2 featuresScrollPosition;
 
@@ -51,8 +52,8 @@ namespace MoonLightQoL.UI
                 MoonLightQoLMod.Settings.spaceOnlyPauses
             };
 
-            bool twoColumns = contentWidth >= TwoColumnBreakpoint;
-            float cardWidth = twoColumns ? (contentWidth - gap) * 0.5f : contentWidth;
+            int columns = FeaturesColumnsForWidth(contentWidth);
+            float cardWidth = (contentWidth - gap * (columns - 1)) / columns;
             float[] heights = new float[labelKeys.Length];
             for (int i = 0; i < heights.Length; i++)
             {
@@ -61,28 +62,19 @@ namespace MoonLightQoL.UI
 
             Rect[] cardRects = new Rect[labelKeys.Length];
             float y = 0f;
-            if (twoColumns)
+            for (int start = 0; start < labelKeys.Length; start += columns)
             {
-                for (int row = 0; row * 2 < labelKeys.Length; row++)
+                int count = Mathf.Min(columns, labelKeys.Length - start);
+                float rowHeight = 0f;
+                for (int k = 0; k < count; k++)
                 {
-                    int left = row * 2;
-                    int right = left + 1;
-                    float rowHeight = right < labelKeys.Length ? Mathf.Max(heights[left], heights[right]) : heights[left];
-                    cardRects[left] = new Rect(0f, y, cardWidth, rowHeight);
-                    if (right < labelKeys.Length)
-                    {
-                        cardRects[right] = new Rect(cardWidth + gap, y, cardWidth, rowHeight);
-                    }
-                    y += rowHeight + gap;
+                    rowHeight = Mathf.Max(rowHeight, heights[start + k]);
                 }
-            }
-            else
-            {
-                for (int i = 0; i < labelKeys.Length; i++)
+                for (int k = 0; k < count; k++)
                 {
-                    cardRects[i] = new Rect(0f, y, cardWidth, heights[i]);
-                    y += heights[i] + gap;
+                    cardRects[start + k] = new Rect(k * (cardWidth + gap), y, cardWidth, rowHeight);
                 }
+                y += rowHeight + gap;
             }
             float noteHeight = CalcWrappedHeight("MLQ.FeaturesNote".Translate(), contentWidth - FeatureCardPadding * 2f) + FeatureCardPadding * 2f;
             float totalHeight = y + noteHeight;
@@ -119,6 +111,19 @@ namespace MoonLightQoL.UI
             {
                 MD3Widgets.MD3EndScrollView(viewRect, ref featuresScrollPosition, totalHeight, 5111, 8f);
             }
+        }
+
+        private static int FeaturesColumnsForWidth(float width)
+        {
+            if (width >= FeaturesFourColumnBreakpoint)
+            {
+                return 4;
+            }
+            if (width >= TwoColumnBreakpoint)
+            {
+                return 2;
+            }
+            return 1;
         }
 
         private float MeasureFeatureCardHeight(float cardWidth, string descKey)
