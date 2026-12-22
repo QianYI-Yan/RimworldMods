@@ -1,3 +1,6 @@
+[![](https://img.shields.io/badge/Powered_by-DeepSeek_V4.1_Flash-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://www.deepseek.com/)
+[![](https://img.shields.io/badge/Powered_by-Github_Copilot-4D6BFE?style=flat-square&logo=githubcopilot&logoColor=white)](https://github.com/features/copilot)
+
 # RimWorld Mods
 
 RimWorld 模组项目合集，包含多款模组的简体中文汉化、Bug 修复补丁以及功能模组。
