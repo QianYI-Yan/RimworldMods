@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MLQ.PanelTitle>MoonLight QoL</MLQ.PanelTitle>
+  <MLQ.OpenPanel>MoonLight QoL</MLQ.OpenPanel>
+  <MLQ.OpenPanelDesc>打开 MoonLight QoL 面板：重新生成默认方案、储物筛选初始化设置。</MLQ.OpenPanelDesc>
+
+  <MLQ.WindowMinimize>最小化</MLQ.WindowMinimize>
+  <MLQ.WindowMaximize>最大化</MLQ.WindowMaximize>
+  <MLQ.WindowRestore>还原</MLQ.WindowRestore>
+  <MLQ.WindowUnminimize>恢复窗口</MLQ.WindowUnminimize>
+  <MLQ.WindowClose>关闭</MLQ.WindowClose>
+
+  <MLQ.NavSections>功能导航</MLQ.NavSections>
+  <MLQ.NavPolicies>默认方案</MLQ.NavPolicies>
+  <MLQ.NavPoliciesShort>方案</MLQ.NavPoliciesShort>
+  <MLQ.NavStorage>储物设置</MLQ.NavStorage>
+  <MLQ.NavStorageShort>储物</MLQ.NavStorageShort>
+  <MLQ.Total>总计</MLQ.Total>
+
+  <MLQ.PolicyCardTitle>重新生成默认方案</MLQ.PolicyCardTitle>
+  <MLQ.PolicyCardDesc>扫描当前游戏实际可生成的默认方案，逐条勾选或全部插入到存档对应列表底部。插入名称追加「（default）」，重名按 Windows 资源管理器规则编号为「 (2)」「 (3)」……已有方案不变。</MLQ.PolicyCardDesc>
+  <MLQ.ScanSummaryPending>正在扫描可生成的默认方案……</MLQ.ScanSummaryPending>
+  <MLQ.ScanSummary>共 {0} 项：着装 {1} / 食物 {2} / 用药 {3} / 阅读 {4}</MLQ.ScanSummary>
+  <MLQ.ScanError>扫描失败：{0}</MLQ.ScanError>
+  <MLQ.CategoryHeader>{0}（{1}）</MLQ.CategoryHeader>
+  <MLQ.CategoryApparel>着装</MLQ.CategoryApparel>
+  <MLQ.CategoryFood>食物</MLQ.CategoryFood>
+  <MLQ.CategoryDrug>用药</MLQ.CategoryDrug>
+  <MLQ.CategoryReading>阅读</MLQ.CategoryReading>
+  <MLQ.CategoryEmpty>当前游戏未生成此类方案</MLQ.CategoryEmpty>
+
+  <MLQ.Refresh>刷新列表</MLQ.Refresh>
+  <MLQ.SelectAll>全选</MLQ.SelectAll>
+  <MLQ.SelectNone>全不选</MLQ.SelectNone>
+  <MLQ.SelectAllShort>全选</MLQ.SelectAllShort>
+  <MLQ.SelectNoneShort>清空</MLQ.SelectNoneShort>
+  <MLQ.SelectedCount>已选 {0} / {1}</MLQ.SelectedCount>
+  <MLQ.InsertSelected>插入所选方案</MLQ.InsertSelected>
+  <MLQ.InsertAll>插入全部方案</MLQ.InsertAll>
+
+  <MLQ.NoActiveSave>请先进入存档后再插入方案</MLQ.NoActiveSave>
+  <MLQ.NoGeneratedPolicies>当前游戏没有可生成的默认方案</MLQ.NoGeneratedPolicies>
+  <MLQ.NoSelectionHint>勾选要插入的方案，或点击「插入全部方案」</MLQ.NoSelectionHint>
+  <MLQ.InsertResult>已追加 {0} 项：着装 {1}、食物 {2}、用药 {3}、阅读 {4}</MLQ.InsertResult>
+  <MLQ.InsertResultErrors>另有 {0} 项失败：{1}</MLQ.InsertResultErrors>
+  <MLQ.InsertFailed>插入失败（{0} 项）：{1}</MLQ.InsertFailed>
+  <MLQ.InsertEmptyResult>未追加任何方案</MLQ.InsertEmptyResult>
+  <MLQ.InsertMessage>已追加 {0} 项默认方案</MLQ.InsertMessage>
+  <MLQ.InsertMessageFailed>{0} 项插入失败：{1}</MLQ.InsertMessageFailed>
+
+  <MLQ.StorageCardTitle>储物筛选初始化</MLQ.StorageCardTitle>
+  <MLQ.StorageCardDesc>启用后，选中储物建筑（含蓝图 / 框架）时，底部指令栏会显示「初始化储存设定」按钮。点击即可恢复该建筑建造完成时的默认储存筛选与优先级；联动储物组的共享设置会一并重置。</MLQ.StorageCardDesc>
+  <MLQ.StorageControlTitle>储存初始化指令</MLQ.StorageControlTitle>
+  <MLQ.StorageInfoTitle>使用说明</MLQ.StorageInfoTitle>
+  <MLQ.StorageInfoBody>• 选中储物建筑、蓝图或框架后，底部指令栏会出现「初始化储存设定」按钮。\n• 点击即可恢复该建筑建造完成时的默认储存筛选与优先级，联动储物组共享设置一并重置。\n• 按钮不设快捷键，可在开关中启用或关闭；储存区不受影响。</MLQ.StorageInfoBody>
+  <MLQ.StorageStateOn>已启用：选中储物建筑时，底部指令栏会显示「初始化储存设定」按钮。</MLQ.StorageStateOn>
+  <MLQ.StorageStateOff>已关闭：不会显示「初始化储存设定」按钮。</MLQ.StorageStateOff>
+  <MLQ.EnableStorageResetGizmo>启用储物初始化指令按钮</MLQ.EnableStorageResetGizmo>
+  <MLQ.StorageResetCommandLabel>初始化储存设定</MLQ.StorageResetCommandLabel>
+  <MLQ.StorageResetCommandDesc>用该建筑建造完成时的默认储存设定替换当前储存筛选与优先级；联动储物组共享设置会一并重置。</MLQ.StorageResetCommandDesc>
+  <MLQ.StorageResetDone>已初始化 {0} 个储物目标的储存设定</MLQ.StorageResetDone>
+  <MLQ.StorageResetFailed>没有可初始化的储物目标</MLQ.StorageResetFailed>
+</LanguageData>

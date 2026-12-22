@@ -1,0 +1,137 @@
+# MoonLight QoL
+
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成与储物筛选初始化两项增强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
+
+- Package ID：`yintx.deepseek.moonlightqol`
+- 支持版本：RimWorld 1.7
+- 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
+- 界面语言：简体中文 / English
+
+## 功能
+
+### 1. 重新生成默认方案
+
+打开面板后会扫描当前游戏（含已启用 DLC、Def 注入及 Harmony 补丁）实际可生成的默认方案，并按四大类型展示真实数量与逐条列表：
+
+| 类型 | 来源 |
+|------|------|
+| 着装 | `OutfitDatabase` 构造时生成的开局方案（含 Ideology 奴隶、Odyssey 太空旅者等条件方案） |
+| 食物 | `FoodRestrictionDatabase` 构造时生成的开局方案（含 Ideology 饮食限制等） |
+| 用药 | 全部 `DrugPolicyDef` 生成的用药方案（含其他模组添加 / 动态注入的 def） |
+| 阅读 | `ReadingPolicyDatabase` 构造时生成的阅读方案（含 DLC / 书籍类 Def 条件方案） |
+
+操作方式：
+
+- 面板顶部指标条显示合计数量与各类型数量；每类型独立卡片内列出全部实际生成的方案名称（大屏下按双列排列）。
+- 可逐条点击勾选，也可按类型「全选 / 清空」或全局「全选 / 全不选」；「刷新列表」会重新扫描当前游戏数据。
+- 「插入所选方案」仅追加已勾选条目；「插入全部方案」追加全部条目。
+- 插入时按「着装 → 食物 → 用药 → 阅读」顺序，将方案通过目标数据库的 `MakeNew*()` 分配到新 id 并追加到列表底部，再用 `CopyFrom()` 复制筛选 / 用药配置。
+- **命名规则（仅作用于本模组本次插入的方案）**：
+  - 基础名为模板原本地化 `label`，尾部追加 `（default）`（若已以 `（default）` 结尾则不重复）。
+  - 以当前数据库全部现有 label（不区分大小写）+ 本批次已插入名称为占用集合；冲突时按 Windows 资源管理器编号规则依次使用 `名称（default） (2)`、` (3)`……
+  - 已有方案、新游戏原方案、手动改名方案及其默认方案指针均不会被修改；不向存档写入自定义持久化元数据。
+- 改名兼容：原版方案改名弹窗的正则不允许括号且长度上限为 28；本模组对 `Dialog_RenamePolicy.NameIsValid` 与 `Dialog_Rename<Policy>.MaxNameLength` 做了低风险 Postfix，使 `（default）` / `(2)` 等名称可正常改名（上限 64）。
+
+边界：仅在 `GameComponent.StartedNewGame` / `Scenario.PostGameStart` 里向存档额外追加、完全不经过数据库生成流程的模组方案不会进入扫描集合；通过数据库构造 / 生成器 / Harmony 补丁 / `DrugPolicyDef` 注入的方案均会被扫描到。
+
+### 2. 储物筛选初始化
+
+选中储物建筑（含 `Blueprint_Storage` 蓝图、带储物组的 `Frame` 框架，以及建筑上的 `IStoreSettingsParent` ThingComp，如炮塔弹药 / 生化舱营养等）时，底部指令栏复制 / 粘贴储存设定按钮旁会显示「初始化储存设定」按钮：
+
+- 一键用该建筑**建造完成时的默认储存设定**替换当前储存筛选与优先级：
+  - 优先读取 `BuildDef.building.defaultStorageSettings`（含原版 `ResolveReferences` 从 `fixedStorageSettings` 生成的运行时默认设定）；
+  - 若为空，则复刻 `PostMake` 初始状态：空筛选 + 父级储存优先级（无父级时为 Normal）。
+- 每次点击实时读取默认设定与 `GetParentStoreSettings()`，兼容运行时修改 Def / 默认值或自定义 `IStoreSettingsParent` 的模组。
+- 联动储物组（`IStorageGroupMember` / `StorageGroup`）的 `GetStoreSettings()` 共享设置，写入时全组一起重置。
+- 不作用于 `Zone_Stockpile` 储存区。
+- 可在面板的「储物设置」页中通过 MD3 开关关闭该指令按钮（设置默认开启，写入 ModSettings）。
+- 指令不设默认快捷键；多选时所有选中储物目标按有效 `StorageSettings` 引用去重后一并重置。
+
+### 3. 游戏内自由面板
+
+- **入口**：右下角全局功能按钮（与 ManyCats Toolbox Continued 相同的 `PlaySettings.DoPlaySettingsGlobalControls` 追加挂点，使用 `TexButton.OpenInspectSettings` 图标）。
+- **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 柔和阴影；顶部标题栏含应用图标、标题与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 MD3 Error 红色高亮）。
+- **类 Windows 非模态行为**：
+  - 位于 `WindowLayer.GameUI` 且 `absorbInputAroundWindow = false`、`forcePause = false`、`preventCameraMotion = false`：面板打开时不暂停游戏、不阻挡其他窗口与地图交互。
+  - 点击其他窗口时按 `WindowStack` 规则由被点击窗口置前，本面板自动让位；再次点击本面板则重新置前；其他 `Dialog` / 浮窗层级窗口始终可正常交互。
+  - 拖动标题栏与右下角缩放均通过 `WindowUpdate` 每帧读取全局鼠标位置（`UI.MousePositionOnUIInverted`）驱动；光标快速移动或移出窗口时不会丢事件、断触。
+- **窗口行为**：
+  - 仅标题栏区域可拖动；右下角自绘缩放抓手可调整大小（最小 820×560 内容区，受屏幕边界约束）；普通窗口默认按大屏尺寸（最大 1340×840 内容区）居中并避开顶部消息区域。
+  - 最小化折叠为仅标题栏，可点击标题栏按钮或双击标题栏恢复；最大化填满屏幕并保留外边距；普通窗口位置 / 大小在本次游戏会话内记忆。
+  - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭，只有标题栏关闭按钮会调用 `Close()`。
+- **平板 / 大屏结构**：
+  - 左侧 MD3 导航栏（大屏为展开式导航 + 数量徽标，窄窗口自动折叠为紧凑图标栏）：切换「默认方案」与「储物设置」两个页面。
+  - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动双列分类卡片网格（宽屏双列、窄屏单列）；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。
+  - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠。
+- **内容样式**：全部使用 MD3 Token 与自绘控件（卡片、按钮、复选框、开关、细滚动条），色板从 `Theme/MD3Theme.cs` 读取，无硬编码界面配色。
+- 不注册原版 `Options → Mod Settings` 的 `SettingsCategory()` / `DoSettingsWindowContents()`，所有设置与功能都在该自由面板中。
+
+## 通用兼容策略
+
+不针对具体 Mod 名单硬编码，按类别 / 公共接口做通用兼容：
+
+- **方案类**：扫描通过构造全新方案数据库复用原版生成流程，天然纳入 DLC 条件、`DefDatabase<DrugPolicyDef>` 与任何修改构造 / 生成器的 Harmony 补丁；插入通过 `MakeNew*()` + `Policy.CopyFrom()` 公共契约；命名去重纯数据驱动，不修改已有方案 label / 默认指针；改名兼容只挂原版公共改名弹窗。
+- **储物 / 筛选类**：只依赖 `IStoreSettingsParent`、`IStorageGroupMember`、`Building_Storage` / `Blueprint_Storage` / `Frame`、`StorageSettings.CopyFrom` 等公共契约；指令注入在 `StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` 公共出口并以物化列表追加（与同样 Postfix 该方法的筛选 / 复制粘贴类 Mod 顺序无关）；不 Patch `Building_Storage.GetGizmos` 或筛选 UI。
+- **底栏按钮 / 窗口类**：`PlaySettings.DoPlaySettingsGlobalControls` Postfix 只向 `WidgetRow` 追加图标，不清理 / 替换已有按钮；面板为独立 `Window` 子类与独立 MD3 命名空间，不触碰 `Dialog_ModSettings` 或其他模组窗口。
+
+## 模组元数据声明
+
+`About/About.xml` 面向游戏与原版 / 第三方模组管理器（RimWorld、RimSort、RimArcho 等）声明：
+
+- 基本信息：`name`、`author`、`packageId`、`url`、`modVersion`、`supportedVersions`（仅 1.7）、`description`
+- 前置依赖：`modDependencies` 声明 Harmony（`brrainz.harmony`，含 `displayName` 与 `steamWorkshopUrl`）
+- 加载顺序：`loadAfter` 声明 `brrainz.harmony`，确保依赖先加载再挂载 Harmony 补丁
+
+无需声明 DLC 依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据。
+
+## 目录结构
+
+```
+MoonLightQoL/
+├─ About/About.xml                       模组元数据与描述
+├─ Assemblies/MoonLightQoL.dll           构建产物
+├─ Languages/
+│  ├─ ChineseSimplified/Keyed/MoonLightQoL.xml
+│  └─ English/Keyed/MoonLightQoL.xml
+├─ Textures/UI/Commands/MLQ_InitStorageSettings.png
+├─ Source/
+│  ├─ Directory.Build.props
+│  └─ MoonLightQoL/
+│     ├─ MoonLightQoL.csproj
+│     ├─ MoonLightQoLMod.cs              Mod 入口 / Settings / Harmony PatchAll
+│     ├─ MoonLightQoLSettings.cs         持久化设置
+│     ├─ Theme/MD3Theme.cs               MD3 主题 Token
+│     ├─ UI/MD3Widgets.cs                自绘 MD3 控件库
+│     ├─ UI/PanelGlyphs.cs               程序化窗口图标纹理
+│     ├─ UI/MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 缩放
+│     ├─ UI/PanelContentUI.cs            面板卡片与控件内容
+│     ├─ Policies/PolicyRegenerator.cs   方案扫描 / 选择插入 / 命名去重
+│     ├─ Storage/StorageResetUtility.cs  储物目标收集 / 默认设定重置 / 指令
+│     └─ Patches/                        3 个 Harmony 补丁文件
+├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
+├─ README.md
+└─ _AIcoding/_notes.md                   开发笔记与调研结论
+```
+
+## 构建与部署
+
+需要 .NET 10 SDK（`net10.0`，NuGet 引用 `Krafs.Rimworld.Ref 1.7.5041` 与 `Lib.Harmony 2.4.3`）。
+
+直接运行项目根目录的 `build.bat`：
+
+```bat
+build.bat
+```
+
+脚本会执行：
+
+1. `dotnet build Source\MoonLightQoL\MoonLightQoL.csproj -c Release`
+2. 将 `Assemblies\MoonLightQoL.dll`、`About`、`Languages`、`Textures`、`Defs` 与 `Source`（不含 `bin/obj`）部署到
+   `D:\app\game\steam\steamapps\common\RimWorld\Mods\MoonLightQoL`
+
+设置环境变量 `MLQ_NO_PAUSE=1` 可让脚本结束时不等待按键。
+
+## 许可与链接
+
+- 源码仓库：[github.com/QianYI-Yan/RimworldMods](https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL)
+- 本项目采用 CC BY-NC-SA 4.0 协议授权（见工作区根目录 [LICENSE](../LICENSE)）。

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>MoonLight QoL</name>
+  <author>yintx</author>
+  <packageId>yintx.deepseek.moonlightqol</packageId>
+  <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>MoonLight QoL 为游戏内常用操作提供两项轻量增强：
+
+[b]1. 重新生成默认方案[/b]
+扫描当前游戏（含 DLC 与模组数据）实际可生成的着装 / 食物 / 用药 / 阅读默认方案，显示每类真实数量与逐条列表。你可以勾选任意单个或多个方案，也可以一键插入全部，将所选方案追加到当前存档对应类型列表底部。由本模组插入的方案名称会自动追加「（default）」；重名时按 Windows 资源管理器机制编号为「 (2)」「 (3)」……已有方案、新游戏原方案与手动改名方案不会被改动。
+
+[b]2. 初始化储物设定[/b]
+选中储物建筑（含蓝图 / 框架）时，在底部指令栏复制 / 粘贴储存设定按钮旁新增「初始化储存设定」按钮。点击即可用该建筑建造完成时的默认储存设定（默认筛选与优先级）替换当前储存设定，联动储物组的共享设置会一并重置。
+
+[b]界面与样式[/b]
+模组设置与功能区位于游戏内独立非模态自由面板中：点击右下角全局功能按钮唤出，窗口仿 Windows 桌面应用外观（标题栏、最小化 / 最大化 / 关闭、标题栏拖动与右下角缩放，仅可手动关闭）；不阻挡其他窗口与地图交互，点击其他窗口时自动让位。内部采用 Google Material Design 3（MD3）风格与控件，并使用面向平板 / 大屏的导航栏 + 指标条 + 双列类别卡片 + 底部操作栏结构（窄窗口自动折叠为单列 / 紧凑导航）。
+
+[b]前置需求[/b]
+需要前置库 Harmony（brrainz.harmony），请在启用本模组时同时启用；模组关系已通过 About.xml 的依赖与加载顺序声明，模组管理器会自动将其排在 Harmony 之后。
+
+[b]兼容性[/b]
+按类别与游戏公共接口做通用兼容，不针对特定模组名单硬编码：方案扫描走数据库生成流程并兼容 Def 注入与 Harmony 补丁；储物设定通过 IStoreSettingsParent / IStorageGroupMember / StorageSettingsClipboard 公共契约接入，兼容筛选类、联动储物组类与运行时修改默认设定的模组；底栏按钮以追加方式注入，不覆盖其他模组的全局按钮。
+
+内置简体中文与英文界面。
+
+[url=https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL]github.com/QianYI-Yan/RimworldMods[/url]</description>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+  </loadAfter>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+</ModMetaData>

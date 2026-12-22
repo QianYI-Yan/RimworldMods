@@ -1,0 +1,6 @@
+# 构建中间产物
+Source/**/bin/
+Source/**/obj/
+
+# 调试符号
+Assemblies/*.pdb
