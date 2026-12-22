@@ -271,6 +271,10 @@ namespace MoonLightQoL.UI
 
         private ResizeEdges HitTestActiveResizeEdges(Vector2 mouse)
         {
+            if (maximized)
+            {
+                return ResizeEdges.None;
+            }
             ResizeEdges edges = HitTestResizeEdges(mouse);
             if (minimized)
             {
