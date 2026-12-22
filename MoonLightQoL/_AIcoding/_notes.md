@@ -102,7 +102,7 @@
 - 仅 `GameComponent.StartedNewGame` 追加、不经过数据库生成流程的方案不会扫描到。
 - 只显示复用 `CopyPasteGizmosFor` 的储物对象；若某 Mod 完全重写 `GetGizmos` 且不调用该公共出口，则不会出现本模组按钮（符合通用接口兼容策略）。
 - csproj 按需求构建 `net10.0` 并引用 `Krafs.Rimworld.Ref 1.7.5041`；About 只声明 1.7（不标注需求外版本）。
-- 版本 0.2.0 已本地 git 提交（含 About / README / 笔记 / DLL 同步）；未推送远程，`source-only` 未改动（默认只推 `main`，需明确要求才同步 `source-only`）。
+- 版本 0.2.0 已 git 提交并推送 `origin/main`（含 About / README / 笔记 / DLL 同步）；`source-only` 未改动（默认只推 `main`，需明确要求才同步 `source-only`）。
 
 ## 关键文件
 
