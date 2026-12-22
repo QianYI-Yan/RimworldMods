@@ -50,15 +50,19 @@
   <MLQ.InsertMessageFailed>{0} 项插入失败：{1}</MLQ.InsertMessageFailed>
 
   <MLQ.StorageCardTitle>储物筛选初始化</MLQ.StorageCardTitle>
-  <MLQ.StorageCardDesc>启用后，选中储物建筑（含蓝图 / 框架）或储存区时，底部指令栏会显示「初始化储存设定」按钮。点击即可恢复默认储存筛选与优先级；模组建筑默认筛选为空时回退到其固定可存筛选；联动储物组的共享设置会一并重置。</MLQ.StorageCardDesc>
+  <MLQ.StorageCardDesc>启用后，选中储物建筑（含蓝图 / 框架）或储存区时，底部指令栏及储物标签页会显示「初始化储存设定」按钮。有有效默认数据时才恢复筛选与优先级；无数据时保持原设定不变。</MLQ.StorageCardDesc>
   <MLQ.StorageControlTitle>储存初始化指令</MLQ.StorageControlTitle>
   <MLQ.StorageInfoTitle>使用说明</MLQ.StorageInfoTitle>
-  <MLQ.StorageInfoBody>• 选中储物建筑、蓝图、框架或储存区后，底部指令栏会出现「初始化储存设定」按钮。\n• 点击即可恢复建造完成时的默认储存筛选与优先级；若模组建筑的默认筛选为空，则使用其固定可存筛选，避免重置为全禁用；联动储物组共享设置一并重置。\n• 储存区会恢复为对应预设（垃圾 / 尸体储存区按标签识别，其余恢复默认储存区）。\n• 按钮不设快捷键，可在开关中启用或关闭。</MLQ.StorageInfoBody>
-  <MLQ.StorageStateOn>已启用：选中储物建筑时，底部指令栏会显示「初始化储存设定」按钮。</MLQ.StorageStateOn>
-  <MLQ.StorageStateOff>已关闭：不会显示「初始化储存设定」按钮。</MLQ.StorageStateOff>
+  <MLQ.StorageInfoBody>• 选中储物建筑、蓝图、框架或储存区后，底部指令栏与储物标签页会出现「初始化储存设定」按钮。\n• 只有解析到有效默认数据时才写入：默认筛选 → 显式固定筛选 → 有效父级筛选；显式空固定筛选保持为空。\n• 未获取到有效默认数据、区域预设未记录或共享组默认不明确时，目标保持原设定不变（no-op）并提示；不会写入空筛选或猜测值。\n• 联动储物组共享设置按组只重置一次；按钮不设快捷键，可在开关中启用或关闭。</MLQ.StorageInfoBody>
+  <MLQ.StorageStateOn>已启用：选中储物目标时，底部指令栏与储物标签页会显示「初始化储存设定」入口。</MLQ.StorageStateOn>
+  <MLQ.StorageStateOff>已关闭：不会显示「初始化储存设定」入口。</MLQ.StorageStateOff>
   <MLQ.EnableStorageResetGizmo>启用储物初始化指令按钮</MLQ.EnableStorageResetGizmo>
   <MLQ.StorageResetCommandLabel>初始化储存设定</MLQ.StorageResetCommandLabel>
-  <MLQ.StorageResetCommandDesc>用该建筑建造完成时的默认储存设定替换当前储存筛选与优先级；默认筛选为空时使用其固定可存筛选；储存区恢复默认预设；联动储物组共享设置会一并重置。</MLQ.StorageResetCommandDesc>
+  <MLQ.StorageResetTabButton>重置</MLQ.StorageResetTabButton>
+  <MLQ.StorageResetCommandDesc>用解析到的有效默认储存设定替换当前储存筛选与优先级；优先默认设定，其次显式固定筛选（即使为空），再次有效父级筛选；无有效数据时保持原设定不变；联动储物组共享设置会一并重置。</MLQ.StorageResetCommandDesc>
   <MLQ.StorageResetDone>已初始化 {0} 个储物目标的储存设定</MLQ.StorageResetDone>
   <MLQ.StorageResetFailed>没有可初始化的储物目标</MLQ.StorageResetFailed>
+  <MLQ.StorageResetSkipped>已跳过 {0} 个未获取到有效默认数据的目标，原设定保持不变</MLQ.StorageResetSkipped>
+  <MLQ.StorageSkipNoDefaultData>未获取到有效的默认储存设定</MLQ.StorageSkipNoDefaultData>
+  <MLQ.StorageSkipUnknownZonePreset>未记录该储存区的构造预设</MLQ.StorageSkipUnknownZonePreset>
 </LanguageData>

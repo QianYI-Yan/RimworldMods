@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.3.5
+- 版本：0.4.0
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -53,7 +53,7 @@
 - 读档：`SavedGameLoaderNow.LoadGameFromSaveFileNow()` 也先 `new Game()`，随后 Scribe 深加载以存档方案列表覆盖数据库列表。
 - 数据库方法：`MakeNew*()` 分配 `max(id)+1` 并追加到列表底部；`CopyFrom()` 复制筛选 / 用药条目 / 来源 def，但不复制 `label`。
 - 原版改名：`Dialog_RenamePolicy.ValidNameRegex = "^[\\p{L}0-9 '\\-]*$"` 不允许括号；`Dialog_Rename<T>.MaxNameLength = 28`。
-- 边界：仅在 `GameComponent.StartedNewGame` / `Scenario.PostGameStart` 中额外追加方案且不走数据库生成器的模组，不会被全新数据库扫描捕获。
+- 边界：仅在 `GameComponent.StartedNewGame` / `Scenario.PostGameStart` 中额外追加方案且不走数据库生成器的模组，不会被全新数据库扫描捕获（v0.4.0 起由新游戏生命周期基线捕获；旧存档回退再以组件图 / Def 引用扫描补充，见 v0.4.0 章节）。
 
 ### 储物默认设定机制
 
@@ -117,7 +117,7 @@
 - v0.3.0 探针（1.7.5041）：`sourceOk=True`（27 项内置方案来源全部正确：Apparel 4 Core + Ideology Slave + Odyssey Spacefarer、Food 6 Core + 4 Ideology、Drug 4 Core、Reading 5 Core + Anomaly Tomes + Odyssey Maps；伪造 `DrugPolicyDef.modContentPack` 解析为 `Probe Test Mod`，`ludeon.rimworld.ideology` 归一为 `Ideology`）、`cursorSystemOk=True`（8 种边 / 角映射到 `EwResize` / `NsResize` / `NwseResize` / `NeswResize` 并实际 Apply / RestoreDefault）、`resizeHitOk=True`（可见卡片外 1px 返回 None、卡片内边缘返回对应边、右上角 6、关闭按钮区 0）、其余存储 / 缓存 / 模态 / 选择 / 窗口动画回归全部通过，`errors=0`；截图确认项目块背景、名称与右侧低可视度来源。
 - 尚未用真实鼠标输入自动化验证按钮点击后的即时反馈与缩放光标观感（命中区、缩放数学、光标纹理与窗口动画已由探针逐项验证；拖拽与缩放继续采用 `WindowUpdate` 全局轮询）。
 - 仅 `GameComponent.StartedNewGame` 追加且既无自定义 `*PolicyDef` 标签匹配、也未被任何 `GameComponent` 字段持有的方案仍无法识别（会与玩家自建方案无法区分）；自带 `*PolicyDef` 或由组件持有引用的模组方案（如种族专属着装）自 v0.3.5 起可发现。
-- 只显示复用 `CopyPasteGizmosFor` 的储物对象；若某 Mod 完全重写 `GetGizmos` 且不调用该公共出口，则不会出现本模组按钮（符合通用接口兼容策略）。
+- 底部指令仍只注入 `CopyPasteGizmosFor` 公共出口；完全不调用该出口的自定义储物界面自 v0.4.0 起由 `ITab_Storage.FillTab` 兜底「重置 / Reset」按钮覆盖；两者都无有效默认数据时保持原设定不变（no-op）。
 - csproj 按需求构建 `net10.0` 并引用 `Krafs.Rimworld.Ref 1.7.5041`；About 只声明 1.7（不标注需求外版本）。
 - v0.3.1 code-review 修复探针（1.7.5041）：`cursorRestoreOk=True`（通过 `Waylith.EngineApplication.Instance.Window.Cursor` 校验：自定义光标 baseline → 系统缩放光标 → `RestoreDefault` 后恢复为同一 baseline 对象）、`openAnimStartedOk/openAnimOk=True`（打开时 94% 居中起始并缓动到目标）、`clampOk=True`（右 / 左 / 超大矩形与 `SetInitialSizeAndPosition` 均保留可抓取标题栏）、`buttonAnimOk/statusAnimOk=True`（选择切换时 `enabledT` / 状态可见度出现中间帧并收敛）、`scrollbarAnimOk=True`、`minimizeVisualOk=True`（折叠中仍为 Minimize kind 且内容裁切）、`glyphAnimOk=True`（最大化后 6312=1 / 6311=0）、`closeAnimOk/preCloseRectOk=True`（关闭中间帧缩放、结束后窗口移除且 `lastNormalRect` 保持普通窗口矩形），此前全部回归通过，`errors=0`；截图确认最小化中内容随卡片裁切、最大化按钮显示还原图标、关闭中卡片缩退。
 - v0.3.2 探针（1.7.5041）：`topEdgeOk=True`（上边缘点命中 Top=4，`TryBeginResizeAt` 进入 resizing 且不进入 dragging）、`dragGuardOk=True`（上边缘点 `CanStartWindowDrag=False`、标题栏内部 True）、`maxRestoreOk=True`（最大化拖动还原到旧尺寸 1000×700，位置按光标比例计算 (140,50) 并进入 dragging）、`pendingReleaseOk=True`（未按鼠标时 pending 清除且保持最大化）、`reflowOk=True`（1500→1200 宽度变化：Apparel 条目 LayoutY 0→27.32→44、卡片高度 136→163.34→180，中间帧严格处于起止之间），`errors=0`；截图确认重排中间帧块平滑移动。
@@ -131,12 +131,22 @@
   - 探针结果（完整 loadout，`setup/diag` 0 error，仅 2 条无关启动错误 DeflectorShields 等）：`SCAN Apparel=7 (含 Kiiro) / Food=10 / Drug=5 / Reading=7`；`KIRO_ENTRY Apparel:Kiiro=[Kiiro Race]`；`INSERT_ALL total=29 errors=0`，各类型均生成「（default）」副本并保留原方案；`MODSTORE`（经真实 `Thing.GetGizmos()` 找到并执行本模组指令）`ASF_Basket fresh=0 def=0 → after=531 prio=Important`、`ASF_BigShelf → 5677`、`Vin_FR → 792`、`sbz_Fridge → 1467`、`ASF_MeatHook → 217`；`ZONE_RESET default before=0 after=5239 cmd=True`；`ZONE_DUMP_RESET after=365 expected=365 cmd=True`；原始 `Shelf` 重置 3017 保持与默认一致；Kiiro 等新插入方案不产生错误。
   - 文档同步：About.xml / README / 中英 Keyed 更新储物区支持、空默认筛选回退与模组方案发现说明，版本 0.3.5。
 
+- v0.4.0 通用化兼容重构 + 非破坏性底线（本机完整 loadout 探针，含 `savestoragesettings`、ASF、Warehouse、Neat、Fridge、KV 等）：
+  - **项目功能底线**：只读行为（启动 / 加载 / 打开面板 / 扫描 / 基线捕获）不得写入游戏或存档数据；无有效默认数据或未显式触发时保持原设定不变（no-op），禁止写入空筛选 / 猜测值 / 无条件 `EverStorable`；多目标按目标隔离；基线捕获只复制到本模组 GameComponent，失败不写入伪造空基线。
+  - **方案基线**：`Patches/Patch_PolicyLifecycle.cs` 在 `Game.InitNewGame` 前缀开始捕获、`GameComponentUtility.StartedNewGame` 后缀（晚于场景 PostGameStart 与全部组件 StartedNewGame）完成基线；`MakeNew*` Postfix 记录调用栈所属模组作为来源；`Policies/PolicyBaseline.cs` 将四类基线方案 + 来源 + 区域预设通过 `MoonLightQoLGameComponent.ExposeData` Scribe 持久化；旧存档回退为按会话缓存一次的全新 DB + 单次组件图扫描（字段 / 属性 / 字典键值 / 嵌套模组对象）+ 自定义 `*PolicyDef` 标签匹配 + 结构指纹去重；即使已有基线，扫描也会补充后来懒生成且能被 Def / 组件引用识别的模组方案。
+  - **方案命名 / 改名**：`MaxPolicyNameLength=64` 与 `AllocateInsertedLabel` 共享，插入名截断到 `<64`（探针 `len1=63 len2=63`）；`NameIsValid` Postfix 仅在原版 `InvalidName` 或空原因时接受可打印无控制字符名称，不覆盖其他模组自定义拒绝理由；`MaxNameLength` Postfix 使用共享常量。
+  - **储物默认解析**：`TryApplyDefault` 返回 `HasData` / 跳过原因；规则为：默认允许 > 0 → 默认；否则显式 `fixedStorageSettings != null`（即使为空也保留）→ 固定筛选；否则 `GetParentStoreSettings()` 有允许项 → 父级筛选；再否则 no-op。优先级来源与筛选来源分离；共享 StorageGroup 按组只重置一次并优先取选中成员默认；非建筑 `IStoreSettingsParent` / ThingComp 不再被 `def.building` 拦截。
+  - **目标发现 / 入口**：`CopyPasteGizmosFor` Postfix 读取 `StorageSettings.owner` 验证选中归属（Thing / Comp / Zone_Stockpile / StorageGroup / 炮塔 gun / ParentHolder），`HarmonyPriority(Priority.Last)`；新增 `ITab_Storage.FillTab` Postfix 兜底重置按钮与 `ResetFromOwner`；`Patch_ZoneStockpile_RecordPreset` 记录构造预设并按 zone.ID 持久化（`ImportZonePresets` 修复 `StorageSettingsPreset : byte` 的 `Enum.IsDefined` 类型问题）；未知预设 / 非 Zone_Stockpile 区域跳过不猜标签；`Game.Dispose` / 组件构造清理缓存与预设表。
+  - **探针结果（setup/diag 0 error，仅 2 条无关启动错误 DeflectorShields 等）**：`BASELINE has=True`；`READONLY_POLICY before=30 after=30 labelsUnchanged=True`；`SCAN Apparel=8`（Kiiro→`Kiiro Race`、探针组件注入 `ProbeInjectedOutfit`→`Probe (test only)`）/ Food=10 / Drug=5 / Reading=7；`NODATA_NOOP applied=False before=1 after=1 steel=True`；`EMPTYFIXED applied=True before=1 after=0`；`UNKNOWNZONE_NOOP applied=False before=1 after=1 steel=True`；`SHELF_RESET 3017 prio=Preferred`；`MODSTORE ASF_Basket 0→531/Important、ASF_BigShelf 0→5677/Important、Vin_FR 0→792/Normal、sbz_Fridge 0→1467/Preferred、ASF_MeatHook 0→217/Important`；`ZONE_DEFAULT 5239==expected`、改名垃圾区 `365==expected`、改名尸体区 `355==expected`、预设导出/清空/导入往返 `ids=6 after=365 expected=365`；`OWNER_RESET ok=True after=3017 itabPatched=True`；`INSERT_ALL total=30 errors=0`、`BASELINE_STABLE_AFTER_INSERT total=30`、`LONG_LABEL len1=63 len2=63`、`RENAME accepted=True maxNameLen=64`；`BASELINE_ROUNDTRIP exportedOutfits=8 hasAfterClear=False legacyTotal=30 hasAfterImport=True importedTotal=30`；`READONLY_PANEL before=3017 after=3017 same=True`；面板打开截图无异常。
+  - **ITab 兜底按钮隔离沙箱验证**（`probe.mjs`，仅 Harmony + MoonLightQoL + Probe，未动玩家 loadout）：`itab-patch postfix=[yintx.deepseek.moonlightqol]`；选中木架并打开 `ITab_Storage` 后截图确认顶部栏 `Priority: Preferred | Reset | X` 排布正常，按钮位于 (174,10,96×26) 不与优先级 / 关闭按钮重叠，`errors=[startup:0 setup:0 spawn-shelf:0 tab:0]`。
+  - **已知测试边界**：探针未做真实鼠标点击 ITab 兜底按钮 / 真实存读档 Scribe 往返（已做 Export/Import 与预设往返）；完整未加载 QoL 的独立基准探针未单独运行，改以“作用前初始值采样 + 只读回归（before/after 一致）”验证本模组未污染初始数据。（验证期间玩家 Archo 计划发生过外部变更，后续 ITab 验证改用隔离沙箱，未改动玩家计划。）
+
 ## 关键文件
 
 - 入口与设置：`Source/MoonLightQoL/MoonLightQoLMod.cs`、`MoonLightQoLSettings.cs`
-- 方案：`Source/MoonLightQoL/Policies/PolicyRegenerator.cs`
+- 方案：`Source/MoonLightQoL/Policies/PolicyRegenerator.cs`、`PolicyBaseline.cs`
 - 储物：`Source/MoonLightQoL/Storage/StorageResetUtility.cs`
-- 补丁：`Source/MoonLightQoL/Patches/Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`
+- 补丁：`Source/MoonLightQoL/Patches/`（`Patch_PolicyLifecycle.cs`、`Patch_ZoneStockpile_RecordPreset.cs`、`Patch_ITabStorage_ResetButton.cs`、`Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`、`Patch_Game_Dispose_ClearCache.cs`）
 - 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
 - 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
 - 构建：`build.bat`、`Source/MoonLightQoL/MoonLightQoL.csproj`

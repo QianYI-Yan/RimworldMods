@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -89,9 +90,10 @@ namespace MoonLightQoL.Policies
         }
     }
 
-    public static class PolicyRegenerator
+    public static partial class PolicyRegenerator
     {
         public const string DefaultSuffix = "（default）";
+        public const int MaxPolicyNameLength = 64;
 
         private sealed class PolicyTemplateSource
         {
@@ -138,7 +140,10 @@ namespace MoonLightQoL.Policies
         public static PolicyScanResult ScanAll()
         {
             PolicyScanResult result = new PolicyScanResult();
+            ClearLegacyCacheIfGameChanged();
             List<CustomPolicyDefInfo> customPolicyDefs = CollectCustomPolicyDefs();
+            bool useBaseline = HasPolicyBaseline();
+            Dictionary<Policy, string> componentPolicies = CollectComponentReferencedPolicies();
             foreach (PolicyCategory category in OrderedCategories)
             {
                 PolicyCategoryPreview preview = new PolicyCategoryPreview
@@ -147,7 +152,23 @@ namespace MoonLightQoL.Policies
                 };
                 try
                 {
-                    List<PolicyTemplateSource> templates = GenerateTemplates(category, customPolicyDefs);
+                    List<PolicyTemplateSource> templates;
+                    if (useBaseline)
+                    {
+                        templates = GetBaselineTemplates(category);
+                        try
+                        {
+                            AppendDiscoveredLiveTemplates(category, customPolicyDefs, componentPolicies, templates);
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Warning("[MoonLightQoL] Failed to discover extra live policies for " + category + ": " + ex.Message);
+                        }
+                    }
+                    else
+                    {
+                        templates = GenerateLegacyTemplates(category, customPolicyDefs, componentPolicies);
+                    }
                     for (int i = 0; i < templates.Count; i++)
                     {
                         PolicyTemplateSource template = templates[i];
@@ -171,7 +192,7 @@ namespace MoonLightQoL.Policies
                 catch (Exception ex)
                 {
                     preview.Error = ex.Message;
-                    Log.Error("[MoonLightQoL] Failed to scan generated policies for " + category + ": " + ex);
+                    Log.Warning("[MoonLightQoL] Failed to scan generated policies for " + category + ": " + ex.Message);
                 }
                 result.Categories.Add(preview);
             }
@@ -251,26 +272,25 @@ namespace MoonLightQoL.Policies
 
         public static string AllocateInsertedLabel(HashSet<string> usedLabels, string sourceLabel)
         {
-            string baseLabel = sourceLabel;
-            if (string.IsNullOrWhiteSpace(baseLabel))
+            string baseLabel = string.IsNullOrWhiteSpace(sourceLabel) ? "UnnamedPolicy".Translate() : sourceLabel.Trim();
+            bool hasSuffix = baseLabel.EndsWith(DefaultSuffix, StringComparison.Ordinal);
+            string core = hasSuffix ? baseLabel.Substring(0, baseLabel.Length - DefaultSuffix.Length) : baseLabel;
+            if (string.IsNullOrWhiteSpace(core))
             {
-                baseLabel = "UnnamedPolicy".Translate();
+                core = "UnnamedPolicy".Translate();
             }
-
-            string desired = baseLabel.EndsWith(DefaultSuffix, StringComparison.Ordinal)
-                ? baseLabel
-                : baseLabel + DefaultSuffix;
-
-            if (!usedLabels.Contains(desired))
-            {
-                usedLabels.Add(desired);
-                return desired;
-            }
-
-            int number = 2;
+            int maxLength = MaxPolicyNameLength - 1;
+            int number = 1;
             while (true)
             {
-                string candidate = desired + " (" + number + ")";
+                string numberPart = number == 1 ? string.Empty : " (" + number + ")";
+                int budget = maxLength - DefaultSuffix.Length - numberPart.Length;
+                if (budget < 1)
+                {
+                    budget = 1;
+                }
+                string corePart = core.Length > budget ? core.Substring(0, budget).TrimEnd() : core;
+                string candidate = corePart + DefaultSuffix + numberPart;
                 if (!usedLabels.Contains(candidate))
                 {
                     usedLabels.Add(candidate);
@@ -532,6 +552,11 @@ namespace MoonLightQoL.Policies
                 {
                     continue;
                 }
+                if (string.Equals(patch.owner, MoonLightQoLMod.PackageId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(patch.owner, "MoonLight QoL", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
                 names.Add(ResolvePatchOwnerName(patch.owner));
             }
         }
@@ -577,7 +602,7 @@ namespace MoonLightQoL.Policies
                             }
                             Type defType = def.GetType();
                             if (defType == typeof(DrugPolicyDef)
-                                || !defType.Name.EndsWith("PolicyDef", StringComparison.OrdinalIgnoreCase))
+                                || defType.Name.IndexOf("PolicyDef", StringComparison.OrdinalIgnoreCase) < 0)
                             {
                                 continue;
                             }
@@ -612,55 +637,15 @@ namespace MoonLightQoL.Policies
             return result;
         }
 
-        private static List<PolicyTemplateSource> GenerateTemplates(PolicyCategory category, List<CustomPolicyDefInfo> customPolicyDefs)
+        private static List<PolicyTemplateSource> GenerateLegacyTemplates(
+            PolicyCategory category,
+            List<CustomPolicyDefInfo> customPolicyDefs,
+            Dictionary<Policy, string> componentPolicies)
         {
-            List<PolicyTemplateSource> templates = new List<PolicyTemplateSource>();
-            switch (category)
-            {
-                case PolicyCategory.Apparel:
-                {
-                    OutfitDatabase db = new OutfitDatabase();
-                    for (int i = 0; i < db.AllOutfits.Count; i++)
-                    {
-                        templates.Add(new PolicyTemplateSource { Template = db.AllOutfits[i] });
-                    }
-                    break;
-                }
-                case PolicyCategory.Food:
-                {
-                    FoodRestrictionDatabase db = new FoodRestrictionDatabase();
-                    for (int i = 0; i < db.AllFoodRestrictions.Count; i++)
-                    {
-                        templates.Add(new PolicyTemplateSource { Template = db.AllFoodRestrictions[i] });
-                    }
-                    break;
-                }
-                case PolicyCategory.Drug:
-                {
-                    DrugPolicyDatabase db = new DrugPolicyDatabase();
-                    for (int i = 0; i < db.AllPolicies.Count; i++)
-                    {
-                        templates.Add(new PolicyTemplateSource { Template = db.AllPolicies[i] });
-                    }
-                    break;
-                }
-                case PolicyCategory.Reading:
-                {
-                    ReadingPolicyDatabase db = new ReadingPolicyDatabase();
-                    for (int i = 0; i < db.AllReadingPolicies.Count; i++)
-                    {
-                        templates.Add(new PolicyTemplateSource { Template = db.AllReadingPolicies[i] });
-                    }
-                    break;
-                }
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(category), category, null);
-            }
-
-            ApplyPolicyDefSources(templates, customPolicyDefs);
+            List<PolicyTemplateSource> templates = GetCachedFreshTemplates(category);
             try
             {
-                AppendDiscoveredLiveTemplates(category, customPolicyDefs, templates);
+                AppendDiscoveredLiveTemplates(category, customPolicyDefs, componentPolicies, templates);
             }
             catch (Exception ex)
             {
@@ -669,36 +654,10 @@ namespace MoonLightQoL.Policies
             return templates;
         }
 
-        private static void ApplyPolicyDefSources(List<PolicyTemplateSource> templates, List<CustomPolicyDefInfo> customPolicyDefs)
-        {
-            if (templates == null || customPolicyDefs == null || customPolicyDefs.Count == 0)
-            {
-                return;
-            }
-            for (int i = 0; i < templates.Count; i++)
-            {
-                PolicyTemplateSource template = templates[i];
-                if (template == null || template.Template == null || !string.IsNullOrEmpty(template.SourceLabel))
-                {
-                    continue;
-                }
-                string label = NormalizeSourceLabel(template.Template).Trim();
-                for (int j = 0; j < customPolicyDefs.Count; j++)
-                {
-                    CustomPolicyDefInfo defInfo = customPolicyDefs[j];
-                    if (defInfo != null && !string.IsNullOrEmpty(defInfo.SourceLabel)
-                        && string.Equals(label, defInfo.Label, StringComparison.OrdinalIgnoreCase))
-                    {
-                        template.SourceLabel = defInfo.SourceLabel;
-                        break;
-                    }
-                }
-            }
-        }
-
         private static void AppendDiscoveredLiveTemplates(
             PolicyCategory category,
             List<CustomPolicyDefInfo> customPolicyDefs,
+            Dictionary<Policy, string> componentPolicies,
             List<PolicyTemplateSource> templates)
         {
             if (Current.Game == null || templates == null)
@@ -736,18 +695,29 @@ namespace MoonLightQoL.Policies
                     }
                 }
             }
-            CollectComponentReferencedPolicies(discovered);
+            if (componentPolicies != null)
+            {
+                for (int i = 0; i < livePolicies.Count; i++)
+                {
+                    Policy live = livePolicies[i];
+                    if (live != null && !discovered.ContainsKey(live)
+                        && componentPolicies.TryGetValue(live, out string source))
+                    {
+                        discovered[live] = source;
+                    }
+                }
+            }
 
-            HashSet<string> knownLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> knownSignatures = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < templates.Count; i++)
             {
                 PolicyTemplateSource template = templates[i];
                 if (template != null && template.Template != null)
                 {
-                    string label = NormalizeSourceLabel(template.Template);
-                    if (!string.IsNullOrEmpty(label))
+                    string signature = ComputePolicySignature(category, template.Template);
+                    if (!string.IsNullOrEmpty(signature))
                     {
-                        knownLabels.Add(label);
+                        knownSignatures.Add(signature);
                     }
                 }
             }
@@ -759,8 +729,8 @@ namespace MoonLightQoL.Policies
                 {
                     continue;
                 }
-                string label = NormalizeSourceLabel(live);
-                if (knownLabels.Contains(label))
+                string signature = ComputePolicySignature(category, live);
+                if (!string.IsNullOrEmpty(signature) && !knownSignatures.Add(signature))
                 {
                     continue;
                 }
@@ -774,7 +744,6 @@ namespace MoonLightQoL.Policies
                     Template = templateCopy,
                     SourceLabel = string.IsNullOrEmpty(source) ? "MLQ.SourceUnknown".Translate() : source
                 });
-                knownLabels.Add(label);
             }
         }
 
@@ -828,42 +797,38 @@ namespace MoonLightQoL.Policies
             return result;
         }
 
-        private static void CollectComponentReferencedPolicies(Dictionary<Policy, string> discovered)
+        private static Dictionary<Policy, string> CollectComponentReferencedPolicies()
         {
-            if (discovered == null || Current.Game?.components == null)
+            Dictionary<Policy, string> discovered = new Dictionary<Policy, string>();
+            if (Current.Game?.components == null)
             {
-                return;
+                return discovered;
             }
             List<GameComponent> components = Current.Game.components;
             for (int i = 0; i < components.Count; i++)
             {
                 GameComponent component = components[i];
-                if (component == null)
+                if (component == null || component is MoonLightQoLGameComponent)
                 {
                     continue;
                 }
                 HashSet<Policy> found = new HashSet<Policy>();
                 try
                 {
-                    Type componentType = component.GetType();
-                    FieldInfo[] fields = componentType.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                    for (int j = 0; j < fields.Length; j++)
+                    List<MemberInfo> members = GetPolicyCarrierMembers(component.GetType());
+                    HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                    for (int j = 0; j < members.Count; j++)
                     {
-                        FieldInfo field = fields[j];
-                        if (field.IsStatic || !MayContainPolicy(field.FieldType))
-                        {
-                            continue;
-                        }
                         object value;
                         try
                         {
-                            value = field.GetValue(component);
+                            value = GetMemberValue(members[j], component);
                         }
                         catch
                         {
                             continue;
                         }
-                        CollectPoliciesFromValue(value, 0, found);
+                        CollectPoliciesFromValue(value, 0, found, visited);
                     }
                 }
                 catch (Exception ex)
@@ -884,6 +849,70 @@ namespace MoonLightQoL.Policies
                     }
                 }
             }
+            return discovered;
+        }
+
+        private static object GetMemberValue(MemberInfo member, object target)
+        {
+            FieldInfo field = member as FieldInfo;
+            if (field != null)
+            {
+                return field.GetValue(target);
+            }
+            PropertyInfo property = member as PropertyInfo;
+            if (property != null && property.GetIndexParameters().Length == 0)
+            {
+                MethodInfo getter = property.GetGetMethod(true);
+                if (getter != null)
+                {
+                    return getter.Invoke(target, null);
+                }
+            }
+            return null;
+        }
+
+        private static List<MemberInfo> GetPolicyCarrierMembers(Type type)
+        {
+            if (type == null)
+            {
+                return EmptyMembers;
+            }
+            if (componentMemberCache.TryGetValue(type, out List<MemberInfo> cached))
+            {
+                return cached;
+            }
+            List<MemberInfo> result = new List<MemberInfo>();
+            try
+            {
+                for (Type current = type; current != null && current != typeof(object); current = current.BaseType)
+                {
+                    FieldInfo[] fields = current.GetFields(BindingFlags.Instance | BindingFlags.Static
+                        | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                    for (int i = 0; i < fields.Length; i++)
+                    {
+                        if (MayContainPolicy(fields[i].FieldType))
+                        {
+                            result.Add(fields[i]);
+                        }
+                    }
+                    PropertyInfo[] properties = current.GetProperties(BindingFlags.Instance | BindingFlags.Static
+                        | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                    for (int i = 0; i < properties.Length; i++)
+                    {
+                        PropertyInfo property = properties[i];
+                        if (property.GetIndexParameters().Length == 0 && MayContainPolicy(property.PropertyType))
+                        {
+                            result.Add(property);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Reflection over unusual third-party types may fail; keep whatever was collected.
+            }
+            componentMemberCache[type] = result;
+            return result;
         }
 
         private static bool MayContainPolicy(Type type)
@@ -919,9 +948,23 @@ namespace MoonLightQoL.Policies
             return typeof(IDictionary).IsAssignableFrom(type) || typeof(IEnumerable).IsAssignableFrom(type);
         }
 
-        private static void CollectPoliciesFromValue(object value, int depth, HashSet<Policy> found)
+        private static bool IsModDefinedObjectType(Type type)
         {
-            if (value == null || value is string || depth > 3)
+            if (type == null || type.IsPrimitive || type.IsEnum || type == typeof(string))
+            {
+                return false;
+            }
+            string ns = type.Namespace ?? string.Empty;
+            return !(ns.StartsWith("System", StringComparison.Ordinal)
+                || ns.StartsWith("UnityEngine", StringComparison.Ordinal)
+                || ns.StartsWith("Verse", StringComparison.Ordinal)
+                || ns.StartsWith("RimWorld", StringComparison.Ordinal)
+                || ns.StartsWith("HarmonyLib", StringComparison.Ordinal));
+        }
+
+        private static void CollectPoliciesFromValue(object value, int depth, HashSet<Policy> found, HashSet<object> visited)
+        {
+            if (value == null || value is string || depth > 4)
             {
                 return;
             }
@@ -931,49 +974,161 @@ namespace MoonLightQoL.Policies
                 found.Add(policy);
                 return;
             }
+            Type valueType = value.GetType();
+            if (!valueType.IsValueType && !visited.Add(value))
+            {
+                return;
+            }
             IDictionary dictionary = value as IDictionary;
             if (dictionary != null)
             {
                 int scanned = 0;
-                foreach (object key in dictionary.Keys)
+                try
                 {
-                    if (++scanned > 4096)
+                    foreach (object key in dictionary.Keys)
                     {
-                        break;
+                        if (++scanned > 4096)
+                        {
+                            break;
+                        }
+                        CollectPoliciesFromValue(key, depth + 1, found, visited);
+                        object entryValue;
+                        try
+                        {
+                            entryValue = dictionary[key];
+                        }
+                        catch
+                        {
+                            continue;
+                        }
+                        CollectPoliciesFromValue(entryValue, depth + 1, found, visited);
                     }
-                    object entryValue;
-                    try
-                    {
-                        entryValue = dictionary[key];
-                    }
-                    catch
-                    {
-                        continue;
-                    }
-                    CollectPoliciesFromValue(entryValue, depth + 1, found);
+                }
+                catch
+                {
+                    // Third-party dictionary may throw while enumerating; ignore that member.
                 }
                 return;
             }
             IEnumerable enumerable = value as IEnumerable;
-            if (enumerable == null)
+            if (enumerable != null)
+            {
+                int count = 0;
+                try
+                {
+                    foreach (object item in enumerable)
+                    {
+                        if (++count > 4096)
+                        {
+                            break;
+                        }
+                        CollectPoliciesFromValue(item, depth + 1, found, visited);
+                    }
+                }
+                catch
+                {
+                    // Third-party collection may throw while enumerating; ignore that member.
+                }
+                return;
+            }
+            if (depth >= 3 || !IsModDefinedObjectType(valueType))
             {
                 return;
             }
-            int count = 0;
+            List<MemberInfo> members = GetPolicyCarrierMembers(valueType);
+            for (int i = 0; i < members.Count; i++)
+            {
+                object nested;
+                try
+                {
+                    nested = GetMemberValue(members[i], value);
+                }
+                catch
+                {
+                    continue;
+                }
+                CollectPoliciesFromValue(nested, depth + 1, found, visited);
+            }
+        }
+
+        private static string ComputePolicySignature(PolicyCategory category, Policy policy)
+        {
+            if (policy == null)
+            {
+                return null;
+            }
+            StringBuilder builder = new StringBuilder(128);
+            builder.Append((int)category).Append('|').Append(NormalizeSourceLabel(policy).Trim().ToLowerInvariant()).Append('|');
+            switch (category)
+            {
+                case PolicyCategory.Apparel:
+                    AppendFilterSignature(builder, (policy as ApparelPolicy)?.filter);
+                    break;
+                case PolicyCategory.Food:
+                    AppendFilterSignature(builder, (policy as FoodPolicy)?.filter);
+                    break;
+                case PolicyCategory.Drug:
+                    AppendDrugPolicySignature(builder, policy as DrugPolicy);
+                    break;
+                case PolicyCategory.Reading:
+                    ReadingPolicy reading = policy as ReadingPolicy;
+                    AppendFilterSignature(builder, reading?.defFilter);
+                    AppendFilterSignature(builder, reading?.effectFilter);
+                    break;
+            }
+            return builder.ToString();
+        }
+
+        private static void AppendFilterSignature(StringBuilder builder, ThingFilter filter)
+        {
+            if (filter == null)
+            {
+                builder.Append("null;");
+                return;
+            }
+            builder.Append(filter.AllowedDefCount).Append(':');
             try
             {
-                foreach (object item in enumerable)
+                List<string> names = new List<string>();
+                foreach (ThingDef def in filter.AllowedThingDefs)
                 {
-                    if (++count > 4096)
+                    if (def != null)
                     {
-                        break;
+                        names.Add(def.defName);
                     }
-                    CollectPoliciesFromValue(item, depth + 1, found);
+                }
+                names.Sort(StringComparer.Ordinal);
+                for (int i = 0; i < names.Count; i++)
+                {
+                    builder.Append(names[i]).Append(',');
                 }
             }
             catch
             {
-                // Third-party collections may throw while enumerating; ignore that field.
+                builder.Append("<error>");
+            }
+            builder.Append(';');
+        }
+
+        private static void AppendDrugPolicySignature(StringBuilder builder, DrugPolicy policy)
+        {
+            if (policy == null)
+            {
+                builder.Append("null;");
+                return;
+            }
+            builder.Append(policy.sourceDef?.defName ?? string.Empty).Append(':');
+            for (int i = 0; i < policy.Count; i++)
+            {
+                DrugPolicyEntry entry = policy[i];
+                if (entry == null)
+                {
+                    continue;
+                }
+                builder.Append(entry.drug?.defName ?? "null").Append('/')
+                    .Append(entry.allowedForAddiction ? '1' : '0')
+                    .Append(entry.allowedForJoy ? '1' : '0')
+                    .Append(':');
             }
         }
 
@@ -1014,13 +1169,20 @@ namespace MoonLightQoL.Policies
                             return null;
                         }
                         ReadingPolicy template = new ReadingPolicy(0, label);
-                        if (readingLive.defFilter != null)
+                        if (readingLive.defFilter != null && readingLive.effectFilter != null)
                         {
-                            template.defFilter.CopyAllowancesFrom(readingLive.defFilter);
+                            template.CopyFrom(readingLive);
                         }
-                        if (readingLive.effectFilter != null)
+                        else
                         {
-                            template.effectFilter.CopyAllowancesFrom(readingLive.effectFilter);
+                            if (readingLive.defFilter != null)
+                            {
+                                template.defFilter.CopyAllowancesFrom(readingLive.defFilter);
+                            }
+                            if (readingLive.effectFilter != null)
+                            {
+                                template.effectFilter.CopyAllowancesFrom(readingLive.effectFilter);
+                            }
                         }
                         return template;
                     }
@@ -1034,7 +1196,6 @@ namespace MoonLightQoL.Policies
                 return null;
             }
         }
-
         private static HashSet<string> CollectExistingLabels(PolicyCategory category)
         {
             HashSet<string> used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

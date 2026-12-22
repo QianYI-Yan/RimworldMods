@@ -1,4 +1,5 @@
 using HarmonyLib;
+using MoonLightQoL.Policies;
 using MoonLightQoL.Storage;
 using Verse;
 
@@ -10,7 +11,8 @@ namespace MoonLightQoL.Patches
         [HarmonyPostfix]
         private static void Postfix()
         {
-            StorageResetUtility.ClearCache();
+            StorageResetUtility.ClearGameState();
+            PolicyRegenerator.ClearBaselineState();
         }
     }
 }

@@ -20,11 +20,15 @@
     <Compile Include="UI\MoonLightQoLPanel.cs" />
     <Compile Include="UI\PanelContentUI.cs" />
     <Compile Include="Policies\PolicyRegenerator.cs" />
+    <Compile Include="Policies\PolicyBaseline.cs" />
     <Compile Include="Storage\StorageResetUtility.cs" />
     <Compile Include="Patches\Patch_PlaySettings_OpenPanelButton.cs" />
     <Compile Include="Patches\Patch_RenamePolicy.cs" />
     <Compile Include="Patches\Patch_StorageSettingsClipboard_ResetGizmo.cs" />
     <Compile Include="Patches\Patch_Game_Dispose_ClearCache.cs" />
+    <Compile Include="Patches\Patch_PolicyLifecycle.cs" />
+    <Compile Include="Patches\Patch_ZoneStockpile_RecordPreset.cs" />
+    <Compile Include="Patches\Patch_ITabStorage_ResetButton.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

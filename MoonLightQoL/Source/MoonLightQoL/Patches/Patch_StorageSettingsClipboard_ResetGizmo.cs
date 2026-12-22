@@ -10,6 +10,7 @@ namespace MoonLightQoL.Patches
     [HarmonyPatch(typeof(StorageSettingsClipboard), nameof(StorageSettingsClipboard.CopyPasteGizmosFor))]
     public static class Patch_StorageSettingsClipboard_ResetGizmo
     {
+        [HarmonyPriority(Priority.Last)]
         [HarmonyPostfix]
         private static void Postfix(StorageSettings s, ref IEnumerable<Gizmo> __result)
         {

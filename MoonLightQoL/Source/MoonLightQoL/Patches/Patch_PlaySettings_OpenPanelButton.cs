@@ -8,6 +8,7 @@ namespace MoonLightQoL.Patches
     [HarmonyPatch(typeof(PlaySettings), nameof(PlaySettings.DoPlaySettingsGlobalControls))]
     public static class Patch_PlaySettings_OpenPanelButton
     {
+        [HarmonyPriority(Priority.Last)]
         [HarmonyPostfix]
         private static void Postfix(WidgetRow row, bool worldView)
         {

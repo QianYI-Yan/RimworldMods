@@ -1,12 +1,64 @@
+using System.Collections.Generic;
+using MoonLightQoL.Policies;
 using MoonLightQoL.Storage;
+using RimWorld;
 using Verse;
 
 namespace MoonLightQoL
 {
     public class MoonLightQoLGameComponent : GameComponent
     {
+        public List<ApparelPolicy> baselineOutfits = new List<ApparelPolicy>();
+        public List<FoodPolicy> baselineFoods = new List<FoodPolicy>();
+        public List<DrugPolicy> baselineDrugs = new List<DrugPolicy>();
+        public List<ReadingPolicy> baselineReadings = new List<ReadingPolicy>();
+        public List<string> baselineOutfitSources = new List<string>();
+        public List<string> baselineFoodSources = new List<string>();
+        public List<string> baselineDrugSources = new List<string>();
+        public List<string> baselineReadingSources = new List<string>();
+        public List<int> trackedZoneIds = new List<int>();
+        public List<int> trackedZonePresets = new List<int>();
+
         public MoonLightQoLGameComponent(Game game)
         {
+            StorageResetUtility.ClearGameState();
+            PolicyRegenerator.ClearBaselineState();
+        }
+
+        public override void ExposeData()
+        {
+            if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                PolicyRegenerator.ExportBaseline(this);
+                StorageResetUtility.ExportZonePresets(trackedZoneIds, trackedZonePresets);
+            }
+
+            Scribe_Collections.Look(ref baselineOutfits, "mlqBaselineOutfits", LookMode.Deep);
+            Scribe_Collections.Look(ref baselineFoods, "mlqBaselineFoods", LookMode.Deep);
+            Scribe_Collections.Look(ref baselineDrugs, "mlqBaselineDrugs", LookMode.Deep);
+            Scribe_Collections.Look(ref baselineReadings, "mlqBaselineReadings", LookMode.Deep);
+            Scribe_Collections.Look(ref baselineOutfitSources, "mlqBaselineOutfitSources", LookMode.Value);
+            Scribe_Collections.Look(ref baselineFoodSources, "mlqBaselineFoodSources", LookMode.Value);
+            Scribe_Collections.Look(ref baselineDrugSources, "mlqBaselineDrugSources", LookMode.Value);
+            Scribe_Collections.Look(ref baselineReadingSources, "mlqBaselineReadingSources", LookMode.Value);
+            Scribe_Collections.Look(ref trackedZoneIds, "mlqTrackedZoneIds", LookMode.Value);
+            Scribe_Collections.Look(ref trackedZonePresets, "mlqTrackedZonePresets", LookMode.Value);
+
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                if (baselineOutfits == null) baselineOutfits = new List<ApparelPolicy>();
+                if (baselineFoods == null) baselineFoods = new List<FoodPolicy>();
+                if (baselineDrugs == null) baselineDrugs = new List<DrugPolicy>();
+                if (baselineReadings == null) baselineReadings = new List<ReadingPolicy>();
+                if (baselineOutfitSources == null) baselineOutfitSources = new List<string>();
+                if (baselineFoodSources == null) baselineFoodSources = new List<string>();
+                if (baselineDrugSources == null) baselineDrugSources = new List<string>();
+                if (baselineReadingSources == null) baselineReadingSources = new List<string>();
+                if (trackedZoneIds == null) trackedZoneIds = new List<int>();
+                if (trackedZonePresets == null) trackedZonePresets = new List<int>();
+                PolicyRegenerator.ImportBaseline(this);
+                StorageResetUtility.ImportZonePresets(trackedZoneIds, trackedZonePresets);
+            }
         }
 
         public override void GameComponentUpdate()

@@ -50,15 +50,19 @@
   <MLQ.InsertMessageFailed>{0} insertions failed: {1}</MLQ.InsertMessageFailed>
 
   <MLQ.StorageCardTitle>Storage Filter Initialization</MLQ.StorageCardTitle>
-  <MLQ.StorageCardDesc>When enabled, selecting storage buildings (including blueprints and frames) or stockpile zones adds an Initialize Storage Settings button to the bottom command bar. Clicking it restores the default storage filter and priority; if a modded building's default filter is empty, its fixed storable filter is used instead; shared settings of linked storage groups are reset together.</MLQ.StorageCardDesc>
+  <MLQ.StorageCardDesc>When enabled, selecting storage buildings (including blueprints and frames) or stockpile zones adds an Initialize Storage Settings entry to the bottom command bar and the storage tab. Settings are restored only when valid default data is resolved; otherwise the current settings are left untouched.</MLQ.StorageCardDesc>
   <MLQ.StorageControlTitle>Storage Command</MLQ.StorageControlTitle>
   <MLQ.StorageInfoTitle>How It Works</MLQ.StorageInfoTitle>
-  <MLQ.StorageInfoBody>• Select storage buildings, blueprints, frames or stockpile zones and the bottom command bar shows Initialize Storage Settings.\n• Click it to restore the post-construction default storage filter and priority; when a modded building's default filter is empty, its fixed storable filter is used to avoid disabling everything; linked storage group settings are reset together.\n• Stockpile zones are restored to their matching preset (dumping / corpse stockpiles are recognized by label, others reset to the default stockpile).\n• The command has no hotkey and can be turned on or off with the toggle.</MLQ.StorageInfoBody>
-  <MLQ.StorageStateOn>Enabled: selecting storage buildings shows Initialize Storage Settings in the bottom command bar.</MLQ.StorageStateOn>
+  <MLQ.StorageInfoBody>• Select storage buildings, blueprints, frames or stockpile zones and the bottom command bar and storage tab show Initialize Storage Settings.\n• Writes only when valid default data is resolved: default filter → explicit fixed filter → valid parent filter; an explicitly empty fixed filter stays empty.\n• When no valid default data is available, a stockpile preset was not recorded, or a shared group default is ambiguous, the target is left unchanged (no-op) and a notice is shown; no empty filters or guessed values are written.\n• Linked storage group settings are reset once per group; the command has no hotkey and can be turned on or off with the toggle.</MLQ.StorageInfoBody>
+  <MLQ.StorageStateOn>Enabled: selecting storage targets shows Initialize Storage Settings in the bottom command bar and storage tab.</MLQ.StorageStateOn>
   <MLQ.StorageStateOff>Disabled: Initialize Storage Settings will not be shown.</MLQ.StorageStateOff>
   <MLQ.EnableStorageResetGizmo>Enable storage initialization command button</MLQ.EnableStorageResetGizmo>
   <MLQ.StorageResetCommandLabel>Initialize Storage Settings</MLQ.StorageResetCommandLabel>
-  <MLQ.StorageResetCommandDesc>Replace the current storage filter and priority with this building's post-construction default storage settings; if the default filter is empty, use its fixed storable filter; stockpile zones reset to their default preset; shared settings of linked storage groups are reset together.</MLQ.StorageResetCommandDesc>
+  <MLQ.StorageResetTabButton>Reset</MLQ.StorageResetTabButton>
+  <MLQ.StorageResetCommandDesc>Replace the current storage filter and priority with resolved valid default settings: default settings first, then explicit fixed settings (even if empty), then a valid parent filter; leave current settings untouched when no valid data is resolved; linked storage group settings are reset together.</MLQ.StorageResetCommandDesc>
   <MLQ.StorageResetDone>Initialized storage settings for {0} storage target(s)</MLQ.StorageResetDone>
   <MLQ.StorageResetFailed>No storage targets to initialize</MLQ.StorageResetFailed>
+  <MLQ.StorageResetSkipped>Skipped {0} target(s) without valid default data; their settings were left unchanged</MLQ.StorageResetSkipped>
+  <MLQ.StorageSkipNoDefaultData>No valid default storage settings were found</MLQ.StorageSkipNoDefaultData>
+  <MLQ.StorageSkipUnknownZonePreset>No construction preset was recorded for this stockpile zone</MLQ.StorageSkipUnknownZonePreset>
 </LanguageData>
