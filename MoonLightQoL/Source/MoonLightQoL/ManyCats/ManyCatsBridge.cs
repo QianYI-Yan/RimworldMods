@@ -926,6 +926,10 @@ namespace MoonLightQoL.ManyCats
             {
                 method.Invoke(null, null);
                 bool saved = WriteMainSettings();
+                if (!saved)
+                {
+                    mainDirty = true;
+                }
                 HighFrequencySync();
                 return saved;
             }

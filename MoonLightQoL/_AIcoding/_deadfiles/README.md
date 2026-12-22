@@ -16,4 +16,4 @@
 
 - v0.4.x 既有未使用成员：`MD3Widgets.DrawVerticalFade` / `DrawHoverState` / `MD3SegmentSlider` / `MD3NumberField`、`UiAnim.ResetState`、`StorageResetUtility.ApplyDefault`（非本版引入，保留原处）。
 - `Source/Directory.Build.props`：SDK 自动加载的模板遗留属性（`RimWorldDir` 未被 csproj 引用），文件仍参与构建加载，暂留原处。
-- `ManyCatsAutoDiscovery.MappedFieldCount`：供 `rimworld-probe` 诊断读取，保留。
+- `ManyCatsAutoDiscovery.MappedFieldCount`：诊断属性，历史 `rimworld-probe` 探针场景曾读取（当前仓库无活跃工具源码引用），作为轻量诊断属性保留。
