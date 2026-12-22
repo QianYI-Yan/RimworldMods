@@ -21,8 +21,8 @@ namespace MoonLightQoL.UI
         private const float MinContentWidth = 820f;
         private const float MinContentHeight = 560f;
 
-        private const float ResizeEdgeBand = 7f;
-        private const float ResizeCornerBand = 13f;
+        private const float ResizeEdgeBand = 6f;
+        private const float ResizeCornerBand = 12f;
         private const float WindowAnimDurationMax = 0.18f;
         private const float WindowAnimDurationMin = 0.16f;
 
@@ -185,12 +185,7 @@ namespace MoonLightQoL.UI
         private ResizeEdges HitTestResizeEdges(Vector2 mouse)
         {
             Rect card = windowRect.ContractedBy(CardInset);
-            if (card.width <= 0f || card.height <= 0f)
-            {
-                return ResizeEdges.None;
-            }
-            const float pad = 3f;
-            if (mouse.x < card.x - pad || mouse.x > card.xMax + pad || mouse.y < card.y - pad || mouse.y > card.yMax + pad)
+            if (card.width <= 0f || card.height <= 0f || !card.Contains(mouse))
             {
                 return ResizeEdges.None;
             }

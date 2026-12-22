@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成与储物筛选初始化两项增强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.2.2
+- 模组版本：0.3.0
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -59,12 +59,13 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 点击其他窗口时按 `WindowStack` 规则由被点击窗口置前，本面板自动让位；再次点击本面板则重新置前；其他 `Dialog` / 浮窗层级窗口始终可正常交互。
   - 拖动标题栏与右下角缩放均通过 `WindowUpdate` 每帧读取全局鼠标位置（`UI.MousePositionOnUIInverted`）驱动；光标快速移动或移出窗口时不会丢事件、断触。
 - **窗口行为**：
-  - 仅标题栏区域可拖动，位置不限制在屏幕内；窗口四边与四角均可拉伸缩放（Windows 同款 8 方向命中区与对应双向箭头光标），不限制拉伸后的位置与尺寸，最小内容区 820×560。
+  - 仅标题栏区域可拖动，位置不限制在屏幕内；窗口四边与四角均可拉伸缩放，不限制拉伸后的位置与尺寸，最小内容区 820×560。
+  - 缩放指示器使用 Windows 系统默认缩放光标（Waylith `SystemCursor`：`EwResize` / `NsResize` / `NwseResize` / `NeswResize`），不再使用自绘光标纹理；光标只在可见窗口矩形内的边框带（6px）与角落命中区（12px）亮起，命中区域与实际开始缩放的区域完全一致，标题栏按钮实际矩形内不触发缩放。
   - 最小化折叠为仅标题栏，可点击标题栏按钮或双击标题栏恢复；最大化填满屏幕；最小化 / 最大化 / 还原 / 恢复均带缓动动画；普通窗口位置 / 大小在本次游戏会话内记忆。
   - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭，只有标题栏关闭按钮会调用 `Close()`；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
 - **平板 / 大屏结构与动画**：
   - 左侧 MD3 导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」与「储物设置」两个页面；导航项使用与容器协调的圆角与描边。
-  - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目是**动态流式容器**——按本地化名称长度计算宽度并自动换行，面板过宽时自动多列排布，条目间保留舒适间距；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
+  - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
   - 界面状态变化均带动画：侧栏宽度 / 标签淡入淡出、布局列数过渡、页面切换滑入淡入、条目选中与悬停、按钮 / 标题栏按钮悬停、开关轨道与滑块、窗口几何变化。
 - **内容样式**：全部使用 MD3 Token 与自绘控件（卡片、按钮、复选框、开关、细滚动条），色板从 `Theme/MD3Theme.cs` 读取，无硬编码界面配色；动画统一按未缩放时间推进，游戏暂停时仍然流畅。
@@ -75,6 +76,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 不针对具体 Mod 名单硬编码，按类别 / 公共接口做通用兼容：
 
 - **方案类**：扫描通过构造全新方案数据库复用原版生成流程，天然纳入 DLC 条件、`DefDatabase<DrugPolicyDef>` 与任何修改构造 / 生成器的 Harmony 补丁；插入通过 `MakeNew*()` + `Policy.CopyFrom()` 公共契约；命名去重纯数据驱动，不修改已有方案 label / 默认指针；改名兼容只挂原版公共改名弹窗。
+- **方案来源标注**：内置默认方案按本地化翻译键映射官方来源（`Core` / `Royalty` / `Ideology` / `Biotech` / `Anomaly` / `Odyssey`）；用药方案读取 `DrugPolicyDef.modContentPack`，官方包归一为 DLC 名，其他模组显示其 About 显示名；无法按内置键识别的代码生成方案，会检查对应数据库构造 / 生成方法的 Harmony 补丁 owner 并解析为模组名，仍无法确定时显示「未知来源 / Unknown source」。
 - **储物 / 筛选类**：只依赖 `IStoreSettingsParent`、`IStorageGroupMember`、`Building_Storage` / `Blueprint_Storage` / `Frame`、`StorageSettings.CopyFrom` 等公共契约；指令注入在 `StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` 公共出口并以物化列表追加（与同样 Postfix 该方法的筛选 / 复制粘贴类 Mod 顺序无关）；不 Patch `Building_Storage.GetGizmos` 或筛选 UI。
 - **底栏按钮 / 窗口类**：`PlaySettings.DoPlaySettingsGlobalControls` Postfix 只向 `WidgetRow` 追加图标，不清理 / 替换已有按钮；面板为独立 `Window` 子类与独立 MD3 命名空间，不触碰 `Dialog_ModSettings` 或其他模组窗口。
 
@@ -108,7 +110,7 @@ MoonLightQoL/
 │     ├─ Theme/MD3Theme.cs               MD3 主题 Token
 │     ├─ UI/MD3Widgets.cs                自绘 MD3 控件库
 │     ├─ UI/UiAnim.cs                    动画缓动 / 状态过渡缓存 / 缩放手柄枚举
-│     ├─ UI/PanelCursors.cs              8 方向缩放光标纹理（程序化生成）
+│     ├─ UI/PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
 │     ├─ UI/PanelGlyphs.cs               程序化窗口图标纹理
 │     ├─ UI/MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放
 │     ├─ UI/PanelContentUI.cs            面板卡片与控件内容

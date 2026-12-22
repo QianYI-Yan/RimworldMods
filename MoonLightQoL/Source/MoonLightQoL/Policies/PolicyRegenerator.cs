@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using RimWorld;
 using Verse;
 
@@ -19,6 +21,7 @@ namespace MoonLightQoL.Policies
         public PolicyCategory Category;
         public int Index;
         public string Label;
+        public string SourceLabel;
         public Policy Template;
         public bool Selected;
         public float SelectionAnim;
@@ -132,6 +135,7 @@ namespace MoonLightQoL.Policies
                             Category = category,
                             Index = i,
                             Label = NormalizeSourceLabel(template),
+                            SourceLabel = ResolveSourceLabel(category, template),
                             Template = template,
                             Selected = false
                         });
@@ -260,6 +264,245 @@ namespace MoonLightQoL.Policies
                 return policy.label;
             }
             return "UnnamedPolicy".Translate();
+        }
+
+        private static string ResolveSourceLabel(PolicyCategory category, Policy policy)
+        {
+            if (category == PolicyCategory.Drug && policy is DrugPolicy drugPolicy)
+            {
+                string fromDef = ResolveDefSource(drugPolicy.sourceDef);
+                if (!string.IsNullOrEmpty(fromDef))
+                {
+                    return fromDef;
+                }
+            }
+
+            string builtin = ResolveBuiltinSource(category, policy?.label);
+            if (!string.IsNullOrEmpty(builtin))
+            {
+                return builtin;
+            }
+
+            string patched = ResolvePatchedSource(category);
+            if (!string.IsNullOrEmpty(patched))
+            {
+                return patched;
+            }
+            return "MLQ.SourceUnknown".Translate();
+        }
+
+        private static string ResolveDefSource(Def def)
+        {
+            ModContentPack pack = def?.modContentPack;
+            if (pack != null)
+            {
+                string official = GetOfficialPackName(pack.PackageId);
+                if (official != null)
+                {
+                    return official;
+                }
+                if (!string.IsNullOrWhiteSpace(pack.Name))
+                {
+                    return pack.Name;
+                }
+                if (!string.IsNullOrWhiteSpace(pack.PackageIdPlayerFacing))
+                {
+                    return pack.PackageIdPlayerFacing;
+                }
+            }
+            return def != null ? "Core" : null;
+        }
+
+        private static string GetOfficialPackName(string packageId)
+        {
+            if (string.IsNullOrEmpty(packageId))
+            {
+                return null;
+            }
+            switch (packageId.ToLowerInvariant())
+            {
+                case "ludeon.rimworld":
+                    return "Core";
+                case "ludeon.rimworld.royalty":
+                    return "Royalty";
+                case "ludeon.rimworld.ideology":
+                    return "Ideology";
+                case "ludeon.rimworld.biotech":
+                    return "Biotech";
+                case "ludeon.rimworld.anomaly":
+                    return "Anomaly";
+                case "ludeon.rimworld.odyssey":
+                    return "Odyssey";
+                default:
+                    return null;
+            }
+        }
+
+        private static string ResolveBuiltinSource(PolicyCategory category, string label)
+        {
+            if (string.IsNullOrEmpty(label))
+            {
+                return null;
+            }
+            switch (category)
+            {
+                case PolicyCategory.Apparel:
+                    if (LabelMatchesAny(label, "OutfitAnything", "OutfitWorker", "OutfitSoldier", "OutfitNudist"))
+                    {
+                        return "Core";
+                    }
+                    if (LabelMatchesAny(label, "OutfitSlave"))
+                    {
+                        return "Ideology";
+                    }
+                    if (LabelMatchesAny(label, "OutfitSpacefarer"))
+                    {
+                        return "Odyssey";
+                    }
+                    break;
+                case PolicyCategory.Food:
+                    if (LabelMatchesAny(label, "FoodRestrictionLavish", "FoodRestrictionFine", "FoodRestrictionSimple", "FoodRestrictionPaste", "FoodRestrictionRaw", "FoodRestrictionNothing"))
+                    {
+                        return "Core";
+                    }
+                    if (LabelMatchesAny(label, "FoodRestrictionVegetarian", "FoodRestrictionCarnivore", "FoodRestrictionCannibal", "FoodRestrictionInsectMeat"))
+                    {
+                        return "Ideology";
+                    }
+                    break;
+                case PolicyCategory.Reading:
+                    if (LabelMatchesAny(label, "AllReadingPolicy", "TextbookPolicy", "SchematicPolicy", "NovelPolicy", "NoneReadingPolicy"))
+                    {
+                        return "Core";
+                    }
+                    if (LabelMatchesAny(label, "TomePolicy"))
+                    {
+                        return "Anomaly";
+                    }
+                    if (LabelMatchesAny(label, "MapPolicy"))
+                    {
+                        return "Odyssey";
+                    }
+                    break;
+            }
+            return null;
+        }
+
+        private static bool LabelMatchesAny(string label, params string[] keys)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                string translated = keys[i].Translate();
+                if (string.Equals(label, translated, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static string ResolvePatchedSource(PolicyCategory category)
+        {
+            HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (MethodBase method in GetGenerationMethods(category))
+            {
+                if (method == null)
+                {
+                    continue;
+                }
+                HarmonyLib.Patches info = Harmony.GetPatchInfo(method);
+                if (info == null)
+                {
+                    continue;
+                }
+                CollectPatchOwners(info.Prefixes, names);
+                CollectPatchOwners(info.Postfixes, names);
+                CollectPatchOwners(info.Transpilers, names);
+                CollectPatchOwners(info.Finalizers, names);
+            }
+            if (names.Count == 0)
+            {
+                return null;
+            }
+            if (names.Count == 1)
+            {
+                foreach (string name in names)
+                {
+                    return name;
+                }
+            }
+            return string.Join(" / ", names);
+        }
+
+        private static IEnumerable<MethodBase> GetGenerationMethods(PolicyCategory category)
+        {
+            switch (category)
+            {
+                case PolicyCategory.Apparel:
+                    yield return AccessTools.Constructor(typeof(OutfitDatabase), Type.EmptyTypes);
+                    yield return AccessTools.Method(typeof(OutfitDatabase), "GenerateStartingOutfits");
+                    yield return AccessTools.Method(typeof(OutfitDatabase), "MakeNewOutfit");
+                    break;
+                case PolicyCategory.Food:
+                    yield return AccessTools.Constructor(typeof(FoodRestrictionDatabase), Type.EmptyTypes);
+                    yield return AccessTools.Method(typeof(FoodRestrictionDatabase), "GenerateStartingFoodRestrictions");
+                    yield return AccessTools.Method(typeof(FoodRestrictionDatabase), "CreateIdeologyFoodRestrictions");
+                    yield return AccessTools.Method(typeof(FoodRestrictionDatabase), "MakeNewFoodRestriction");
+                    break;
+                case PolicyCategory.Drug:
+                    yield return AccessTools.Constructor(typeof(DrugPolicyDatabase), Type.EmptyTypes);
+                    yield return AccessTools.Method(typeof(DrugPolicyDatabase), "GenerateStartingDrugPolicies");
+                    yield return AccessTools.Method(typeof(DrugPolicyDatabase), "MakeNewDrugPolicy");
+                    yield return AccessTools.Method(typeof(DrugPolicyDatabase), "NewDrugPolicyFromDef");
+                    break;
+                case PolicyCategory.Reading:
+                    yield return AccessTools.Constructor(typeof(ReadingPolicyDatabase), Type.EmptyTypes);
+                    yield return AccessTools.Method(typeof(ReadingPolicyDatabase), "GenerateStartingPolicies");
+                    yield return AccessTools.Method(typeof(ReadingPolicyDatabase), "MakeNewReadingPolicy");
+                    break;
+            }
+        }
+
+        private static void CollectPatchOwners(IEnumerable<Patch> patches, HashSet<string> names)
+        {
+            if (patches == null)
+            {
+                return;
+            }
+            foreach (Patch patch in patches)
+            {
+                if (patch == null || string.IsNullOrEmpty(patch.owner))
+                {
+                    continue;
+                }
+                names.Add(ResolvePatchOwnerName(patch.owner));
+            }
+        }
+
+        private static string ResolvePatchOwnerName(string owner)
+        {
+            foreach (ModContentPack mod in LoadedModManager.RunningMods)
+            {
+                if (string.Equals(mod.PackageId, owner, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(mod.PackageIdPlayerFacing, owner, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(mod.Name, owner, StringComparison.OrdinalIgnoreCase))
+                {
+                    string official = GetOfficialPackName(mod.PackageId);
+                    if (official != null)
+                    {
+                        return official;
+                    }
+                    if (!string.IsNullOrWhiteSpace(mod.Name))
+                    {
+                        return mod.Name;
+                    }
+                    if (!string.IsNullOrWhiteSpace(mod.PackageIdPlayerFacing))
+                    {
+                        return mod.PackageIdPlayerFacing;
+                    }
+                }
+            }
+            return owner;
         }
 
         private static List<Policy> GenerateTemplates(PolicyCategory category)

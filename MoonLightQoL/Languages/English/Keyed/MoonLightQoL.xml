@@ -35,6 +35,7 @@
   <MLQ.SelectAllShort>All</MLQ.SelectAllShort>
   <MLQ.SelectNoneShort>None</MLQ.SelectNoneShort>
   <MLQ.SelectedCount>Selected {0} / {1}</MLQ.SelectedCount>
+  <MLQ.SourceUnknown>Unknown source</MLQ.SourceUnknown>
   <MLQ.InsertSelected>Insert selected</MLQ.InsertSelected>
   <MLQ.InsertAll>Insert all</MLQ.InsertAll>
 

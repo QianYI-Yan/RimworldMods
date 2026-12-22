@@ -27,15 +27,16 @@ namespace MoonLightQoL.UI
         private const float MetricCardHeight = 52f;
         private const float PolicyCardPadding = 10f;
         private const float PolicyCardHeaderHeight = 30f;
-        private const float EntryChipHeight = 34f;
-        private const float EntryChipPadLeft = 10f;
+        private const float EntryChipHeight = 36f;
+        private const float EntryChipPadLeft = 12f;
         private const float EntryChipPadRight = 12f;
         private const float EntryChipBoxSize = 18f;
-        private const float EntryChipBoxGap = 9f;
-        private const float EntryChipMinWidth = 84f;
+        private const float EntryChipBoxGap = 10f;
+        private const float EntryChipMinWidth = 150f;
         private const float EntryChipGapX = 8f;
         private const float EntryChipGapY = 8f;
-        private const float EntryChipRadius = 10f;
+        private const float EntryChipRadius = 8f;
+        private const float EntrySourceGap = 24f;
         private const float GridGap = 10f;
         private const float BottomBarHeight = 68f;
         private const float StorageCardPadding = 18f;
@@ -44,6 +45,7 @@ namespace MoonLightQoL.UI
 
         private readonly List<Rect> chipLayoutScratch = new List<Rect>();
         private readonly Dictionary<string, float> labelWidthCache = new Dictionary<string, float>();
+        private readonly Dictionary<string, float> sourceWidthCache = new Dictionary<string, float>();
         private PolicyScanResult scanResult;
         private PolicyInsertResult lastInsertResult;
         private Vector2 policyScrollPosition;
@@ -69,6 +71,7 @@ namespace MoonLightQoL.UI
             scanResult = PolicyRegenerator.ScanAll();
             lastInsertResult = null;
             labelWidthCache.Clear();
+            sourceWidthCache.Clear();
         }
 
         private void DrawPanelContent(Rect contentRect)
@@ -518,7 +521,9 @@ namespace MoonLightQoL.UI
             {
                 PolicyPreviewEntry entry = preview.Entries[i];
                 float labelWidth = GetEntryLabelWidth(entry.Label);
-                float desired = EntryChipPadLeft + EntryChipBoxSize + EntryChipBoxGap + labelWidth + EntryChipPadRight;
+                float sourceWidth = GetEntrySourceWidth(entry.SourceLabel);
+                float desired = EntryChipPadLeft + EntryChipBoxSize + EntryChipBoxGap + labelWidth
+                    + EntrySourceGap + sourceWidth + EntryChipPadRight;
                 float width = Mathf.Clamp(desired, EntryChipMinWidth, maxWidth);
                 if (x > 0f && x + width > maxWidth)
                 {
@@ -547,6 +552,23 @@ namespace MoonLightQoL.UI
                 width = Text.CalcSize(label).x;
                 Text.Font = oldFont;
                 labelWidthCache[label] = width;
+            }
+            return width;
+        }
+
+        private float GetEntrySourceWidth(string source)
+        {
+            if (string.IsNullOrEmpty(source))
+            {
+                return 0f;
+            }
+            if (!sourceWidthCache.TryGetValue(source, out float width))
+            {
+                GameFont oldFont = Text.Font;
+                Text.Font = GameFont.Tiny;
+                width = Text.CalcSize(source).x;
+                Text.Font = oldFont;
+                sourceWidthCache[source] = width;
             }
             return width;
         }
@@ -623,6 +645,7 @@ namespace MoonLightQoL.UI
             float selected = entry.SelectionAnim;
             float hover = entry.HoverAnim;
 
+            MD3Widgets.DrawRoundedRect(chip, MD3Theme.SurfaceContainerHigh, EntryChipRadius);
             if (hover > 0.005f)
             {
                 MD3Widgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover), EntryChipRadius);
@@ -630,12 +653,12 @@ namespace MoonLightQoL.UI
             if (selected > 0.005f)
             {
                 Color selectedBg = MD3Theme.Primary;
-                selectedBg.a = 0.14f * selected;
+                selectedBg.a = 0.16f * selected;
                 MD3Widgets.DrawRoundedRect(chip, selectedBg, EntryChipRadius);
             }
 
             Rect box = new Rect(chip.x + EntryChipPadLeft, chip.center.y - EntryChipBoxSize * 0.5f, EntryChipBoxSize, EntryChipBoxSize);
-            Color boxFill = Color.Lerp(MD3Theme.SurfaceContainerHigh, MD3Theme.Primary, selected);
+            Color boxFill = Color.Lerp(MD3Theme.SurfaceContainer, MD3Theme.Primary, selected);
             Color boxOutline = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.Primary, selected);
             MD3Widgets.DrawRoundedRectOutline(box, boxOutline, 4f, 1.5f, boxFill);
 
@@ -647,14 +670,55 @@ namespace MoonLightQoL.UI
                 DrawGlyph(checkRect, PanelGlyphs.Check, UiAnim.WithAlphaMul(MD3Theme.OnPrimary, selected));
             }
 
-            float labelX = box.xMax + EntryChipBoxGap;
-            Rect labelRect = new Rect(labelX, chip.y, Mathf.Max(10f, chip.xMax - labelX - EntryChipPadRight), chip.height);
-            DrawLabelVerticallyCentered(labelRect, entry.Label, MD3Theme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+            float contentX = box.xMax + EntryChipBoxGap;
+            float available = Mathf.Max(0f, chip.xMax - EntryChipPadRight - contentX);
+            float labelNatural = GetEntryLabelWidth(entry.Label);
+            float sourceNatural = GetEntrySourceWidth(entry.SourceLabel);
+            float labelWidth = labelNatural;
+            float sourceWidth = sourceNatural;
+            if (labelNatural + EntrySourceGap + sourceNatural > available)
+            {
+                float minLabel = Mathf.Min(labelNatural, Mathf.Max(36f, available * 0.45f));
+                sourceWidth = Mathf.Min(sourceNatural, Mathf.Max(0f, available - minLabel - EntrySourceGap));
+                labelWidth = Mathf.Max(0f, available - sourceWidth - EntrySourceGap);
+            }
+
+            Rect labelRect = new Rect(contentX, chip.y, Mathf.Max(0f, labelWidth), chip.height);
+            DrawLabelEllipsized(labelRect, entry.Label, MD3Theme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+
+            if (sourceWidth > 0.5f && !string.IsNullOrEmpty(entry.SourceLabel))
+            {
+                Color sourceColor = MD3Theme.OnSurfaceVariant;
+                sourceColor.a = 0.68f;
+                Rect sourceRect = new Rect(chip.xMax - EntryChipPadRight - sourceWidth, chip.y, sourceWidth, chip.height);
+                DrawLabelEllipsized(sourceRect, entry.SourceLabel, sourceColor, TextAnchor.MiddleRight, GameFont.Tiny);
+            }
 
             if (Widgets.ButtonInvisible(chip))
             {
                 entry.Selected = !entry.Selected;
             }
+        }
+
+        private void DrawLabelEllipsized(Rect rect, string text, Color color, TextAnchor anchor, GameFont font)
+        {
+            if (rect.width <= 1f || string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+            Color oldColor = GUI.color;
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            bool oldWrap = Text.WordWrap;
+            GUI.color = color;
+            Text.Font = font;
+            Text.Anchor = anchor;
+            Text.WordWrap = false;
+            Widgets.Label(rect, text.Truncate(rect.width));
+            GUI.color = oldColor;
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
+            Text.WordWrap = oldWrap;
         }
 
         private void DrawPolicyActionBar(Rect bar)

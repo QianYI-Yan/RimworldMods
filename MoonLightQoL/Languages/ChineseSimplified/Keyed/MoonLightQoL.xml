@@ -35,6 +35,7 @@
   <MLQ.SelectAllShort>全选</MLQ.SelectAllShort>
   <MLQ.SelectNoneShort>清空</MLQ.SelectNoneShort>
   <MLQ.SelectedCount>已选 {0} / {1}</MLQ.SelectedCount>
+  <MLQ.SourceUnknown>未知来源</MLQ.SourceUnknown>
   <MLQ.InsertSelected>插入所选方案</MLQ.InsertSelected>
   <MLQ.InsertAll>插入全部方案</MLQ.InsertAll>
 
