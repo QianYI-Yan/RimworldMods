@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.5.0
+- 模组版本：0.5.1
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English

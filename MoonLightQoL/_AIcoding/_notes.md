@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.0
+- 版本：0.5.1
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -174,6 +174,7 @@
   - **探针（隔离沙箱 Harmony + ManyCats + OgreStack + MoonLightQoL + Probe，mlq05b/c/d/e/f/g）**：最终 commit 对应 mlq05g `assertions=39 failures=0 errors=0`；确认 4 补丁 owner、`upload-dev-preserved-when-off` / `upload-dev-not-forced-when-off` / `upload-dev-forced-when-on` / `upload-official-blocked` / `upload-modsfolder-allowed`（修复开发者模式保留与官方来源拦截）、伪翻译开关生效/恢复、`Dialog_MessageBox` 延迟跳过/恢复、ManyCats 可用、`auto-discovery-mapped=152`、堆叠 bypass 生效、`stack-initial slag=75 sandstone=75 marble=75`（持久化配置二次启动验证 Mod 构造期补丁早于 ManyCats 应用；全新配置 mlq05f 为 1 且开启开关后恢复 75）、calling SetMainBool(false/true) 后自定义 12 保持且新 1 恢复 75、Maintenance/Main 设置读写与保存、RangeFinder 颜色列表读取、面板打开、ManyCats 四页签与 Features 页截图绘制 0 错误、`ConfirmEnableAllFeatures` 打开确认对话框且确认前不修改设置、`enable-all-invoked` 反射调用 `ManyCatsToolboxMod.EnableAllFeatures` 成功并改变设置。截图确认 Features 页双列、ManyCats Combat/QoL/DLC 三页双列卡片 + 说明常显 + 布局不溢出；中英 Keyed 91 键完全对齐（XML 解析通过）。
   - **最终独立复审（code-review agent 追加复核 `f67de03..6df639a`）**：确认原 High/Low 均修复、归档目录未编译/未部署、文档 stale 修正、EnableAllFeatures 目标为 ManyCats 1.1.8 `private static void`；指出唯一残余 Low（`InvokeEnableAllFeatures` 写盘失败未保留重试标记）已补修为失败置 `mainDirty = true`，随后 mlq05g 39 断言全通过并再次提交推送。
   - **大文件拆分（纯文件重组，无逻辑改动，用户请求）**：`PanelManyCatsPage.cs`（1581 → Page 372 / Rows 681 / Catalog 561）、`PanelContentUI.cs`（1342 → Core 379 / Policies 783 / Storage 210）、`ManyCatsBridge.cs`（1176 → Core 745 / Maintenance 217 / Actions 250）拆为 partial 文件；`PolicyRegenerator.cs`（1338）与 `MoonLightQoLPanel.cs`（1033）按评估保留不拆。拆分前后非空代码行逐行计数校验 0 丢失 / 0 新增，构建 0 警告 0 错误；csproj 与 README 目录结构同步，相关文件说明见「关键文件」。
+  - **v0.5.1 版本收口**：上述审查修复（`6df639a` / `481732f`）与大文件拆分（`713ba81`）合并为 0.5.1 补丁版本；About.xml `modVersion`、README 与笔记版本号同步为 0.5.1（无新增玩法改动）。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件
