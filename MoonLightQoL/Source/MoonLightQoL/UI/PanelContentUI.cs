@@ -42,6 +42,7 @@ namespace MoonLightQoL.UI
         private const float StorageCardPadding = 18f;
         private const float PageTransitionDuration = 0.22f;
         private const float LayoutMorphSpeed = 11f;
+        private const float PolicyReflowSpeed = 16f;
 
         private readonly List<Rect> chipLayoutScratch = new List<Rect>();
         private readonly Dictionary<string, float> labelWidthCache = new Dictionary<string, float>();
@@ -407,7 +408,8 @@ namespace MoonLightQoL.UI
                 float[] heights = new float[categories.Count];
                 for (int i = 0; i < categories.Count; i++)
                 {
-                    heights[i] = MeasurePolicyCategoryCardHeight(categories[i], columnWidth);
+                    float targetHeight = MeasurePolicyCategoryCardHeight(categories[i], columnWidth);
+                    heights[i] = AnimatePolicyCardHeight(categories[i], targetHeight);
                 }
 
                 float y = 0f;
@@ -480,13 +482,37 @@ namespace MoonLightQoL.UI
                 float x = Mathf.Lerp(0f, (i % 2) * (twoWidth + GridGap), blend);
                 float y = Mathf.Lerp(singleY[i], twoY[i], blend);
                 float width = Mathf.Lerp(contentWidth, twoWidth, blend);
-                float height = Mathf.Lerp(singleHeights[i], twoHeights[i], blend);
-                height = Mathf.Max(height, MeasurePolicyCategoryCardHeight(categories[i], width));
+                float targetHeight = Mathf.Max(
+                    Mathf.Lerp(singleHeights[i], twoHeights[i], blend),
+                    MeasurePolicyCategoryCardHeight(categories[i], width));
+                float height = AnimatePolicyCardHeight(categories[i], targetHeight);
                 result.Add(new Rect(x, y, width, height));
                 maxBottom = Mathf.Max(maxBottom, y + height);
             }
             totalHeight = maxBottom;
             return result;
+        }
+
+        private static float AnimatePolicyCardHeight(PolicyCategoryPreview preview, float targetHeight)
+        {
+            if (preview == null)
+            {
+                return targetHeight;
+            }
+            if (!preview.LayoutHeightInitialized)
+            {
+                preview.LayoutHeightAnim = targetHeight;
+                preview.LayoutHeightInitialized = true;
+            }
+            else if (UiAnim.IsRepaint)
+            {
+                preview.LayoutHeightAnim = UiAnim.Toward(preview.LayoutHeightAnim, targetHeight, PolicyReflowSpeed, UiAnim.Dt);
+                if (Mathf.Abs(preview.LayoutHeightAnim - targetHeight) < 0.05f)
+                {
+                    preview.LayoutHeightAnim = targetHeight;
+                }
+            }
+            return preview.LayoutHeightAnim;
         }
 
         private float MeasurePolicyCategoryCardHeight(PolicyCategoryPreview preview, float cardWidth)
@@ -536,7 +562,26 @@ namespace MoonLightQoL.UI
                 }
                 if (output != null)
                 {
-                    output.Add(new Rect(x, y, width, EntryChipHeight));
+                    if (!entry.LayoutInitialized)
+                    {
+                        entry.LayoutX = x;
+                        entry.LayoutY = y;
+                        entry.LayoutWidth = width;
+                        entry.LayoutHeight = EntryChipHeight;
+                        entry.LayoutInitialized = true;
+                    }
+                    else if (UiAnim.IsRepaint)
+                    {
+                        entry.LayoutX = UiAnim.Toward(entry.LayoutX, x, PolicyReflowSpeed, UiAnim.Dt);
+                        entry.LayoutY = UiAnim.Toward(entry.LayoutY, y, PolicyReflowSpeed, UiAnim.Dt);
+                        entry.LayoutWidth = UiAnim.Toward(entry.LayoutWidth, width, PolicyReflowSpeed, UiAnim.Dt);
+                        entry.LayoutHeight = UiAnim.Toward(entry.LayoutHeight, EntryChipHeight, PolicyReflowSpeed, UiAnim.Dt);
+                        if (Mathf.Abs(entry.LayoutX - x) < 0.05f) entry.LayoutX = x;
+                        if (Mathf.Abs(entry.LayoutY - y) < 0.05f) entry.LayoutY = y;
+                        if (Mathf.Abs(entry.LayoutWidth - width) < 0.05f) entry.LayoutWidth = width;
+                        if (Mathf.Abs(entry.LayoutHeight - EntryChipHeight) < 0.05f) entry.LayoutHeight = EntryChipHeight;
+                    }
+                    output.Add(new Rect(entry.LayoutX, entry.LayoutY, entry.LayoutWidth, entry.LayoutHeight));
                 }
                 x += width + EntryChipGapX;
             }

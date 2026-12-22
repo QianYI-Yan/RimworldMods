@@ -26,6 +26,11 @@ namespace MoonLightQoL.Policies
         public bool Selected;
         public float SelectionAnim;
         public float HoverAnim;
+        public float LayoutX;
+        public float LayoutY;
+        public float LayoutWidth;
+        public float LayoutHeight;
+        public bool LayoutInitialized;
     }
 
     public sealed class PolicyCategoryPreview
@@ -33,6 +38,8 @@ namespace MoonLightQoL.Policies
         public PolicyCategory Category;
         public readonly List<PolicyPreviewEntry> Entries = new List<PolicyPreviewEntry>();
         public string Error;
+        public float LayoutHeightAnim;
+        public bool LayoutHeightInitialized;
 
         public int Count => Entries.Count;
     }

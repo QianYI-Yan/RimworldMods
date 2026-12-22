@@ -51,6 +51,10 @@ namespace MoonLightQoL.UI
         private bool draggingWindow;
         private Vector2 dragStartMouseScreen;
         private Vector2 dragStartWindowPos;
+        private bool pendingMaximizedDrag;
+        private Vector2 pendingMaxDragMouse;
+        private float pendingMaxDragRatioX;
+        private float pendingMaxDragOffsetY;
         private bool windowAnimating;
         private WindowAnimKind windowAnimKind;
         private bool closing;
@@ -101,6 +105,7 @@ namespace MoonLightQoL.UI
             resizing = false;
             resizeEdges = ResizeEdges.None;
             draggingWindow = false;
+            pendingMaximizedDrag = false;
             windowAnimating = false;
             windowAnimKind = WindowAnimKind.None;
             closing = false;
@@ -131,6 +136,7 @@ namespace MoonLightQoL.UI
             bool inputAllowed = Find.WindowStack == null || Find.WindowStack.GetsInput(this);
             if (!inputAllowed)
             {
+                pendingMaximizedDrag = false;
                 if (draggingWindow)
                 {
                     draggingWindow = false;
@@ -144,6 +150,27 @@ namespace MoonLightQoL.UI
                 }
                 UpdateResizeCursor(ResizeEdges.None);
                 return;
+            }
+
+            if (!maximized)
+            {
+                pendingMaximizedDrag = false;
+            }
+            else if (pendingMaximizedDrag)
+            {
+                UpdateResizeCursor(ResizeEdges.None);
+                if (!Input.GetMouseButton(0))
+                {
+                    pendingMaximizedDrag = false;
+                }
+                else if ((mouse - pendingMaxDragMouse).sqrMagnitude >= 16f)
+                {
+                    BeginRestoreDragFromMaximized(mouse);
+                }
+                if (pendingMaximizedDrag || draggingWindow)
+                {
+                    return;
+                }
             }
 
             if (maximized || minimized)
@@ -197,12 +224,7 @@ namespace MoonLightQoL.UI
                 return;
             }
 
-            ResizeEdges hoverEdges = HitTestResizeEdges(mouse);
-            UpdateResizeCursor(hoverEdges);
-            if (hoverEdges != ResizeEdges.None && Input.GetMouseButtonDown(0))
-            {
-                BeginResize(hoverEdges, mouse);
-            }
+            TryBeginResizeAt(mouse, false);
         }
 
         private ResizeEdges HitTestResizeEdges(Vector2 mouse)
@@ -249,6 +271,32 @@ namespace MoonLightQoL.UI
             float buttonsXMax = titleX + titleWidth - 8f;
             return mouse.x >= buttonsX && mouse.x <= buttonsXMax
                 && mouse.y >= capY && mouse.y <= capY + CaptionButtonHeight;
+        }
+
+        private bool CanStartWindowDrag(Vector2 mouseScreen)
+        {
+            if (HitTestResizeEdges(mouseScreen) != ResizeEdges.None)
+            {
+                return false;
+            }
+            return Find.WindowStack == null
+                || (Find.WindowStack.GetsInput(this) && Find.WindowStack.GetWindowAt(mouseScreen) == this);
+        }
+
+        private bool TryBeginResizeAt(Vector2 mouse, bool fromMouseDownEvent)
+        {
+            ResizeEdges edges = HitTestResizeEdges(mouse);
+            UpdateResizeCursor(edges);
+            if (edges == ResizeEdges.None)
+            {
+                return false;
+            }
+            if (!fromMouseDownEvent && !Input.GetMouseButtonDown(0))
+            {
+                return false;
+            }
+            BeginResize(edges, mouse);
+            return true;
         }
 
         private void BeginResize(ResizeEdges edges, Vector2 mouse)
@@ -324,6 +372,7 @@ namespace MoonLightQoL.UI
             resizing = false;
             resizeEdges = ResizeEdges.None;
             draggingWindow = false;
+            pendingMaximizedDrag = false;
             ResetCursor();
             if (closing)
             {
@@ -372,6 +421,7 @@ namespace MoonLightQoL.UI
             resizing = false;
             resizeEdges = ResizeEdges.None;
             draggingWindow = false;
+            pendingMaximizedDrag = false;
             windowAnimating = false;
             windowAnimKind = WindowAnimKind.None;
             ResetCursor();
@@ -423,6 +473,38 @@ namespace MoonLightQoL.UI
                 return;
             }
 
+            if (!maximized && !minimized && !resizing && !windowAnimating && !closing
+                && Event.current.type == EventType.MouseDown
+                && Event.current.button == 0)
+            {
+                Vector2 resizeMouseScreen = Verse.UI.MousePositionOnUIInverted;
+                if (Find.WindowStack == null || (Find.WindowStack.GetsInput(this) && Find.WindowStack.GetWindowAt(resizeMouseScreen) == this))
+                {
+                    // 标题栏顶部与上边缘 6px 缩放带重叠：鼠标按下事件可能早于 WindowUpdate，
+                    // 这里优先开始缩放，避免被标题栏拖动抢走。
+                    if (TryBeginResizeAt(resizeMouseScreen, true))
+                    {
+                        Event.current.Use();
+                    }
+                }
+            }
+
+            if (maximized && !minimized && !resizing && !windowAnimating && !closing
+                && Event.current.type == EventType.MouseDown
+                && Event.current.button == 0)
+            {
+                Rect maxDragArea = GetTitleBarDragArea(titleBar);
+                if (maxDragArea.Contains(Event.current.mousePosition))
+                {
+                    Vector2 mouseScreen = Verse.UI.MousePositionOnUIInverted;
+                    if (Find.WindowStack == null || (Find.WindowStack.GetsInput(this) && Find.WindowStack.GetWindowAt(mouseScreen) == this))
+                    {
+                        BeginPendingMaximizedDrag(mouseScreen);
+                        Event.current.Use();
+                    }
+                }
+            }
+
             if (!maximized && !minimized && !resizing && !windowAnimating && !closing)
             {
                 Rect dragArea = GetTitleBarDragArea(titleBar);
@@ -431,7 +513,7 @@ namespace MoonLightQoL.UI
                     && dragArea.Contains(Event.current.mousePosition))
                 {
                     Vector2 mouseScreen = Verse.UI.MousePositionOnUIInverted;
-                    if (Find.WindowStack == null || (Find.WindowStack.GetsInput(this) && Find.WindowStack.GetWindowAt(mouseScreen) == this))
+                    if (CanStartWindowDrag(mouseScreen))
                     {
                         draggingWindow = true;
                         dragStartMouseScreen = mouseScreen;
@@ -568,6 +650,7 @@ namespace MoonLightQoL.UI
                 && !resizing
                 && !windowAnimating
                 && !closing
+                && HitTestResizeEdges(Verse.UI.MousePositionOnUIInverted) == ResizeEdges.None
                 && dragArea.Contains(Event.current.mousePosition))
             {
                 draggingWindow = false;
@@ -661,12 +744,55 @@ namespace MoonLightQoL.UI
             GUI.color = oldColor;
         }
 
+        private void BeginPendingMaximizedDrag(Vector2 mouseScreen)
+        {
+            pendingMaximizedDrag = true;
+            pendingMaxDragMouse = mouseScreen;
+            pendingMaxDragRatioX = Mathf.Clamp01((mouseScreen.x - windowRect.x) / Mathf.Max(1f, windowRect.width));
+            pendingMaxDragOffsetY = mouseScreen.y - windowRect.y;
+        }
+
+        private void BeginRestoreDragFromMaximized(Vector2 mouseScreen)
+        {
+            if (!maximized)
+            {
+                pendingMaximizedDrag = false;
+                return;
+            }
+            Rect baseRect = NormalOrFallbackRect();
+            if (baseRect.width <= 0f || baseRect.height <= 0f)
+            {
+                pendingMaximizedDrag = false;
+                return;
+            }
+            Rect restored = new Rect(
+                mouseScreen.x - pendingMaxDragRatioX * baseRect.width,
+                mouseScreen.y - pendingMaxDragOffsetY,
+                baseRect.width,
+                baseRect.height);
+            maximized = false;
+            wasMaximizedBeforeMinimize = false;
+            resizing = false;
+            resizeEdges = ResizeEdges.None;
+            windowAnimating = false;
+            windowAnimKind = WindowAnimKind.None;
+            windowRect = restored;
+            normalRect = restored;
+            lastNormalRect = restored;
+            pendingMaximizedDrag = false;
+            draggingWindow = true;
+            dragStartMouseScreen = mouseScreen;
+            dragStartWindowPos = restored.position;
+            UpdateResizeCursor(ResizeEdges.None);
+        }
+
         private void Minimize()
         {
             if (minimized)
             {
                 return;
             }
+            pendingMaximizedDrag = false;
             bool wasMaximized = maximized;
             wasMaximizedBeforeMinimize = wasMaximized;
             Rect baseRect = wasMaximized ? NormalOrFallbackRect() : windowRect;
@@ -703,6 +829,7 @@ namespace MoonLightQoL.UI
 
         private void ToggleMaximize()
         {
+            pendingMaximizedDrag = false;
             if (maximized)
             {
                 maximized = false;
@@ -731,6 +858,7 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
+            pendingMaximizedDrag = false;
             closing = true;
             draggingWindow = false;
             resizing = false;
