@@ -514,23 +514,7 @@ namespace MoonLightQoL.UI
 
         private void DrawLabelEllipsized(Rect rect, string text, Color color, TextAnchor anchor, GameFont font)
         {
-            if (rect.width <= 1f || string.IsNullOrEmpty(text))
-            {
-                return;
-            }
-            Color oldColor = GUI.color;
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            GUI.color = color;
-            Text.Font = font;
-            Text.Anchor = anchor;
-            Text.WordWrap = false;
-            Widgets.Label(rect, text.Truncate(rect.width));
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
+            MD3Text.DrawLabelEllipsized(rect, text, color, anchor, font);
         }
 
         private void DrawPolicyActionBar(Rect bar)

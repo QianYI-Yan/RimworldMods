@@ -39,7 +39,6 @@ namespace YourMod.UI
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
             return texture;
         }
 
@@ -82,8 +81,9 @@ namespace YourMod.UI
                 }
             }
             texture.SetPixels(pixels);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
             texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
             return texture;
         }
 
@@ -143,9 +143,28 @@ namespace YourMod.UI
                 return;
             }
 
-            // 连圆角都放不下时才退化为实心矩形
+            // 对齐像素网格：九宫格切片在整数边界拼接，避免非整数坐标下亚像素采样产生 1px 接缝/重叠亮线
+            float snapX = Mathf.Round(rect.x);
+            float snapY = Mathf.Round(rect.y);
+            float snapXMax = Mathf.Round(rect.xMax);
+            float snapYMax = Mathf.Round(rect.yMax);
+            if (snapXMax <= snapX)
+            {
+                snapXMax = snapX + 1f;
+            }
+            if (snapYMax <= snapY)
+            {
+                snapYMax = snapY + 1f;
+            }
+            float snapWidth = snapXMax - snapX;
+            float snapHeight = snapYMax - snapY;
+            float snapRadius = Mathf.Clamp(Mathf.Round(radius), 0f, Mathf.Min(snapWidth, snapHeight) * 0.5f);
+            rect = new Rect(snapX, snapY, snapWidth, snapHeight);
+            radius = snapRadius;
+
+            // 无圆角或连圆角都放不下时退化为实心矩形
             // （允许 width == radius*2 的胶囊形，如细滚动条两端半圆）
-            if (rect.width < radius * 2f || rect.height < radius * 2f)
+            if (radius <= 0f || rect.width < radius * 2f || rect.height < radius * 2f)
             {
                 GUI.color = color;
                 GUI.DrawTexture(rect, SolidColorMaterials.NewSolidColorTexture(Color.white));
@@ -230,33 +249,47 @@ namespace YourMod.UI
         /// </summary>
         public static void MD3Scrollbar(Rect viewRect, ref Vector2 scrollPosition, float contentHeight, int scrollbarId, float cornerInset)
         {
-            if (contentHeight <= viewRect.height + 0.5f)
+            bool shouldShow = contentHeight > viewRect.height + 0.5f;
+            int visibilityAnimId = 70000 + scrollbarId;
+            int dragAnimId = 71000 + scrollbarId;
+            float visibility = UiAnim.State(visibilityAnimId, shouldShow, 18f);
+            if (!shouldShow && draggingScrollbarId == scrollbarId)
             {
                 draggingScrollbarId = -1;
+            }
+            float drag = UiAnim.State(dragAnimId, shouldShow && draggingScrollbarId == scrollbarId, 22f);
+            if (!shouldShow && visibility <= 0.005f)
+            {
                 return;
             }
+            if (draggingScrollbarId != -1 && Event.current.type != EventType.MouseDown && !Input.GetMouseButton(0))
+            {
+                draggingScrollbarId = -1;
+            }
             float trackTop = viewRect.y + cornerInset;
-            float trackHeight = viewRect.height - cornerInset * 2f;
-            float thumbHeight = Mathf.Max(24f, trackHeight * trackHeight / contentHeight);
+            float trackHeight = Mathf.Max(1f, viewRect.height - cornerInset * 2f);
+            float safeContentHeight = Mathf.Max(1f, contentHeight);
+            float thumbHeight = Mathf.Clamp(trackHeight * trackHeight / safeContentHeight, Mathf.Min(24f, trackHeight), trackHeight);
             float maxScroll = Mathf.Max(1f, contentHeight - viewRect.height);
-            float thumbOffset = (trackHeight - thumbHeight) * (scrollPosition.y / maxScroll);
+            float scrollableTrack = Mathf.Max(1f, trackHeight - thumbHeight);
+            float thumbOffset = scrollableTrack * Mathf.Clamp01(scrollPosition.y / maxScroll);
             var trackRect = new Rect(viewRect.xMax - Theme.MD3Theme.ScrollbarWidth - 3f, trackTop, Theme.MD3Theme.ScrollbarWidth, trackHeight);
             var thumbRect = new Rect(trackRect.x, trackRect.y + thumbOffset, Theme.MD3Theme.ScrollbarWidth, thumbHeight);
 
-            // 按住滑块拖动
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
+            // 按下滑块开始拖动；只在实际拖动时更新位置，避免松手在窗口外后状态残留导致下一次点击跳转
+            if (shouldShow && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
             {
                 draggingScrollbarId = scrollbarId;
                 Event.current.Use();
             }
             if (draggingScrollbarId == scrollbarId)
             {
-                if (Event.current.type == EventType.MouseDrag || Event.current.type == EventType.MouseDown)
+                if (Event.current.type == EventType.MouseDrag)
                 {
                     float mouseY = Event.current.mousePosition.y;
                     float newOffset = mouseY - trackRect.y - thumbHeight / 2f;
-                    float clampedOffset = Mathf.Clamp(newOffset, 0f, trackHeight - thumbHeight);
-                    scrollPosition.y = clampedOffset / (trackHeight - thumbHeight) * maxScroll;
+                    float clampedOffset = Mathf.Clamp(newOffset, 0f, scrollableTrack);
+                    scrollPosition.y = clampedOffset / scrollableTrack * maxScroll;
                     Event.current.Use();
                 }
                 if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
@@ -264,11 +297,16 @@ namespace YourMod.UI
                     draggingScrollbarId = -1;
                     Event.current.Use();
                 }
+                else if (Event.current.type == EventType.Repaint && !Input.GetMouseButton(0))
+                {
+                    draggingScrollbarId = -1;
+                }
             }
 
-            // 绘制（拖动时滑块高亮）
-            DrawRoundedRect(trackRect, Theme.MD3Theme.ScrollbarTrack, Theme.MD3Theme.ScrollbarWidth / 2f);
-            DrawRoundedRect(thumbRect, draggingScrollbarId == scrollbarId ? Theme.MD3Theme.ScrollbarThumbDragging : Theme.MD3Theme.ScrollbarThumb, Theme.MD3Theme.ScrollbarWidth / 2f);
+            // 绘制（拖动颜色与显隐均平滑过渡）
+            DrawRoundedRect(trackRect, UiAnim.WithAlphaMul(Theme.MD3Theme.ScrollbarTrack, visibility), Theme.MD3Theme.ScrollbarWidth / 2f);
+            Color thumbColor = Color.Lerp(Theme.MD3Theme.ScrollbarThumb, Theme.MD3Theme.ScrollbarThumbDragging, drag);
+            DrawRoundedRect(thumbRect, UiAnim.WithAlphaMul(thumbColor, visibility), Theme.MD3Theme.ScrollbarWidth / 2f);
         }
 
         // 当前正在拖动的滑块 id（-1 表示无），避免多个滑块拖动互相冲突
@@ -280,7 +318,7 @@ namespace YourMod.UI
         /// <summary>
         /// MD3 安卓风格滑动开关：圆角轨道 + 白色圆形滑块，
         /// 开启时轨道主色、滑块靠右；关闭时轨道深灰描边、滑块靠左。
-        /// 滑块位置有平滑滑动动画；点击返回切换后的值。
+        /// 滑块与轨道颜色均有平滑动画（按未缩放时间推进，暂停时也生效）；点击返回切换后的值。
         /// </summary>
         public static bool MD3ToggleSwitch(Rect rect, bool value, int switchId)
         {
@@ -289,30 +327,28 @@ namespace YourMod.UI
             const float knobSize = 16f;
             var track = new Rect(rect.x, rect.y + (rect.height - trackHeight) / 2f, trackWidth, trackHeight);
 
-            // 圆点滑动动画（0=左/关，1=右/开）
             float target = value ? 1f : 0f;
             float animated = switchAnimationProgress.TryGetValue(switchId, out float current) ? current : target;
-            animated = Mathf.MoveTowards(animated, target, Time.deltaTime * 8f);
-            switchAnimationProgress[switchId] = animated;
-
-            // 轨道：开启主色 / 关闭深灰 + 描边
-            if (value)
+            if (UiAnim.IsRepaint)
             {
-                DrawRoundedRect(track, Theme.MD3Theme.Primary, trackHeight / 2f);
-            }
-            else
-            {
-                DrawRoundedRect(track, Theme.MD3Theme.SurfaceContainerHigh, trackHeight / 2f);
-                DrawRoundedRect(track.ContractedBy(1f), Theme.MD3Theme.Surface, trackHeight / 2f - 1f);
+                animated = UiAnim.Toward01(animated, target, 18f, UiAnim.Dt);
+                if (Mathf.Abs(animated - target) < 0.001f)
+                {
+                    animated = target;
+                }
+                switchAnimationProgress[switchId] = animated;
             }
 
-            // 白色圆形滑块（带内侧阴影点）
+            Color trackColor = Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, animated);
+            DrawRoundedRect(track, trackColor, trackHeight / 2f);
+            Color innerColor = Color.Lerp(Theme.MD3Theme.Surface, Theme.MD3Theme.Primary, animated);
+            DrawRoundedRect(track.ContractedBy(1f), innerColor, trackHeight / 2f - 1f);
+
             float knobX = track.x + (track.width - knobSize) * animated;
             var knob = new Rect(knobX, track.y + (track.height - knobSize) / 2f, knobSize, knobSize);
             DrawRoundedRect(knob, Color.white, knobSize / 2f);
             DrawRoundedRect(knob.ContractedBy(4f), Theme.MD3Theme.OnSurface, (knobSize - 8f) / 2f);
 
-            // 点击切换
             if (Widgets.ButtonInvisible(rect))
             {
                 return !value;
@@ -415,25 +451,50 @@ namespace YourMod.UI
         }
 
         /// <summary>
-        /// MD3 风格按钮：圆角填充 + hover 高亮，主色强调或深色次要。
+        /// MD3 风格按钮：圆角填充 + hover 高亮过渡，主色强调或深色次要。
         /// 返回是否被点击。
         /// </summary>
-        public static bool MD3Button(Rect rect, string label, bool emphasized = false)
+        public static bool MD3Button(Rect rect, string label, bool emphasized = false, int animationId = -1, bool enabled = true)
         {
-            DrawRoundedRect(rect, emphasized ? Theme.MD3Theme.Primary : Theme.MD3Theme.SurfaceContainerHigh, 6f);
-            if (Mouse.IsOver(rect))
+            const float radius = 8f;
+            const int enabledAnimOffset = 50000;
+            float enabledT = animationId >= 0
+                ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
+                : (enabled ? 1f : 0f);
+            Color baseColor = emphasized
+                ? Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, enabledT)
+                : Theme.MD3Theme.SurfaceContainerHigh;
+            DrawRoundedRect(rect, baseColor, radius);
+
+            float hover = animationId >= 0
+                ? UiAnim.State(animationId, enabled && Mouse.IsOver(rect), 22f)
+                : (enabled && Mouse.IsOver(rect) ? 1f : 0f);
+            float hoverAlpha = hover * enabledT;
+            if (hoverAlpha > 0.005f)
             {
-                DrawHoverState(rect, 6f);
+                Color stateColor = emphasized
+                    ? new Color(1f, 1f, 1f, 0.12f * hoverAlpha)
+                    : UiAnim.WithAlphaMul(Theme.MD3Theme.HoverStateLayer, hoverAlpha);
+                DrawRoundedRect(rect, stateColor, radius);
             }
-            GUI.color = emphasized ? Theme.MD3Theme.OnPrimary : Theme.MD3Theme.OnSurface;
+
+            Color textColor = emphasized
+                ? Color.Lerp(Theme.MD3Theme.DisabledText, Theme.MD3Theme.OnPrimary, enabledT)
+                : Color.Lerp(Theme.MD3Theme.DisabledText, Theme.MD3Theme.OnSurface, enabledT);
+            Color oldColor = GUI.color;
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            bool oldWrap = Text.WordWrap;
+            GUI.color = textColor;
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleCenter;
             Text.WordWrap = false;
             Widgets.Label(rect, label);
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.WordWrap = true;   // 帧末必须为 true
-            GUI.color = Color.white;
-            return Widgets.ButtonInvisible(rect);
+            GUI.color = oldColor;
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
+            Text.WordWrap = oldWrap;
+            return enabled && Widgets.ButtonInvisible(rect);
         }
 
         // 无边框透明文本输入样式（仅文字，背景与描边环由 MD3 自绘；文字/光标颜色跟随主题，每帧更新）
@@ -512,7 +573,6 @@ namespace YourMod.UI
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
             return texture;
         }
 

@@ -274,106 +274,37 @@ namespace MoonLightQoL.UI
 
         private bool DrawButton(Rect rect, string label, bool emphasized, bool enabled, int animationId)
         {
-            return MD3Widgets.MD3Button(rect, label, emphasized, animationId, enabled);
+            return MD3Text.DrawButton(rect, label, emphasized, enabled, animationId);
         }
 
         private bool DrawMiniButton(Rect rect, string label, bool enabled, int animationId)
         {
-            const int enabledAnimOffset = 50000;
-            float enabledT = UiAnim.State(animationId + enabledAnimOffset, enabled, 18f);
-            MD3Widgets.DrawRoundedRect(rect, Color.Lerp(MD3Theme.SurfaceContainer, MD3Theme.SurfaceContainerHigh, enabledT), 6f);
-            float hover = UiAnim.State(animationId, enabled && Mouse.IsOver(rect), 22f);
-            float hoverAlpha = hover * enabledT;
-            if (hoverAlpha > 0.005f)
-            {
-                MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hoverAlpha), 6f);
-            }
-            DrawLabelVerticallyCentered(
-                rect,
-                label,
-                Color.Lerp(MD3Theme.DisabledText, MD3Theme.OnSurface, enabledT),
-                TextAnchor.MiddleCenter,
-                GameFont.Small);
-            return enabled && Widgets.ButtonInvisible(rect);
+            return MD3Text.DrawMiniButton(rect, label, enabled, animationId);
         }
 
         private void DrawPageTitle(Rect rect, string text)
         {
-            Color oldColor = GUI.color;
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            GUI.color = MD3Theme.OnSurface;
-            Text.Font = GameFont.Medium;
-            Text.Anchor = TextAnchor.MiddleLeft;
-            Text.WordWrap = false;
-            Widgets.Label(rect, text);
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
+            MD3Text.DrawPageTitle(rect, text);
         }
 
         private void DrawLabelVerticallyCentered(Rect rect, string text, Color color, TextAnchor anchor, GameFont font)
         {
-            Color oldColor = GUI.color;
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            GUI.color = color;
-            Text.Font = font;
-            Text.Anchor = anchor;
-            Text.WordWrap = false;
-            Widgets.Label(rect, text);
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
+            MD3Text.DrawLabelVerticallyCentered(rect, text, color, anchor, font);
         }
 
         private float DrawWrappedText(float x, float y, float width, string text, Color color, GameFont font)
         {
-            float height = CalcWrappedHeight(text, width, font);
-            Color oldColor = GUI.color;
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            GUI.color = color;
-            Text.Font = font;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.WordWrap = true;
-            Widgets.Label(new Rect(x, y, width, height), text);
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
-            return height;
+            return MD3Text.DrawWrappedText(x, y, width, text, color, font);
         }
 
         private float CalcWrappedHeight(string text, float width)
         {
-            return CalcWrappedHeight(text, width, GameFont.Small);
+            return MD3Text.CalcWrappedHeight(text, width);
         }
 
         private float CalcWrappedHeight(string text, float width, GameFont font)
         {
-            if (string.IsNullOrEmpty(text))
-            {
-                return 0f;
-            }
-            float minHeight = Text.LineHeightOf(font);
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            Text.Font = font;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.WordWrap = true;
-            float height = Text.CalcHeight(text, Mathf.Max(10f, width));
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
-            return Mathf.Max(minHeight, height);
+            return MD3Text.CalcWrappedHeight(text, width, font);
         }
-
     }
 }

@@ -68,12 +68,12 @@ namespace MoonLightQoL.UI
             float width = Mathf.Max(80f, card.width - PadX * 2f);
             float y = card.y + PadY;
 
-            DrawLabel(new Rect(x, y, width, TitleHeight), title, MD3Theme.OnSurface, GameFont.Medium, TextAnchor.MiddleLeft, false);
+            MD3Text.DrawLabel(new Rect(x, y, width, TitleHeight), title, MD3Theme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
             y += TitleHeight + 8f;
 
             float buttonY = card.yMax - PadY - ButtonHeight;
             float textHeight = Mathf.Max(20f, buttonY - 16f - y);
-            DrawLabel(new Rect(x, y, width, textHeight), text, MD3Theme.OnSurfaceVariant, GameFont.Small, TextAnchor.UpperLeft, true);
+            MD3Text.DrawLabel(new Rect(x, y, width, textHeight), text, MD3Theme.OnSurfaceVariant, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
 
             Rect confirmRect = new Rect(card.xMax - PadX - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
             Rect cancelRect = new Rect(confirmRect.x - ButtonGap - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
@@ -102,23 +102,6 @@ namespace MoonLightQoL.UI
         {
             Close();
             Event.current?.Use();
-        }
-
-        private static void DrawLabel(Rect rect, string value, Color color, GameFont font, TextAnchor anchor, bool wrap)
-        {
-            Color oldColor = GUI.color;
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            GUI.color = color;
-            Text.Font = font;
-            Text.Anchor = anchor;
-            Text.WordWrap = wrap;
-            Widgets.Label(rect, value);
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
         }
     }
 }

@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.5.2
+- 模组版本：0.5.3
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -144,6 +144,7 @@ MoonLightQoL/
 │     ├─ MoonLightQoLGameComponent.cs    方案基线 / 储存区预设持久化与缓存生命周期组件
 │     ├─ Theme/MD3Theme.cs               MD3 主题 Token
 │     ├─ UI/MD3Widgets.cs                自绘 MD3 控件库
+│     ├─ UI/MD3Text.cs                   可复用文本 / 按钮 / 换行布局辅助（与模板同步）
 │     ├─ UI/UiAnim.cs                    动画缓动 / 状态过渡缓存 / 缩放手柄枚举
 │     ├─ UI/PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
 │     ├─ UI/PanelGlyphs.cs               程序化窗口图标纹理

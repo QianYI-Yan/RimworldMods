@@ -20,6 +20,8 @@ namespace YourMod.Theme
         public static readonly Color DefaultOnSurfaceVariant = new Color32(154, 155, 166, 255);
         public static readonly Color DefaultOutline = new Color32(99, 102, 118, 255);
         public static readonly Color DefaultDisabledText = new Color32(128, 128, 140, 255);
+        public static readonly Color DefaultError = new Color32(196, 43, 28, 255);
+        public static readonly Color DefaultOnError = new Color32(255, 255, 255, 255);
         public static readonly Color DefaultShadow = new Color32(0, 0, 0, 90);
         public static readonly Color DefaultScrollbarTrack = new Color32(38, 38, 46, 64);
         public static readonly Color DefaultScrollbarThumb = new Color32(82, 82, 97, 166);
@@ -36,6 +38,8 @@ namespace YourMod.Theme
         public static string CustomOnSurfaceVariantHex;
         public static string CustomOutlineHex;
         public static string CustomDisabledTextHex;
+        public static string CustomErrorHex;
+        public static string CustomOnErrorHex;
         public static string CustomShadowHex;
         public static string CustomScrollbarTrackHex;
         public static string CustomScrollbarThumbHex;
@@ -51,6 +55,8 @@ namespace YourMod.Theme
         public static Color OnSurfaceVariant => FromHex(CustomOnSurfaceVariantHex, DefaultOnSurfaceVariant);
         public static Color Outline => FromHex(CustomOutlineHex, DefaultOutline);
         public static Color DisabledText => FromHex(CustomDisabledTextHex, DefaultDisabledText);
+        public static Color Error => FromHex(CustomErrorHex, DefaultError);
+        public static Color OnError => FromHex(CustomOnErrorHex, DefaultOnError);
 
         // hover 状态层跟随主色（半透明）；阴影 / 滚动条仅自定义 RGB，透明度固定
         public static Color HoverStateLayer
