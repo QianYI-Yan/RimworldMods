@@ -13,11 +13,16 @@ namespace MoonLightQoL.Storage
         public IStoreSettingsParent Parent;
         public StorageSettings Settings;
         public ThingDef BuildDef;
+        public ThingDef SettingsDef;
     }
 
     public static class StorageResetUtility
     {
         private const int ResetCommandGroupKey = 0x4D4C5101;
+        private static readonly List<StorageResetTarget> cachedTargets = new List<StorageResetTarget>();
+        private static readonly List<object> cachedSelectionRefs = new List<object>();
+        private static readonly HashSet<StorageSettings> cachedTargetSettings = new HashSet<StorageSettings>();
+        private static int cachedTargetFrame = -1;
         private static Texture2D commandIcon;
 
         public static Texture2D CommandIcon
@@ -38,45 +43,62 @@ namespace MoonLightQoL.Storage
 
         public static List<StorageResetTarget> GetSelectedTargets()
         {
-            List<StorageResetTarget> targets = new List<StorageResetTarget>();
-            if (Find.Selector == null)
+            List<object> selected = Find.Selector?.SelectedObjects;
+            if (selected == null || selected.Count == 0)
             {
-                return targets;
+                cachedTargets.Clear();
+                cachedTargetSettings.Clear();
+                cachedSelectionRefs.Clear();
+                cachedTargetFrame = Time.frameCount;
+                return cachedTargets;
             }
-            List<object> selected = Find.Selector.SelectedObjects;
-            if (selected == null)
+            if (cachedTargetFrame == Time.frameCount && SelectionMatches(selected))
             {
-                return targets;
+                return cachedTargets;
+            }
+
+            cachedTargetFrame = Time.frameCount;
+            cachedTargets.Clear();
+            cachedTargetSettings.Clear();
+            cachedSelectionRefs.Clear();
+            for (int i = 0; i < selected.Count; i++)
+            {
+                cachedSelectionRefs.Add(selected[i]);
             }
             for (int i = 0; i < selected.Count; i++)
             {
                 try
                 {
-                    CollectTargets(selected[i], targets);
+                    CollectTargets(selected[i], cachedTargets);
                 }
                 catch (Exception ex)
                 {
                     Log.ErrorOnce("[MoonLightQoL] Failed to inspect selected storage target: " + ex, 791234501 + i);
                 }
             }
-            return targets;
+            return cachedTargets;
+        }
+
+        private static bool SelectionMatches(List<object> selected)
+        {
+            if (cachedSelectionRefs.Count != selected.Count)
+            {
+                return false;
+            }
+            for (int i = 0; i < selected.Count; i++)
+            {
+                if (!ReferenceEquals(cachedSelectionRefs[i], selected[i]))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         public static bool TryGetSelectedTargetsForSettings(StorageSettings settings, out List<StorageResetTarget> targets)
         {
             targets = GetSelectedTargets();
-            if (settings == null || targets.Count == 0)
-            {
-                return false;
-            }
-            for (int i = 0; i < targets.Count; i++)
-            {
-                if (ReferenceEquals(targets[i].Settings, settings))
-                {
-                    return true;
-                }
-            }
-            return false;
+            return settings != null && cachedTargetSettings.Contains(settings);
         }
 
         public static int ResetTargets(List<StorageResetTarget> targets)
@@ -114,7 +136,8 @@ namespace MoonLightQoL.Storage
                 return;
             }
 
-            StorageSettings defaults = target.BuildDef?.building?.defaultStorageSettings;
+            StorageSettings defaults = target.SettingsDef?.building?.defaultStorageSettings
+                ?? target.BuildDef?.building?.defaultStorageSettings;
             if (defaults != null)
             {
                 target.Settings.CopyFrom(defaults);
@@ -140,9 +163,8 @@ namespace MoonLightQoL.Storage
             target.Settings.CopyFrom(pristine);
         }
 
-        public static Command_Action CreateResetCommand(List<StorageResetTarget> targets)
+        public static Command_Action CreateResetCommand()
         {
-            List<StorageResetTarget> capturedTargets = new List<StorageResetTarget>(targets);
             return new Command_Action
             {
                 defaultLabel = "MLQ.StorageResetCommandLabel".Translate(),
@@ -153,10 +175,6 @@ namespace MoonLightQoL.Storage
                 action = () =>
                 {
                     List<StorageResetTarget> currentTargets = GetSelectedTargets();
-                    if (currentTargets.Count == 0)
-                    {
-                        currentTargets = capturedTargets;
-                    }
                     int count = ResetTargets(currentTargets);
                     if (count > 0)
                     {
@@ -174,6 +192,19 @@ namespace MoonLightQoL.Storage
         private static void CollectTargets(object obj, List<StorageResetTarget> targets)
         {
             if (!(obj is Thing thing) || obj is Zone)
+            {
+                return;
+            }
+            CollectThingTargets(thing, targets);
+            if (thing is Building_TurretGun turretGun && turretGun.gun != null && !ReferenceEquals(turretGun.gun, thing))
+            {
+                CollectThingTargets(turretGun.gun, targets);
+            }
+        }
+
+        private static void CollectThingTargets(Thing thing, List<StorageResetTarget> targets)
+        {
+            if (thing == null)
             {
                 return;
             }
@@ -214,6 +245,19 @@ namespace MoonLightQoL.Storage
             return thing.def;
         }
 
+        private static ThingDef GetSettingsOwnerDef(IStoreSettingsParent parent, ThingDef buildDef)
+        {
+            if (parent is ThingComp comp && comp.parent != null)
+            {
+                return comp.parent.def ?? buildDef;
+            }
+            if (parent is Thing thing && !(thing is Blueprint_Storage) && !(thing is Frame))
+            {
+                return thing.def ?? buildDef;
+            }
+            return buildDef;
+        }
+
         private static void TryAddTarget(List<StorageResetTarget> targets, Thing thing, IStoreSettingsParent parent, ThingDef buildDef)
         {
             if (!parent.StorageTabVisible)
@@ -221,23 +265,17 @@ namespace MoonLightQoL.Storage
                 return;
             }
             StorageSettings settings = parent.GetStoreSettings();
-            if (settings == null)
+            if (settings == null || !cachedTargetSettings.Add(settings))
             {
                 return;
-            }
-            for (int i = 0; i < targets.Count; i++)
-            {
-                if (ReferenceEquals(targets[i].Settings, settings))
-                {
-                    return;
-                }
             }
             targets.Add(new StorageResetTarget
             {
                 Thing = thing,
                 Parent = parent,
                 Settings = settings,
-                BuildDef = buildDef
+                BuildDef = buildDef,
+                SettingsDef = GetSettingsOwnerDef(parent, buildDef)
             });
         }
     }

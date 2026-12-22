@@ -181,8 +181,7 @@ namespace MoonLightQoL.UI
             bool nearRight = mouse.x >= card.xMax - ResizeCornerBand;
             bool nearTop = mouse.y <= card.y + ResizeCornerBand;
             bool nearBottom = mouse.y >= card.yMax - ResizeCornerBand;
-            float captionAreaWidth = 8f + CaptionButtonWidth * 3f;
-            bool inCaptionButtons = mouse.y <= card.y + TitleBarHeight && mouse.x >= card.xMax - captionAreaWidth;
+            bool inCaptionButtons = IsOverCaptionButtons(mouse, card);
             if (!inCaptionButtons)
             {
                 if (nearLeft && nearTop) return ResizeEdges.Left | ResizeEdges.Top;
@@ -201,6 +200,19 @@ namespace MoonLightQoL.UI
             if (mouse.y <= card.y + ResizeEdgeBand) edges |= ResizeEdges.Top;
             else if (mouse.y >= card.yMax - ResizeEdgeBand) edges |= ResizeEdges.Bottom;
             return edges;
+        }
+
+        private static bool IsOverCaptionButtons(Vector2 mouse, Rect card)
+        {
+            float titleX = card.x + 1f;
+            float titleY = card.y + 1f;
+            float titleWidth = card.width - 2f;
+            float titleHeight = TitleBarHeight - 1f;
+            float capY = titleY + (titleHeight - CaptionButtonHeight) * 0.5f;
+            float buttonsX = titleX + titleWidth - 8f - CaptionButtonWidth * 3f;
+            float buttonsXMax = titleX + titleWidth - 8f;
+            return mouse.x >= buttonsX && mouse.x <= buttonsXMax
+                && mouse.y >= capY && mouse.y <= capY + CaptionButtonHeight;
         }
 
         private void BeginResize(ResizeEdges edges, Vector2 mouse)
@@ -261,8 +273,12 @@ namespace MoonLightQoL.UI
 
         private void ResetCursor()
         {
+            if (activeCursorEdges == ResizeEdges.None)
+            {
+                return;
+            }
             activeCursorEdges = ResizeEdges.None;
-            PanelCursors.Apply(ResizeEdges.None);
+            PanelCursors.RestoreDefault();
         }
 
         public override void Notify_ResolutionChanged()

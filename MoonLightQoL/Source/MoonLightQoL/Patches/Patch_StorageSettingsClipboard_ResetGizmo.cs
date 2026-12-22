@@ -17,13 +17,13 @@ namespace MoonLightQoL.Patches
             {
                 return;
             }
-            if (!StorageResetUtility.TryGetSelectedTargetsForSettings(s, out List<StorageResetTarget> targets))
+            if (!StorageResetUtility.TryGetSelectedTargetsForSettings(s, out _))
             {
                 return;
             }
 
             List<Gizmo> gizmos = __result == null ? new List<Gizmo>() : __result.ToList();
-            gizmos.Add(StorageResetUtility.CreateResetCommand(targets));
+            gizmos.Add(StorageResetUtility.CreateResetCommand());
             __result = gizmos;
         }
     }

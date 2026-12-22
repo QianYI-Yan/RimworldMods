@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成与储物筛选初始化两项增强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.2.0
+- 模组版本：0.2.1
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -37,12 +37,14 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 ### 2. 储物筛选初始化
 
-选中储物建筑（含 `Blueprint_Storage` 蓝图、带储物组的 `Frame` 框架，以及建筑上的 `IStoreSettingsParent` ThingComp，如炮塔弹药 / 生化舱营养等）时，底部指令栏复制 / 粘贴储存设定按钮旁会显示「初始化储存设定」按钮：
+选中储物建筑（含 `Blueprint_Storage` 蓝图、带储物组的 `Frame` 框架，以及建筑或 `Building_TurretGun.gun` 等附属对象上的 `IStoreSettingsParent` ThingComp，如炮塔 / 迫击炮弹药筛选、生化舱营养等）时，底部指令栏复制 / 粘贴储存设定按钮旁会显示「初始化储存设定」按钮：
 
 - 一键用该建筑**建造完成时的默认储存设定**替换当前储存筛选与优先级：
   - 优先读取 `BuildDef.building.defaultStorageSettings`（含原版 `ResolveReferences` 从 `fixedStorageSettings` 生成的运行时默认设定）；
   - 若为空，则复刻 `PostMake` 初始状态：空筛选 + 父级储存优先级（无父级时为 Normal）。
 - 每次点击实时读取默认设定与 `GetParentStoreSettings()`，兼容运行时修改 Def / 默认值或自定义 `IStoreSettingsParent` 的模组。
+- 重置默认值按储存设置所属对象解析 Def：炮塔弹药读取 `gun` def（如 `Artillery_Mortar`）的默认储存设定而非炮塔本体 def；蓝图 / 框架仍使用建筑 `BuildDef`。
+- 选中目标列表按帧与选择引用缓存并复用，去重使用 `HashSet<StorageSettings>`，多选大量储物建筑时避免每帧重复全量扫描与分配。
 - 联动储物组（`IStorageGroupMember` / `StorageGroup`）的 `GetStoreSettings()` 共享设置，写入时全组一起重置。
 - 不作用于 `Zone_Stockpile` 储存区。
 - 可在面板的「储物设置」页中通过 MD3 开关关闭该指令按钮（设置默认开启，写入 ModSettings）。

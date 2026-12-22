@@ -232,8 +232,15 @@ namespace MoonLightQoL.UI
         {
             if (contentHeight <= viewRect.height + 0.5f)
             {
-                draggingScrollbarId = -1;
+                if (draggingScrollbarId == scrollbarId)
+                {
+                    draggingScrollbarId = -1;
+                }
                 return;
+            }
+            if (draggingScrollbarId != -1 && Event.current.type != EventType.MouseDown && !Input.GetMouseButton(0))
+            {
+                draggingScrollbarId = -1;
             }
             float trackTop = viewRect.y + cornerInset;
             float trackHeight = viewRect.height - cornerInset * 2f;
@@ -243,7 +250,7 @@ namespace MoonLightQoL.UI
             var trackRect = new Rect(viewRect.xMax - Theme.MD3Theme.ScrollbarWidth - 3f, trackTop, Theme.MD3Theme.ScrollbarWidth, trackHeight);
             var thumbRect = new Rect(trackRect.x, trackRect.y + thumbOffset, Theme.MD3Theme.ScrollbarWidth, thumbHeight);
 
-            // 按住滑块拖动
+            // 按下滑块开始拖动；只在实际拖动时更新位置，避免松手在窗口外后状态残留导致下一次点击跳转
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
             {
                 draggingScrollbarId = scrollbarId;
@@ -251,7 +258,7 @@ namespace MoonLightQoL.UI
             }
             if (draggingScrollbarId == scrollbarId)
             {
-                if (Event.current.type == EventType.MouseDrag || Event.current.type == EventType.MouseDown)
+                if (Event.current.type == EventType.MouseDrag)
                 {
                     float mouseY = Event.current.mousePosition.y;
                     float newOffset = mouseY - trackRect.y - thumbHeight / 2f;
@@ -263,6 +270,10 @@ namespace MoonLightQoL.UI
                 {
                     draggingScrollbarId = -1;
                     Event.current.Use();
+                }
+                else if (Event.current.type == EventType.Repaint && !Input.GetMouseButton(0))
+                {
+                    draggingScrollbarId = -1;
                 }
             }
 

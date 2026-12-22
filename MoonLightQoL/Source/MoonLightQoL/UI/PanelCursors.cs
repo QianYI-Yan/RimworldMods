@@ -17,6 +17,11 @@ namespace MoonLightQoL.UI
 
         internal static void Apply(ResizeEdges edges)
         {
+            if (edges == ResizeEdges.None)
+            {
+                RestoreDefault();
+                return;
+            }
             Texture2D texture = null;
             switch (edges)
             {
@@ -37,7 +42,22 @@ namespace MoonLightQoL.UI
                     texture = DiagonalNesw;
                     break;
             }
-            UnityEngine.Cursor.SetCursor(texture, texture == null ? Vector2.zero : new Vector2(Hotspot, Hotspot), CursorMode.Auto);
+            if (texture != null)
+            {
+                UnityEngine.Cursor.SetCursor(texture, new Vector2(Hotspot, Hotspot), CursorMode.Auto);
+            }
+        }
+
+        internal static void RestoreDefault()
+        {
+            if (Prefs.CustomCursorEnabled)
+            {
+                CustomCursor.Activate();
+            }
+            else
+            {
+                UnityEngine.Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+            }
         }
 
         private static Texture2D CreateCursor(int kind)
@@ -90,17 +110,19 @@ namespace MoonLightQoL.UI
                             Mathf.Min(Line(x, y, 16f, 5f, 21.5f, 10f), Line(x, y, 16f, 27f, 10.5f, 22f)),
                             Line(x, y, 16f, 27f, 21.5f, 22f)));
                 case 2:
+                    // NW-SE "\"：坐标底行为 y=0，左上为 (7,25)、右下为 (25,7)
                     return Mathf.Min(
-                        Mathf.Min(Line(x, y, 7f, 7f, 25f, 25f), Line(x, y, 7f, 7f, 7f, 13f)),
+                        Mathf.Min(Line(x, y, 7f, 25f, 25f, 7f), Line(x, y, 7f, 25f, 7f, 19f)),
                         Mathf.Min(
-                            Mathf.Min(Line(x, y, 7f, 7f, 13f, 7f), Line(x, y, 25f, 25f, 25f, 19f)),
-                            Line(x, y, 25f, 25f, 19f, 25f)));
+                            Mathf.Min(Line(x, y, 7f, 25f, 13f, 25f), Line(x, y, 25f, 7f, 25f, 13f)),
+                            Line(x, y, 25f, 7f, 19f, 7f)));
                 default:
+                    // NE-SW "/"：右上为 (25,25)、左下为 (7,7)
                     return Mathf.Min(
-                        Mathf.Min(Line(x, y, 25f, 7f, 7f, 25f), Line(x, y, 25f, 7f, 19f, 7f)),
+                        Mathf.Min(Line(x, y, 25f, 25f, 7f, 7f), Line(x, y, 25f, 25f, 25f, 19f)),
                         Mathf.Min(
-                            Mathf.Min(Line(x, y, 25f, 7f, 25f, 13f), Line(x, y, 7f, 25f, 7f, 19f)),
-                            Line(x, y, 7f, 25f, 13f, 25f)));
+                            Mathf.Min(Line(x, y, 25f, 25f, 19f, 25f), Line(x, y, 7f, 7f, 7f, 13f)),
+                            Line(x, y, 7f, 7f, 13f, 7f)));
             }
         }
 
