@@ -4,7 +4,7 @@
   <author>yintx</author>
   <packageId>yintx.deepseek.moonlightqol</packageId>
   <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
-  <modVersion>0.1.0</modVersion>
+  <modVersion>0.2.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -17,7 +17,7 @@
 选中储物建筑（含蓝图 / 框架）时，在底部指令栏复制 / 粘贴储存设定按钮旁新增「初始化储存设定」按钮。点击即可用该建筑建造完成时的默认储存设定（默认筛选与优先级）替换当前储存设定，联动储物组的共享设置会一并重置。
 
 [b]界面与样式[/b]
-模组设置与功能区位于游戏内独立非模态自由面板中：点击右下角全局功能按钮唤出，窗口仿 Windows 桌面应用外观（标题栏、最小化 / 最大化 / 关闭、标题栏拖动与右下角缩放，仅可手动关闭）；不阻挡其他窗口与地图交互，点击其他窗口时自动让位。内部采用 Google Material Design 3（MD3）风格与控件，并使用面向平板 / 大屏的导航栏 + 指标条 + 双列类别卡片 + 底部操作栏结构（窄窗口自动折叠为单列 / 紧凑导航）。
+模组设置与功能区位于游戏内独立非模态自由面板中：点击右下角全局功能按钮唤出，窗口仿 Windows 桌面应用外观（标题栏、最小化 / 最大化 / 关闭、标题栏拖动，四边与四角均可拉伸缩放，不限制窗口位置，仅可手动关闭）；不阻挡其他窗口与地图交互，点击其他窗口时自动让位。内部采用 Google Material Design 3（MD3）风格与控件：导航栏 + 指标条 + 多列类别卡片（方案条目为按名称长度自动换行的动态流式容器）+ 底部操作栏，窄窗口自动折叠为紧凑导航 / 单列；侧栏折叠、布局重排、页面切换、选中状态、开关与窗口最小化 / 最大化 / 还原均带平滑动画。
 
 [b]前置需求[/b]
 需要前置库 Harmony（brrainz.harmony），请在启用本模组时同时启用；模组关系已通过 About.xml 的依赖与加载顺序声明，模组管理器会自动将其排在 Harmony 之后。

@@ -280,7 +280,7 @@ namespace MoonLightQoL.UI
         /// <summary>
         /// MD3 安卓风格滑动开关：圆角轨道 + 白色圆形滑块，
         /// 开启时轨道主色、滑块靠右；关闭时轨道深灰描边、滑块靠左。
-        /// 滑块位置有平滑滑动动画；点击返回切换后的值。
+        /// 滑块与轨道颜色均有平滑动画（按未缩放时间推进，暂停时也生效）；点击返回切换后的值。
         /// </summary>
         public static bool MD3ToggleSwitch(Rect rect, bool value, int switchId)
         {
@@ -289,30 +289,28 @@ namespace MoonLightQoL.UI
             const float knobSize = 16f;
             var track = new Rect(rect.x, rect.y + (rect.height - trackHeight) / 2f, trackWidth, trackHeight);
 
-            // 圆点滑动动画（0=左/关，1=右/开）
             float target = value ? 1f : 0f;
             float animated = switchAnimationProgress.TryGetValue(switchId, out float current) ? current : target;
-            animated = Mathf.MoveTowards(animated, target, Time.deltaTime * 8f);
-            switchAnimationProgress[switchId] = animated;
-
-            // 轨道：开启主色 / 关闭深灰 + 描边
-            if (value)
+            if (UiAnim.IsRepaint)
             {
-                DrawRoundedRect(track, Theme.MD3Theme.Primary, trackHeight / 2f);
-            }
-            else
-            {
-                DrawRoundedRect(track, Theme.MD3Theme.SurfaceContainerHigh, trackHeight / 2f);
-                DrawRoundedRect(track.ContractedBy(1f), Theme.MD3Theme.Surface, trackHeight / 2f - 1f);
+                animated = UiAnim.Toward01(animated, target, 18f, UiAnim.Dt);
+                if (Mathf.Abs(animated - target) < 0.001f)
+                {
+                    animated = target;
+                }
+                switchAnimationProgress[switchId] = animated;
             }
 
-            // 白色圆形滑块（带内侧阴影点）
+            Color trackColor = Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, animated);
+            DrawRoundedRect(track, trackColor, trackHeight / 2f);
+            Color innerColor = Color.Lerp(Theme.MD3Theme.Surface, Theme.MD3Theme.Primary, animated);
+            DrawRoundedRect(track.ContractedBy(1f), innerColor, trackHeight / 2f - 1f);
+
             float knobX = track.x + (track.width - knobSize) * animated;
             var knob = new Rect(knobX, track.y + (track.height - knobSize) / 2f, knobSize, knobSize);
             DrawRoundedRect(knob, Color.white, knobSize / 2f);
             DrawRoundedRect(knob.ContractedBy(4f), Theme.MD3Theme.OnSurface, (knobSize - 8f) / 2f);
 
-            // 点击切换
             if (Widgets.ButtonInvisible(rect))
             {
                 return !value;
@@ -415,24 +413,37 @@ namespace MoonLightQoL.UI
         }
 
         /// <summary>
-        /// MD3 风格按钮：圆角填充 + hover 高亮，主色强调或深色次要。
+        /// MD3 风格按钮：圆角填充 + hover 高亮过渡，主色强调或深色次要。
         /// 返回是否被点击。
         /// </summary>
-        public static bool MD3Button(Rect rect, string label, bool emphasized = false)
+        public static bool MD3Button(Rect rect, string label, bool emphasized = false, int animationId = -1)
         {
-            DrawRoundedRect(rect, emphasized ? Theme.MD3Theme.Primary : Theme.MD3Theme.SurfaceContainerHigh, 6f);
-            if (Mouse.IsOver(rect))
+            const float radius = 8f;
+            DrawRoundedRect(rect, emphasized ? Theme.MD3Theme.Primary : Theme.MD3Theme.SurfaceContainerHigh, radius);
+            float hover = animationId >= 0
+                ? UiAnim.State(animationId, Mouse.IsOver(rect), 22f)
+                : (Mouse.IsOver(rect) ? 1f : 0f);
+            if (hover > 0.005f)
             {
-                DrawHoverState(rect, 6f);
+                Color stateColor = emphasized
+                    ? new Color(1f, 1f, 1f, 0.12f * hover)
+                    : UiAnim.WithAlphaMul(Theme.MD3Theme.HoverStateLayer, hover);
+                DrawRoundedRect(rect, stateColor, radius);
             }
+
+            Color oldColor = GUI.color;
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            bool oldWrap = Text.WordWrap;
             GUI.color = emphasized ? Theme.MD3Theme.OnPrimary : Theme.MD3Theme.OnSurface;
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleCenter;
             Text.WordWrap = false;
             Widgets.Label(rect, label);
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.WordWrap = true;   // 帧末必须为 true
-            GUI.color = Color.white;
+            GUI.color = oldColor;
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
+            Text.WordWrap = oldWrap;
             return Widgets.ButtonInvisible(rect);
         }
 

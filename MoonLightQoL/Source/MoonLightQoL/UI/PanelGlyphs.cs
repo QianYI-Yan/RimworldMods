@@ -15,7 +15,6 @@ namespace MoonLightQoL.UI
         public static readonly Texture2D Restore;
         public static readonly Texture2D Close;
         public static readonly Texture2D Check;
-        public static readonly Texture2D ResizeGrip;
         public static readonly Texture2D Policy;
         public static readonly Texture2D Storage;
 
@@ -32,11 +31,6 @@ namespace MoonLightQoL.UI
             Check = CreateGlyph((x, y) => Mathf.Max(
                 LineAlpha(x, y, 3.5f, 8.5f, 6.5f, 11.5f, 0.95f),
                 LineAlpha(x, y, 6.5f, 11.5f, 12.5f, 4.5f, 0.95f)));
-            ResizeGrip = CreateGlyph((x, y) => Mathf.Max(
-                LineAlpha(x, y, 15f, 10f, 10f, 15f, 0.5f),
-                Mathf.Max(
-                    LineAlpha(x, y, 15f, 6f, 6f, 15f, 0.5f),
-                    LineAlpha(x, y, 15f, 2f, 2f, 15f, 0.5f))));
             Policy = CreateGlyph((x, y) => Mathf.Max(
                 Mathf.Max(CircleAlpha(x, y, 3.6f, 4.5f, 1.1f), LineAlpha(x, y, 6.2f, 4.5f, 13f, 4.5f, 0.8f)),
                 Mathf.Max(

@@ -21,6 +21,8 @@ namespace MoonLightQoL.Policies
         public string Label;
         public Policy Template;
         public bool Selected;
+        public float SelectionAnim;
+        public float HoverAnim;
     }
 
     public sealed class PolicyCategoryPreview

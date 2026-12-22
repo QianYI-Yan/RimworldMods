@@ -6,7 +6,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.1.0
+- 版本：0.2.0
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -77,17 +77,19 @@
 - **面板入口**：`Patch_PlaySettings_OpenPanelButton` Postfix 与 ManyCats 同挂点，追加 `TexButton.OpenInspectSettings` 按钮；已存在面板时不重复添加。
 - **面板窗口**（`MoonLightQoLPanel : Window`，partial 拆为窗口外观 / 内容两文件）：
   - 非模态协作窗口：`layer = WindowLayer.GameUI`、`forcePause = false`、`absorbInputAroundWindow = false`、`preventCameraMotion = false`、`doWindowBackground = false`、`drawShadow = false`、`doCloseX = doCloseButton = false`、`closeOnClickedOutside = closeOnCancel = closeOnAccept = false`、`onlyOneOfTypeAllowed = true`、`draggable = resizeable = false`；仅标题栏关闭按钮调用 `Close()`。`GameUI` 与主标签页同层，点击其他窗口时由 `WindowStack.Notify_ClickedInsideWindow` 将被点击窗口置前，本面板自然让位；`Dialog`/`Super` 层窗口始终在本面板之上且可交互；`GetsInput` 检查因不 absorb 而对所有层开放。
-  - **重要踩坑（已修复）**：`Window.WindowOnGUI()` 会执行 `windowRect = GUI.Window(ID, windowRect, ...)`，在 `DoWindowContents` 回调内直接改 `windowRect` 会在回调返回后被 `GUI.Window` 返回值覆盖。因此标题栏按钮触发的几何变更（最小化 / 最大化 / 还原）仍通过 `QueueWindowRect()` 记录到 `pendingWindowRect`，在重写的 `WindowOnGUI()` 开头应用后再调用 `base.WindowOnGUI()`。
-  - **拖动 / 缩放快速移动断触修复**：不再在 `DoWindowContents` 里依赖 `MouseDrag` 事件逐帧算 delta（光标快速移出窗口后事件不再送到窗口导致卡住 / 断触），也不使用原生 `GUI.DragWindow()`；改为在 `MouseDown` 时记录起始内容尺寸与 `Verse.UI.MousePositionOnUIInverted`，重写 `WindowUpdate()` 每帧轮询 `Input.GetMouseButton(0)` + `UI.MousePositionOnUIInverted` 更新 `windowRect`（标题栏拖动限制在屏幕内；缩放 clamp 到最小 820×560 内容区与屏幕右 / 下边界），鼠标松开即自动结束（即使松开点在窗口外）。`WindowUpdate` 由 `UIRoot.Update` 每帧驱动，不受 OnGUI 事件分发范围影响。
-  - 标题栏：`TitleBarHeight = 44`、`CaptionButtonWidth = 46`、`CaptionButtonHeight = 34`；`SurfaceContainerHigh`，仅顶部圆角（用同色 `Widgets.DrawRectFast` 覆盖底部圆角）；左侧程序化新月（主色圆 + 标题栏底色圆切割）+ 标题 `MLQ.PanelTitle`；右侧三个大触控标题栏按钮（图标 14×14）；关闭悬停 `MD3Theme.Error` 底 + `MD3Theme.OnError` 图标。右下角缩放抓手 28×28 热区 + 18×18 图标。
+  - **几何变更踩坑**：`Window.WindowOnGUI()` 会在回调后用 `GUI.Window` 的返回值重写 `windowRect`，所以在 `DoWindowContents` 回调内直接改 `windowRect` 会被覆盖。现统一由 `WindowUpdate()`（每帧在 OnGUI 前执行）推进窗口几何：拖动 / 缩放直接更新 `windowRect`，最小化 / 最大化 / 还原 / 恢复通过 `StartWindowAnimation()` + `UpdateWindowAnimation()` 缓动（`Time.realtimeSinceStartup` + easeOutCubic），避免回调覆盖问题。
+  - **Windows 同款八向缩放 + 自由位置**：移除右下角专用缩放抓手；`WindowUpdate()` 轮询全局鼠标，`HitTestResizeEdges` 命中四边（7px 带）与四角（13px 方块，排除标题栏按钮区）并返回 `ResizeEdges` 标志；`Input.GetMouseButtonDown(0)` 触发 `BeginResize`，拖动期间用 `ApplyResize` 按起始矩形与鼠标 delta 调整对应边（对边固定）；不限制窗口在屏幕内的位置，也不限制缩放后的尺寸（左下/左上缩放可产生负坐标，右下可超出屏幕），只保留最小 820×560 内容区。`PanelCursors` 以 32×32 距离场程序化生成水平 / 垂直 / 两种对角双向箭头纹理，`UnityEngine.Cursor.SetCursor` 切换并在离开 / 关闭时重置；通过 `WindowStack.GetWindowAt(mouse) == this` 避免遮挡在上层窗口时劫持边缘。
+  - **拖动 / 缩放快速移动断触修复**：不再依赖窗口内 `MouseDrag` 事件逐帧算 delta（光标快速移出窗口后事件丢失），改为在 `WindowUpdate()` 全局轮询 `Input.GetMouseButton(0)` + `UI.MousePositionOnUIInverted`，鼠标松开即结束（即使松开点在窗口外）；拖动位置不再 clamp 到屏幕内。
+  - 标题栏：`TitleBarHeight = 44`、`CaptionButtonWidth = 46`、`CaptionButtonHeight = 34`；`SurfaceContainerHigh`，仅顶部圆角（用同色 `Widgets.DrawRectFast` 覆盖底部圆角）；左侧程序化新月（主色圆 + 标题栏底色圆切割）+ 标题 `MLQ.PanelTitle`；右侧三个大触控标题栏按钮（图标 14×14）；关闭悬停 `MD3Theme.Error` 底 + `MD3Theme.OnError` 图标，悬停颜色按 `UiAnim.State` 平滑过渡。
   - **卡片 1px 描边踩坑**：`MD3Widgets.DrawRoundedRectOutline(card, outline, 10f, 1f, new Color(0,0,0,0))` 并不是「只画描边」——它先 `DrawRoundedRect` 整块填充 outline 色，再用透明色内缩覆盖；透明色 alpha=0 混合是 no-op，无法擦除底层，导致整张卡片（含文字）被半透明 outline 色整体染色。修复：改为**不透明描边环**——先 `MD3Widgets.DrawCard(card, borderColor, CardCornerRadius)`（borderColor = `Color.Lerp(Surface, Outline, 0.55f)` 且强制 alpha=1），再用 `MD3Widgets.DrawRoundedRect(card.ContractedBy(1f), MD3Theme.Surface, CardCornerRadius - 1f)` 覆盖内部；标题栏也相应内缩 1px 并使用 `CardCornerRadius - 1f` 圆角。
-  - 窗口图标 / 按钮图标全部由 `PanelGlyphs` 在静态构造函数中用 32×32 RGBA 距离场生成白色 alpha 纹理（最小化 / 最大化 / 还原 / 关闭 / 勾选 / 缩放手柄 / Policy 列表 / Storage 箱体），绘制时用 `GUI.color` 着色，无需额外贴图资源。
+  - 窗口图标 / 按钮图标全部由 `PanelGlyphs` 在静态构造函数中用 32×32 RGBA 距离场生成白色 alpha 纹理（最小化 / 最大化 / 还原 / 关闭 / 勾选 / Policy 列表 / Storage 箱体），绘制时用 `GUI.color` 着色，无需额外贴图资源。
   - 默认尺寸按屏幕自适应：`DefaultContentWidth = 1340`、`DefaultContentHeight = 840`，实际默认窗口取 `min(默认, 屏幕 - 横向 32 / 纵向 64)` 居中（避免顶部消息遮挡标题栏）；最小内容区 `820×560`；普通窗口位置 / 大小在本次游戏会话内用静态 `lastNormalRect` 记忆，`PreClose()` 保存并 `SaveSettings()`。
-- **面板内容（平板 / 大屏结构）**：
-  - 左侧 MD3 导航栏：内容宽度 ≥ 960 时展开（216px，标题 `MLQ.NavSections` + `PanelGlyphs.Policy` / `Storage` 图标 + 文件名 + 激活 pill + 方案数量徽标）；低于阈值折叠为 76px 紧凑图标栏（图标 + 短标签 `NavPoliciesShort` / `NavStorageShort`）。页面状态 `currentPage`（Policies / Storage），两页各自维护滚动位置。
-  - 「默认方案」页：顶部标题 + 右侧 3 个工具栏按钮（刷新 / 全选 / 全不选，108×36）；说明文字；5 张指标卡（总计高亮 + 四类数量，52px 高）；中间滚动区为分类卡片网格——内容宽 ≥ 760 时双列（[Apparel, Food] / [Drug, Reading] 对齐行高），否则单列；卡片含主色圆点 + 类别标题 + 数量 + 分组全选 / 清空（56×24）+ 28px 行（整行点击切换 + 18px MD3 复选框）；底部固定操作栏 68px：左已选数量 + 状态 / 错误提示（错误色 `MD3Theme.Error`），右「插入所选」/「插入全部」按钮（38px 高，禁用样式 + 原因提示）。
-  - 「储物设置」页：标题 + 说明；内容宽 ≥ 820 时双卡片（左 54% 指令开关卡：Storage 图标 + 标题 + 58px 开关行 `MD3ToggleSwitch` id 5201 + 动态状态说明；右使用说明卡：`StorageInfoBody` + 指令预览框显示 `StorageResetUtility.CommandIcon`、命令名与描述），窄屏自动上下堆叠。
-  - 滚动使用 `MD3BeginScrollView` / `MD3EndScrollView`（策略 5101、储物 5102），内容宽 = 视口宽 - 14；两页的 `finally` 中结束滚动并重置文字状态。
+- **面板内容（平板 / 大屏结构 + v0.2 动画）**：
+  - 动画基础：`UiAnim`（`Dt = min(Time.unscaledDeltaTime, 0.05)`，指数趋近 `Toward01`，`State(id, on)` 静态 hover/active 过渡缓存，`EaseOutCubic` / `SmoothStep`）；所有 UI 动画更新只在 `EventType.Repaint` 帧推进一次（避免 IMGUI 每帧多次事件加速动画），游戏暂停时仍以未缩放时间运行。
+  - 左侧 MD3 导航栏：外层 16px 圆角 + 1px 协调描边，内部项 9~12px 圆角（不再使用与容器不匹配的大胶囊）；内容宽度 ≥ 960 时展开（216px：`MLQ.NavSections` + 图标 + 文件名 + 数量徽标），低于阈值折叠为 76px 紧凑图标栏；`sidebarExpand` 平滑插值，导航宽度、项高、图标位移、标签 / 标题淡入淡出均连续过渡；激活背景 / 文字 / 图标颜色和 hover 状态平滑过渡；切换页面时旧页淡出 + 新页横向滑入（`pageTransition` 0.22s）。
+  - 「默认方案」页：顶部标题 + 3 个工具栏按钮（刷新 / 全选 / 全不选；`全不选` 与卡片内 `清空` 的 `DrawButton` / `DrawMiniButton` 返回值已正确接回 `SetAllSelected(false)` / `SetCategorySelected(false)`）；5 张指标卡；分类卡片网格宽 ≥ 760 双列、否则单列，跨阈值时 `policyColumnsBlend` 将每张卡片在两个布局的矩形间平滑插值（卡片高度取内容实测最大值）；卡片内方案条目为**动态流式容器**：`LayoutPolicyChips` 按 `Text.CalcSize(label)` + 内边距计算芯片宽（84px 起），横向排列空间不足时换行（34px 高、8px 间距、10px 圆角），按不同名称长度与面板宽度自动排成多列；选中 / 悬停动画保存在 `PolicyPreviewEntry.SelectionAnim / HoverAnim`，复选框填充 / 描边 / 勾选缩放随选中值平滑过渡。
+  - 「储物设置」页：宽 ≥ 820 双卡片、否则上下堆叠，跨阈值时 `storageColumnsBlend` 对两张卡片矩形平滑插值；开关文本颜色按 `storageEnabledAnim` 过渡；`MD3ToggleSwitch` 改用未缩放时间 + 轨道 / 滑块同步颜色过渡；`MD3Button` / `DrawMiniButton` / 标题栏按钮悬停均用 `UiAnim.State` 平滑高亮。
+  - 滚动使用 `MD3BeginScrollView` / `MD3EndScrollView`（策略 5101、储物 5102），内容宽 = 视口宽 - 14；主内容经 `GUI.BeginGroup(mainRect)` 裁切以承载切页滑动，页面两页的 `finally` 中结束滚动并重置文字状态。
   - 所有颜色来自 `MD3Theme` Token；文字 helper 保存恢复 `GUI.color` / `Text.Font` / `Text.Anchor` / `Text.WordWrap`；面板正文 / 标题 / 按钮 / 消息全部走 Keyed 本地化（`MLQ.*`），中英 key 已用脚本核对无缺失。
 - **主题**：复制 `_templates/md3-ui-lib/MD3Theme.cs`、`MD3Widgets.cs`，命名空间改为 `MoonLightQoL.Theme` / `MoonLightQoL.UI`；在 MD3Theme 补 `Error` / `OnError`（默认 `#C42B1C` / 白）及对应 `CustomErrorHex` / `CustomOnErrorHex`。
 
@@ -95,11 +97,12 @@
 
 - 已完成：`dotnet build` 0 警告 0 错误、`build.bat` 部署、About / 中英 Keyed XML 校验、本地化 key 覆盖校验、archo 扫描识别为 `#pq42`、archo `test run --map` 隔离烟雾测试（0 error clusters，mod 已加载，4 个 Harmony 补丁被分析识别）、`rimworld-probe` 多轮实测（方案扫描/插入命名、储物重置与 Gizmo、非模态/让位、面板打开与最大化/还原/最小化/恢复、平板大屏布局双页渲染，errors=0，并查看截图确认视觉）。
 - net10.0 正式构建（Krafs 1.7.5041 + Lib.Harmony 2.4.3）在 RimWorld 1.7.5041 实测通过：4 个补丁 owner 均为 `yintx.deepseek.moonlightqol`（Harmony 与游戏内 0Harmony 3.0.0.0 运行期兼容），`scan total=27`、`suffixOk=True`、`storageOk=True`、`nonModal=True`、`coop=True`、`panelScan=27`、`errors=0`。
-- 尚未用真实鼠标输入自动化验证按钮点击 / 标题栏拖拽 / 缩放手柄快速拖动的手感（拖拽与缩放已改为 `WindowUpdate` 全局轮询，不依赖窗口内 MouseDrag 事件）。
+- v0.2 探针（`rimworld-probe`，1.7.5041）：`selectNoneOk=True`、`categoryClearOk=True`（全选 27 → 清空分类 -6 → 全不选 0）、`resizeHitOk=True`（9 个采样点完整命中 4 边 / 4 角 / 中心）、`resizeMathOk=True`（左上缩放保持对边、放大到 3350×2550 超出屏幕、最小 836 宽钳制、左拉可产生负坐标）、`cursorOk=True`（4 张 32×32 光标纹理）、`maximizeOk/restoreOk/minimizeOk/unminimizeOk=True`（中间帧为缓动中间值，终态精确）、`errors=0`；截图确认大屏 / 紧凑 / 最小尺寸 / 储物页布局与芯片流式换行、导航圆角、全选与全不选视觉状态。
+- 尚未用真实鼠标输入自动化验证按钮点击后的即时反馈与缩放光标观感（命中区、缩放数学、光标纹理与窗口动画已由探针逐项验证；拖拽与缩放继续采用 `WindowUpdate` 全局轮询）。
 - 仅 `GameComponent.StartedNewGame` 追加、不经过数据库生成流程的方案不会扫描到。
 - 只显示复用 `CopyPasteGizmosFor` 的储物对象；若某 Mod 完全重写 `GetGizmos` 且不调用该公共出口，则不会出现本模组按钮（符合通用接口兼容策略）。
 - csproj 按需求构建 `net10.0` 并引用 `Krafs.Rimworld.Ref 1.7.5041`；About 只声明 1.7（不标注需求外版本）。
-- 未提交 / 推送 git（按工作区规则等待用户指示；默认只推 `main`，不动 `source-only`）。
+- 版本 0.2.0 已本地 git 提交（含 About / README / 笔记 / DLL 同步）；未推送远程，`source-only` 未改动（默认只推 `main`，需明确要求才同步 `source-only`）。
 
 ## 关键文件
 
@@ -107,6 +110,6 @@
 - 方案：`Source/MoonLightQoL/Policies/PolicyRegenerator.cs`
 - 储物：`Source/MoonLightQoL/Storage/StorageResetUtility.cs`
 - 补丁：`Source/MoonLightQoL/Patches/Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`
-- 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`、`PanelGlyphs.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
+- 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
 - 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
 - 构建：`build.bat`、`Source/MoonLightQoL/MoonLightQoL.csproj`
