@@ -19,6 +19,11 @@
     <Compile Include="UI\PanelGlyphs.cs" />
     <Compile Include="UI\MoonLightQoLPanel.cs" />
     <Compile Include="UI\PanelContentUI.cs" />
+    <Compile Include="UI\PanelFeaturesPage.cs" />
+    <Compile Include="UI\PanelManyCatsPage.cs" />
+    <Compile Include="ManyCats\ManyCatsBridge.cs" />
+    <Compile Include="ManyCats\ManyCatsAutoDiscovery.cs" />
+    <Compile Include="ManyCats\Patch_ManyCats_ChunkStackBypass.cs" />
     <Compile Include="Policies\PolicyRegenerator.cs" />
     <Compile Include="Policies\PolicyBaseline.cs" />
     <Compile Include="Storage\StorageResetUtility.cs" />
@@ -29,6 +34,10 @@
     <Compile Include="Patches\Patch_PolicyLifecycle.cs" />
     <Compile Include="Patches\Patch_ZoneStockpile_RecordPreset.cs" />
     <Compile Include="Patches\Patch_ITabStorage_ResetButton.cs" />
+    <Compile Include="Patches\Patch_DisablePseudoTranslation.cs" />
+    <Compile Include="Patches\Patch_SkipUploadDelay.cs" />
+    <Compile Include="Patches\Patch_ForceWorkshopUpload.cs" />
+    <Compile Include="Patches\Patch_SpaceOnlyPause.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

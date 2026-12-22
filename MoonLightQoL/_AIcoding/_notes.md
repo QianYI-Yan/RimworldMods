@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.4.1
+- 版本：0.5.0
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -155,12 +155,32 @@
     - `ExportBaseline` 持久化副本检查：`baselineOutfits count=6 uniqueIds=True negative=True ids=[-1..-6]`、`baselineFoods count=10 [-7..-16]`、`baselineDrugs count=4 [-17..-20]`、`baselineReadings count=7 [-21..-27]`，均 `dupLabels=False`。
   - **已知边界**：未重跑完整 430 模组 loadout 探针（本轮用隔离控制 + 回归探针覆盖行为差异）；未做真实鼠标点击 / 真实存读档 Scribe 端到端往返（负 id 通过 `ExportBaseline` 直接检查验证）。
 
+- v0.5.0 功能开关迁移 + ManyCats Toolbox 静默适配 + 自动发现 + 堆叠补强：
+  - **从 ModernExpandMenu 迁入 4 项低耦合功能（ModernExpandMenu 目录未改动）**：`Patches/Patch_DisablePseudoTranslation.cs`（开发模式缺翻译回退原文，关闭面板时刷新已开窗口 `Notify_ResolutionChanged`）、`Patch_SkipUploadDelay.cs`（交互延迟 > 0 的确认框可立即确认）、`Patch_ForceWorkshopUpload.cs`（Mod 列表 More Actions 始终显示上传项，不自动上传）、`Patch_SpaceOnlyPause.cs`（仅空格键切换暂停）。默认全关，运行时按 `MoonLightQoLSettings` 判定，不干涉关闭状态；新增 `PanelFeaturesPage` 与 4 个 bool 设置字段（`ExposeData` 持久化到本模组 ModSettings）。
+  - **打开面板入口**：`MoonLightQoLMod` 注册原版 `SettingsCategory()` / `DoSettingsWindowContents`，MD3 卡片内「打开 MoonLight QoL 面板」按钮会先移除 `Dialog_ModSettings` 再打开自由面板；右下角功能按钮改调 `OpenPanel()`，已有面板不重复创建。面板 `PreClose()` 保存 QoL 设置、flush ManyCats pending save、伪翻译开关变化时通知窗口刷新。
+  - **ManyCats Toolbox Continued 1.1.8 只针对 UI 的静默适配（可选依赖，未安装安全 no-op）**：`ManyCats/ManyCatsBridge.cs` 反射查找 `ManyCatsToolbox.ManyCatsToolboxMod`、`ManyCatsToolboxSettings`、`MaintenanceMod/Settings` 并缓存；读写 Main/Maintenance 设置、Additions 4 项走 public `ManyCatsToolboxSettingsApi.Set*`、Maintenance 优先 internal static 属性触发保存/副作用；修改后写其 ModSettings XML（`WriteSettings` / `Save`）与 `HighFrequencyPatchManager.SyncNow`，不写存档。`UI/PanelManyCatsPage.cs` 提供 Combat / QoL / DLC / Extra 四页签 MD3 设置行（Bool / IntSlider / FloatSlider / KeyCycle / ScopeToggle / SkillCap 文本校验 / RangeFinder 颜色列表增删改 / 对话框入口 / 一键启用全部功能），显式覆盖 1.1.8 当前全部用户可见设置，并对未来新增字段自动发现。
+  - **通用自动适配**：`ManyCats/ManyCatsAutoDiscovery.cs` 反射遍历 Main/Maintenance 公共实例字段（bool/int/float/string/enum；排除内部版本号、隐藏 legacy 字段与已显式处理字段）；通过解析 `ManyCatsToolbox*` 程序集 IL 定位各 `Draw*` 方法引用的 settings 字段来判定所属页签（未映射默认 QoL）；label/tooltip 先探测 ManyCats 本地化 key（含 `MCT_Settings_*` / `MCT_*` 与 `CanTranslate` 回退），缺失时 Humanize 字段名；`PanelManyCatsPage` 末尾追加「自动识别的新增设置」分组，使用通用控件写入并按 `enableFooBar → FooBarFeature` 命名约定尝试刷新方法。探针实测 `auto-discovery-mapped=152`。
+  - **ManyCats 堆叠补强（自动常驻，无开关）**：`ManyCats/Patch_ManyCats_ChunkStackBypass.cs` 仅在 ManyCats 存在时手动安装 Harmony Postfix，使 `ChunkStackLimitFeature.ExternalStackManagerActive()` 返回 false，取消 OgreStack / StackXXL 等已知堆叠管理模组白名单短路，让 ManyCats 自身按 `stackLimit == 1` 判定把天然石块 / 钢渣等设为 75；已有自定义上限（!=1）保持，只改运行期 `ThingDef.stackLimit`，不写存档。
+  - **新建游戏基线捕获**：`Patch_PolicyLifecycle` 的基线捕获机制沿用 v0.4.0（`GameComponentUtility.StartedNewGame` 后缀 + 旧存档回退扫描），本版本未改存档格式。
+  - **宽屏紧凑布局与说明常显（用户追加需求）**：Features 页卡片宽 ≥ 760 双列（< 760 单列），同排两张卡片等高；ManyCats 页设置行改为响应式双列卡片网格（分组标题 / 说明 / RangeFinder 颜色列表横跨整行，其余控件两两配对、同排等高、奇数行左列显示），每张设置卡片在控件下方常显 ManyCats 原本的 tooltip 说明（与 Features 页一致），不再依赖悬停 tooltip；滑条 / 开关 / 循环 / 文本 / 按钮 / 技能上限 / 自动识别字段的小尺寸/换行校验高度均在 `MeasureManyCatsRowHeight` 与绘制中保持一致。「一键启用全部功能」点击后弹出 `Dialog_MessageBox.CreateConfirmation` 二次确认，确认后才 flush pending saves 并调用 `InvokeEnableAllFeatures`；新增中英 key `MLQ.ManyCatsEnableAllConfirmTitle/Text`。
+  - **ManyCatsBridge.EnsureLoaded 兼容加固**：`mainInstance` / `maintenanceInstance` 与对应 Settings 在为空时分别重试读取，避免因 `LoadModManager.CreateModClasses` 反射实例化顺序导致 `Mod.WriteSettings()` 拿不到 `Instance`。
+  - **代码审查修复（code-review agent）**：
+    - High：`Patch_ForceWorkshopUpload` 的 `DoModInfo` Prefix 改为 `Prefs.DevMode || forceWorkshopUpload`，修复默认关闭时把原版开发者模式上传入口覆盖为 false 的回归；`CanToUploadToWorkshop` Postfix 仅对 `!Official && Source == ContentSource.ModsFolder` 且原结果为 false 时置 true，保留官方 / 工坊来源限制，只跳过作者校验。
+    - Low：`PanelManyCatsPage` 的 `__RomanceBlockAll` 行改用自有中英键 `MLQ.ManyCatsRomanceBlockAll(_Tooltip)`（ManyCats 1.1.8 缺失 `MCT_Relation_GlobalBlockRomance` 键）。
+    - Low：`ManyCatsBridge.FlushPendingSaves` 仅在 `WriteMainSettings()` 成功时清除 `mainDirty`，失败保留脏标记并 1 秒节流重试（避免每帧 IO）。
+    - 死代码清理：移除未使用的 `ManyCatsBridge.ResetRangeFinder`、`PanelManyCatsPage.AddHeaderIfKey`、`ManyCatsRow.IsFloat`；文档 stale 修正（README `Patch_SkipUploadDelay.cs`、About「四项轻量增强」、152 字段映射描述）。
+  - **死文件/孤立文件审计标记（代码审查附加）**：整文件级死文件 0 个——30 个 `.cs` 与 csproj `<Compile Include>` 30/30 对齐，About / Languages / Textures 均有引用；Harmony 补丁类由 `PatchAll` 反射加载、`MoonLightQoLGameComponent` 由游戏自动实例化、`Patch_ManyCats_ChunkStackBypass` 显式 `Install`、`MLQ_InitStorageSettings.png` 由 `ContentFinder` 加载，均非孤立。保留候选：`MappedFieldCount` 供探针诊断使用；`Source/Directory.Build.props` 的 `RimWorldDir` 为模板遗留未用属性（无功能影响，暂留与其他模组一致）。v0.4.x 既有未使用成员（`MD3Widgets.DrawVerticalFade/DrawHoverState/MD3SegmentSlider/MD3NumberField`、`UiAnim.ResetState`、`StorageResetUtility.ApplyDefault`）仅标记，不属本版改动故未删除；`bin/obj` 被 .gitignore 忽略。
+  - **死文件归档政策（用户追加指示）**：不直接删除死文件；已建立 `_AIcoding/_deadfiles/` 归档区（不参与编译、不被 build.bat 部署），包含 `README.md` 规则/清单与 `2026-12-23-v0.5.0-removed-unused-members.txt`（v0.5.0 清理的 3 个未使用成员片段文本存档），随 git 提交保留供以后参考。
+  - **探针（隔离沙箱 Harmony + ManyCats + OgreStack + MoonLightQoL + Probe，mlq05b/c/d/e）**：mlq05e `assertions=38 failures=0 errors=0`；确认 4 补丁 owner、`upload-dev-preserved-when-off` / `upload-dev-not-forced-when-off` / `upload-dev-forced-when-on` / `upload-official-blocked` / `upload-modsfolder-allowed`（修复开发者模式保留与官方来源拦截）、伪翻译开关生效/恢复、`Dialog_MessageBox` 延迟跳过/恢复、ManyCats 可用、`auto-discovery-mapped=152`、堆叠 bypass 生效、`stack-initial slag=75 sandstone=75 marble=75`（第二次启动验证 Mod 构造期补丁早于 ManyCats 应用）、calling SetMainBool(false/true) 后自定义 12 保持且新 1 恢复 75、Maintenance/Main 设置读写与保存、RangeFinder 颜色列表读取、面板打开、ManyCats 四页签与 Features 页截图绘制 0 错误、`ConfirmEnableAllFeatures` 打开确认对话框且确认前不修改设置。截图确认 Features 页双列、ManyCats Combat/QoL/DLC 三页双列卡片 + 说明常显 + 布局不溢出；中英 Keyed 91 键完全对齐（XML 解析通过）。
+  - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
+
 ## 关键文件
 
 - 入口与设置：`Source/MoonLightQoL/MoonLightQoLMod.cs`、`MoonLightQoLSettings.cs`
 - 方案：`Source/MoonLightQoL/Policies/PolicyRegenerator.cs`、`PolicyBaseline.cs`
 - 储物：`Source/MoonLightQoL/Storage/StorageResetUtility.cs`
-- 补丁：`Source/MoonLightQoL/Patches/`（`Patch_PolicyLifecycle.cs`、`Patch_ZoneStockpile_RecordPreset.cs`、`Patch_ITabStorage_ResetButton.cs`、`Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`、`Patch_Game_Dispose_ClearCache.cs`）
-- 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
+- ManyCats：`Source/MoonLightQoL/ManyCats/ManyCatsBridge.cs`、`ManyCatsAutoDiscovery.cs`、`Patch_ManyCats_ChunkStackBypass.cs`
+- 补丁：`Source/MoonLightQoL/Patches/`（`Patch_PolicyLifecycle.cs`、`Patch_ZoneStockpile_RecordPreset.cs`、`Patch_ITabStorage_ResetButton.cs`、`Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`、`Patch_Game_Dispose_ClearCache.cs`、`Patch_DisablePseudoTranslation.cs`、`Patch_SkipUploadDelay.cs`、`Patch_ForceWorkshopUpload.cs`、`Patch_SpaceOnlyPause.cs`）
+- 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`、`PanelFeaturesPage.cs`、`PanelManyCatsPage.cs`、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
 - 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
 - 构建：`build.bat`、`Source/MoonLightQoL/MoonLightQoL.csproj`

@@ -1,3 +1,4 @@
+using MoonLightQoL.ManyCats;
 using MoonLightQoL.Theme;
 using MoonLightQoL.UI;
 using RimWorld;
@@ -476,6 +477,8 @@ namespace MoonLightQoL.UI
             windowAnimKind = WindowAnimKind.None;
             ResetCursor();
             base.PreClose();
+            ManyCatsBridge.FlushPendingSaves();
+            MoonLightQoLMod.NotifyPseudoTranslationSettingChangedIfNeeded();
             if (MoonLightQoLMod.Instance != null)
             {
                 MoonLightQoLMod.Instance.SaveSettings();

@@ -1,9 +1,9 @@
 # MoonLight QoL
 
-MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成与储物筛选初始化两项增强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.4.1
+- 模组版本：0.5.0
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -58,9 +58,32 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **缓存**：选中目标按帧 + 选择引用缓存并在每帧清理；`Game.Dispose` 同时清理缓存与区域预设记录；换档 / 回主菜单 / 切图后不保留旧地图引用。
 - **入口优先级**：`CopyPasteGizmosFor` 与 `PlaySettings.DoPlaySettingsGlobalControls` Postfix 使用 `[HarmonyPriority(Priority.Last)]`，确保在其他同目标 Postfix 之后追加而非覆盖。
 - 可在面板「储物设置」页通过 MD3 开关关闭指令 / 标签页入口（设置默认开启，写入 ModSettings）；指令不设默认快捷键。
-### 3. 游戏内自由面板
 
-- **入口**：右下角全局功能按钮（与 ManyCats Toolbox Continued 相同的 `PlaySettings.DoPlaySettingsGlobalControls` 追加挂点，使用 `TexButton.OpenInspectSettings` 图标）。
+### 3. 功能开关（从 ModernExpandMenu 迁入并适配 1.7）
+
+面板「功能开关」页提供四项低耦合功能，默认关闭，只影响本机行为 / 界面，写入本模组 ModSettings（不写存档）：
+
+| 开关 | 行为 |
+|------|------|
+| 禁用开发者模式伪翻译 | 开发者模式下未翻译文本直接显示原文，不再变成带重音伪翻译字符；关闭面板后刷新界面文本 |
+| 跳过创意工坊上传确认等待倒计时 | 任何设置了 `interactionDelay > 0` 的 `Dialog_MessageBox` 立即可交互（如创意工坊上传确认 6 秒倒计时） |
+| 强制显示「上传/更新到创意工坊」按钮 | 跳过 `Prefs.DevMode` 与 `ModMetaData.CanToUploadToWorkshop()` 校验，在模组「更多操作」中始终显示原版上传 / 更新入口；不自动上传，点击后仍走原版确认与 `Workshop.Upload` |
+| 空格键仅暂停、不解除暂停 | 已暂停且本次 `TickManager.TogglePaused` 由 `KeyBindingDefOf.TogglePause` 触发时保持暂停；暂停按钮等其他解除方式不受影响 |
+
+对应实现为 4 个独立 Harmony 补丁（`Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs`），均按设置开关运行时判定。
+
+### 4. 好多猫工具箱静默自动适配（可选）
+
+安装并启用 ManyCats Toolbox Continued 时，面板新增「好多猫工具箱」页，未安装时整页隐藏、不报错、不声明硬依赖。全部通过运行期反射完成，不改 ManyCats 源码 / 程序集：
+
+- **设置管理自动适配**：反射枚举 `ManyCatsToolboxSettings` 与 `MaintenanceSettings` 的公共字段；解析 ManyCats 自身设置页绘制方法（`DrawCombatSettings` / `DrawQolSettings` / `DrawDlcSettings` / `DrawBuildLogisticsSettings` / `RangeFinderFeature.DrawSettings` / Maintenance 设置 UI 补丁等）的 IL，自动把字段映射到对应页签；按命名约定（`MCT_Settings_<PascalField>`、`_Tooltip` / `_Tip`）自动查找本地化标签与提示；未在显式适配表中的新字段自动生成通用控件（bool 开关、int/float 字符串输入校验、string 文本输入、enum 循环切换），放入所属页签底部的「自动识别的新增设置」分组，并尝试按 `enableFoo → Features.FooFeature.ApplyCurrentSettingToDefs/ApplySettings/SettingChanged/SettingsChanged` 命名约定调用刷新方法。当前版本 IL 扫描映射了 152 个设置字段引用（页签归属），另有显式适配表提供更好用的控件（滑条、颜色列表、快捷键循环、文本校验等）。
+- **设置读写**：通过反射读写 ManyCats 自己的 `ManyCatsToolboxMod.Settings` / `MaintenanceMod.Settings`，变更后调用其 `Mod.WriteSettings()`（Additions 4 项走其 `ManyCatsToolboxSettingsApi.Set*`；部分设置调用其原版刷新方法如 `ChunkStackLimitFeature.ApplyCurrentSettingToDefs`、`HighFrequencyPatchManager.SyncNow`、`ChunkAutoHaulFeature.ApplySettings`、`EmergencySystem.SettingChanged` 等），写入目标仅为 ManyCats 的 ModSettings XML 配置文件，不写存档。
+- **功能入口**：除全部开关外，另提供 ManyCats 自带的「一键启用全部功能」按钮（点击后弹出二次确认对话框，确认后才启用并写入 ManyCats ModSettings）、紧急响应 / 撤离进度 / 殖民者分组与快捷键 / 关系控制面板入口按钮；按钮在无存档时给出 ManyCats 原文提示。
+- **堆叠 75 补强（自动常驻，无开关）**：`Patch_ManyCats_ChunkStackBypass` 仅当检测到 ManyCats 时安装，对 `ChunkStackLimitFeature.ExternalStackManagerActive()` 追加 Postfix 返回 `false`，取消其对 OgreStack / StackXXL / IncreasedStack / stackablechunks / RimToolkit 的整段白名单让路；随后由 ManyCats 自身 `ApplyCurrentSettingToDefs()` 逐 Def 检查，仅把 `stackLimit == 1` 的合格石块 / 钢渣改为 75，已有自定义上限（`!= 1`）保持不动。只改运行期 `ThingDef.stackLimit`，不写存档，不主动拆分 / 合并已有堆叠。
+
+### 5. 游戏内自由面板
+
+- **入口**：右下角全局功能按钮（与 ManyCats Toolbox Continued 相同的 `PlaySettings.DoPlaySettingsGlobalControls` 追加挂点，使用 `TexButton.OpenInspectSettings` 图标），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
 - **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 柔和阴影；顶部标题栏含应用图标、标题与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 MD3 Error 红色高亮）。
 - **类 Windows 非模态行为**：
   - 位于 `WindowLayer.GameUI` 且 `absorbInputAroundWindow = false`、`forcePause = false`、`preventCameraMotion = false`：面板打开时不暂停游戏、不阻挡其他窗口与地图交互。
@@ -73,12 +96,14 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - **最大化标题栏拖动还原**：最大化后按住标题栏拖动超过 4px 会还原为之前的普通窗口尺寸，并按光标在标题栏中的相对位置定位窗口、继续跟随鼠标拖动（单击不拖动保持最大化）；标题栏与上边缘 6px 缩放带重叠时，鼠标按下优先判定为缩放而非拖动窗口。
   - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭，只有标题栏关闭按钮会触发关闭（带退场动画后调用 `Close()`）；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
 - **平板 / 大屏结构与动画**：
-  - 左侧 MD3 导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」与「储物设置」两个页面；导航项使用与容器协调的圆角与描边。
+  - 左侧 MD3 导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；导航项使用与容器协调的圆角与描边。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
+  - 「功能开关」页：四张说明卡片 + 底部范围说明卡片（MD3 开关，滚动区）；宽屏双列卡片（< 760 单列），每张卡片的说明文字常显。
+  - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需二次确认）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动 MD3 设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；宽屏双列、窄屏单列，每项设置的 tooltip 说明常显在控件下方（与功能开关页一致），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - 界面状态变化均带动画：侧栏宽度 / 标签淡入淡出、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面切换滑入淡入、条目选中与悬停、按钮 / 标题栏按钮悬停、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条拖动高亮与显隐过渡、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
 - **内容样式**：全部使用 MD3 Token 与自绘控件（卡片、按钮、复选框、开关、细滚动条），色板从 `Theme/MD3Theme.cs` 读取，无硬编码界面配色；动画统一按未缩放时间推进，游戏暂停时仍然流畅。
-- 不注册原版 `Options → Mod Settings` 的 `SettingsCategory()` / `DoSettingsWindowContents()`，所有设置与功能都在该自由面板中。
+- 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口；所有详细设置与功能仍集中在自由面板中。
 
 ## 通用兼容策略
 
@@ -87,7 +112,8 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **方案类**：以新游戏生命周期捕获 + 持久化基线为主（天然纳入 DLC 条件、`DefDatabase<DrugPolicyDef>`、场景 / GameComponent 追加方案与 Harmony 补丁），旧存档回退为会话缓存的全新数据库模板 + 结构化组件 / Def 发现；插入通过 `MakeNew*()` + 虚方法 `Policy.CopyFrom()` 公共契约；命名去重纯数据驱动，不修改已有方案 label / 默认指针；改名兼容只挂原版公共改名弹窗且不覆盖其他模组自定义拒绝理由。
 - **方案来源标注**：内置默认方案按本地化翻译键映射官方来源（`Core` / `Royalty` / `Ideology` / `Biotech` / `Anomaly` / `Odyssey`）；用药方案读取 `DrugPolicyDef.modContentPack`，模组新增方案优先读取匹配 `*PolicyDef` 的所属包，其次读取持有该方案的 `GameComponent` 所属程序集对应模组，官方包归一为 DLC 名，其他模组显示其 About 显示名；无法按内置键识别的代码生成方案，会检查对应数据库构造 / 生成方法的 Harmony 补丁 owner 并解析为模组名，仍无法确定时显示「未知来源 / Unknown source」。
 - **储物 / 筛选类**：只依赖 `IStoreSettingsParent`、`IStorageGroupMember`、`Building_Storage` / `Blueprint_Storage` / `Frame`、`Zone_Stockpile`、`ITab_Storage`、`StorageSettings.CopyFrom` 等公共契约；指令注入在 `StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` 公共出口（按 `StorageSettings.owner` 身份解析）并追加 `ITab_Storage.FillTab` 兜底入口；不 Patch `Building_Storage.GetGizmos`、`Zone_Stockpile.GetGizmos` 或筛选 UI；显式空固定筛选保持为空，无有效数据保持原设定不变；`StorageResetUtility` 标记 `[StaticConstructorOnStartup]`，已移除运行期纹理 `hideFlags` 赋值以兼容 Waylith 存根。
-- **底栏按钮 / 窗口类**：`PlaySettings.DoPlaySettingsGlobalControls` Postfix 只向 `WidgetRow` 追加图标，不清理 / 替换已有按钮；面板为独立 `Window` 子类与独立 MD3 命名空间，不触碰 `Dialog_ModSettings` 或其他模组窗口。
+- **底栏按钮 / 窗口类**：`PlaySettings.DoPlaySettingsGlobalControls` Postfix 只向 `WidgetRow` 追加图标，不清理 / 替换已有按钮；面板为独立 `Window` 子类与独立 MD3 命名空间，不触碰 `Dialog_ModSettings` 内部之外的其他模组窗口（仅在用户点击本模组 Mod 设置页的打开按钮时关闭当前 `Dialog_ModSettings` 以显示面板）。
+- **ManyCats 适配类**：全部通过运行期反射与字符串类型名接入，不引用 ManyCats 程序集、不修改其文件；未安装时所有反射 API 安全跳过；对其设置的写入只在用户操作面板控件时发生，且仅写 ManyCats 自己的 ModSettings 配置；堆叠补强通过可选 Harmony Postfix 实现，只改运行期 `ThingDef.stackLimit`。
 
 ## 模组元数据声明
 
@@ -97,7 +123,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - 前置依赖：`modDependencies` 声明 Harmony（`brrainz.harmony`，含 `displayName` 与 `steamWorkshopUrl`）
 - 加载顺序：`loadAfter` 声明 `brrainz.harmony`，确保依赖先加载再挂载 Harmony 补丁
 
-无需声明 DLC 依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据。
+无需声明 DLC 或 ManyCats Toolbox 硬依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据；ManyCats 适配在运行时通过反射按需探测，未安装时静默跳过。
 
 ## 目录结构
 
@@ -123,10 +149,15 @@ MoonLightQoL/
 │     ├─ UI/PanelGlyphs.cs               程序化窗口图标纹理
 │     ├─ UI/MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放
 │     ├─ UI/PanelContentUI.cs            面板卡片与控件内容
+│     ├─ UI/PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
+│     ├─ UI/PanelManyCatsPage.cs         好多猫工具箱页（全部设置、自动识别分组、对话框入口）
+│     ├─ ManyCats/ManyCatsBridge.cs       对 ManyCats 的反射读写 / 刷新 / 对话框桥接
+│     ├─ ManyCats/ManyCatsAutoDiscovery.cs 设置字段自动发现 / IL 页签映射 / 本地化键推导
+│     ├─ ManyCats/Patch_ManyCats_ChunkStackBypass.cs 堆叠 75 白名单 bypass 补强（可选安装）
 │     ├─ Policies/PolicyRegenerator.cs   方案扫描 / 选择插入 / 命名去重
 │     ├─ Policies/PolicyBaseline.cs      新游戏生命周期捕获 / 持久基线 / 旧存档回退
 │     ├─ Storage/StorageResetUtility.cs  储物目标收集 / 默认设定重置 / 指令
-│     └─ Patches/                        7 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物标签页入口等）
+│     └─ Patches/                        11 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、4 项功能开关等）
 ├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
 ├─ README.md
 └─ _AIcoding/_notes.md                   开发笔记与调研结论

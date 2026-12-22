@@ -2,7 +2,7 @@
 <LanguageData>
   <MLQ.PanelTitle>MoonLight QoL</MLQ.PanelTitle>
   <MLQ.OpenPanel>MoonLight QoL</MLQ.OpenPanel>
-  <MLQ.OpenPanelDesc>打开 MoonLight QoL 面板：重新生成默认方案、储物筛选初始化设置。</MLQ.OpenPanelDesc>
+  <MLQ.OpenPanelDesc>打开 MoonLight QoL 面板：重新生成默认方案、储物筛选初始化设置、功能开关与好多猫工具箱设置。</MLQ.OpenPanelDesc>
 
   <MLQ.WindowMinimize>最小化</MLQ.WindowMinimize>
   <MLQ.WindowMaximize>最大化</MLQ.WindowMaximize>
@@ -65,4 +65,40 @@
   <MLQ.StorageResetSkipped>已跳过 {0} 个未获取到有效默认数据的目标，原设定保持不变</MLQ.StorageResetSkipped>
   <MLQ.StorageSkipNoDefaultData>未获取到有效的默认储存设定</MLQ.StorageSkipNoDefaultData>
   <MLQ.StorageSkipUnknownZonePreset>未记录该储存区的构造预设</MLQ.StorageSkipUnknownZonePreset>
+
+  <MLQ.NavFeatures>功能开关</MLQ.NavFeatures>
+  <MLQ.NavFeaturesShort>功能</MLQ.NavFeaturesShort>
+  <MLQ.NavManyCats>好多猫工具箱</MLQ.NavManyCats>
+  <MLQ.NavManyCatsShort>猫箱</MLQ.NavManyCatsShort>
+
+  <MLQ.FeaturesTitle>功能开关</MLQ.FeaturesTitle>
+  <MLQ.FeaturesDesc>以下开关从 ModernExpandMenu 迁入并按 RimWorld 1.7 适配，默认关闭；只影响本机行为或界面，不会写入存档。</MLQ.FeaturesDesc>
+  <MLQ.FeatureDisablePseudoTranslation>禁用开发者模式伪翻译</MLQ.FeatureDisablePseudoTranslation>
+  <MLQ.FeatureDisablePseudoTranslationDesc>开启后，开发者模式下未翻译文本直接显示原文，不再替换为带重音的伪翻译字符；关闭面板后刷新界面文本生效。</MLQ.FeatureDisablePseudoTranslationDesc>
+  <MLQ.FeatureSkipUploadWait>跳过创意工坊上传确认等待倒计时</MLQ.FeatureSkipUploadWait>
+  <MLQ.FeatureSkipUploadWaitDesc>在带交互延迟（如创意工坊上传确认 6 秒）的确认框中可立即点击确认按钮；普通消息框不受影响。</MLQ.FeatureSkipUploadWaitDesc>
+  <MLQ.FeatureForceWorkshopUpload>强制显示「上传/更新到创意工坊」按钮</MLQ.FeatureForceWorkshopUpload>
+  <MLQ.FeatureForceWorkshopUploadDesc>在模组列表「更多操作」中强制显示上传/更新入口，跳过开发者模式与工坊作者校验；不会自动上传，点击后仍走原版上传确认流程。</MLQ.FeatureForceWorkshopUploadDesc>
+  <MLQ.FeatureSpaceOnlyPauses>空格键仅暂停、不解除暂停</MLQ.FeatureSpaceOnlyPauses>
+  <MLQ.FeatureSpaceOnlyPausesDesc>已暂停时再按空格不会解除暂停；使用暂停按钮、取消暂停键位等其他方式仍可恢复正常速度。</MLQ.FeatureSpaceOnlyPausesDesc>
+  <MLQ.FeaturesNote>这些开关写入 MoonLight QoL 的 ModSettings 配置文件（不写入存档）。其中「禁用开发者模式伪翻译」在关闭面板后刷新界面；「强制显示上传按钮」不改变任何模组文件或上传行为，只有你手动点击并确认后才会执行原版上传。</MLQ.FeaturesNote>
+
+  <MLQ.SettingsOpenPanelTitle>打开 MoonLight QoL 自由面板</MLQ.SettingsOpenPanelTitle>
+  <MLQ.SettingsOpenPanelDesc>除游戏内右下角全局功能按钮外，也可以从这里的「选项 → Mod 设置 → MoonLight QoL」打开自由面板。主菜单与游戏内均可使用；面板为不暂停游戏的非模态窗口，仅可通过标题栏关闭按钮关闭。</MLQ.SettingsOpenPanelDesc>
+  <MLQ.SettingsOpenPanelButton>打开 MoonLight QoL 面板</MLQ.SettingsOpenPanelButton>
+
+  <MLQ.ManyCatsTitle>好多猫工具箱设置</MLQ.ManyCatsTitle>
+  <MLQ.ManyCatsDesc>在 MoonLight QoL 面板中直接调整 ManyCats Toolbox Continued 的全部设置（仅在其已启用时显示）。设置通过反射写入好多猫自己的 ModSettings 配置并调用其原版刷新逻辑，不修改其源码或程序集，也不写入存档；部分功能切换会立即修改运行期 Def（如堆叠上限、可搬运对象），与原版设置页行为一致。\n\n本页采用自动适配：反射枚举好多猫的设置字段，并解析其设置页绘制逻辑自动判断新增功能所属页签，按命名约定读取本地化标签；以后好多猫新增的布尔 / 数字 / 文本 / 枚举设置会自动出现在对应页签底部的「自动识别的新增设置」分组。\n\n「天然石块和钢铁矿渣堆叠 75」已由 MoonLight QoL 自动补强：不再因检测到 OgreStack / StackXXL 等已知堆叠模组而整体让路，只对 stackLimit 仍为 1 的合格石块与钢渣调整为 75，已有自定义上限保持不变。</MLQ.ManyCatsDesc>
+  <MLQ.ManyCatsChunkEnhanceNote>MoonLight QoL 补强：忽略已知堆叠管理模组白名单，仅当该 Def 的堆叠上限仍为 1 时设为 75；已有自定义上限不变，不写入存档。</MLQ.ManyCatsChunkEnhanceNote>
+  <MLQ.ManyCatsGroupBuildLogistics>建造与物流</MLQ.ManyCatsGroupBuildLogistics>
+  <MLQ.ManyCatsGroupMaintenanceCombat>爆炸物与袭击过滤</MLQ.ManyCatsGroupMaintenanceCombat>
+  <MLQ.ManyCatsGroupMaintenanceQoL>袭击掠夺与枯萎病防护</MLQ.ManyCatsGroupMaintenanceQoL>
+  <MLQ.ManyCatsGroupGroupShortcuts>殖民者分组与快捷键</MLQ.ManyCatsGroupGroupShortcuts>
+  <MLQ.ManyCatsGroupAutoDiscovered>自动识别的新增设置</MLQ.ManyCatsGroupAutoDiscovered>
+  <MLQ.ManyCatsAutoTooltip>自动识别的 ManyCats 设置字段：{0}</MLQ.ManyCatsAutoTooltip>
+  <MLQ.ManyCatsAutoInvalid>无效值：{0}</MLQ.ManyCatsAutoInvalid>
+  <MLQ.ManyCatsRomanceBlockAll>全局禁止恋爱</MLQ.ManyCatsRomanceBlockAll>
+  <MLQ.ManyCatsRomanceBlockAll_Tooltip>开启后全局禁止恋爱关系（ManyCats Maintenance 的恋爱模式设为全部阻止）；关闭时恢复为允许。</MLQ.ManyCatsRomanceBlockAll_Tooltip>
+  <MLQ.ManyCatsEnableAllConfirmTitle>启用全部功能？</MLQ.ManyCatsEnableAllConfirmTitle>
+  <MLQ.ManyCatsEnableAllConfirmText>这会启用 ManyCats Toolbox 的全部功能，并把相关设置立即写入其 ModSettings 配置文件；部分功能会修改运行期 Def。不会写入存档。是否继续？</MLQ.ManyCatsEnableAllConfirmText>
 </LanguageData>

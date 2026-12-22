@@ -20,10 +20,7 @@ namespace MoonLightQoL.Patches
             string tooltip = "MLQ.OpenPanel".Translate() + "\n\n" + "MLQ.OpenPanelDesc".Translate();
             if (row.ButtonIcon(TexButton.OpenInspectSettings, tooltip))
             {
-                if (Find.WindowStack.WindowOfType<MoonLightQoLPanel>() == null)
-                {
-                    Find.WindowStack.Add(new MoonLightQoLPanel());
-                }
+                MoonLightQoLMod.OpenPanel();
             }
         }
     }

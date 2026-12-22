@@ -2,7 +2,7 @@
 <LanguageData>
   <MLQ.PanelTitle>MoonLight QoL</MLQ.PanelTitle>
   <MLQ.OpenPanel>MoonLight QoL</MLQ.OpenPanel>
-  <MLQ.OpenPanelDesc>Open the MoonLight QoL panel: regenerate default policies and configure storage filter initialization.</MLQ.OpenPanelDesc>
+  <MLQ.OpenPanelDesc>Open the MoonLight QoL panel: regenerate default policies, configure storage filter initialization, feature switches and ManyCats Toolbox settings.</MLQ.OpenPanelDesc>
 
   <MLQ.WindowMinimize>Minimize</MLQ.WindowMinimize>
   <MLQ.WindowMaximize>Maximize</MLQ.WindowMaximize>
@@ -65,4 +65,40 @@
   <MLQ.StorageResetSkipped>Skipped {0} target(s) without valid default data; their settings were left unchanged</MLQ.StorageResetSkipped>
   <MLQ.StorageSkipNoDefaultData>No valid default storage settings were found</MLQ.StorageSkipNoDefaultData>
   <MLQ.StorageSkipUnknownZonePreset>No construction preset was recorded for this stockpile zone</MLQ.StorageSkipUnknownZonePreset>
+
+  <MLQ.NavFeatures>Feature Switches</MLQ.NavFeatures>
+  <MLQ.NavFeaturesShort>Features</MLQ.NavFeaturesShort>
+  <MLQ.NavManyCats>ManyCats Toolbox</MLQ.NavManyCats>
+  <MLQ.NavManyCatsShort>ManyCats</MLQ.NavManyCatsShort>
+
+  <MLQ.FeaturesTitle>Feature Switches</MLQ.FeaturesTitle>
+  <MLQ.FeaturesDesc>These switches were moved from ModernExpandMenu and adapted for RimWorld 1.7. They are off by default and only affect local behavior or UI; they never write to saves.</MLQ.FeaturesDesc>
+  <MLQ.FeatureDisablePseudoTranslation>Disable developer-mode pseudo-translation</MLQ.FeatureDisablePseudoTranslation>
+  <MLQ.FeatureDisablePseudoTranslationDesc>In developer mode, missing translations show the original text instead of accented pseudo-translation characters. UI text refreshes after closing this panel.</MLQ.FeatureDisablePseudoTranslationDesc>
+  <MLQ.FeatureSkipUploadWait>Skip Workshop upload confirmation delay</MLQ.FeatureSkipUploadWait>
+  <MLQ.FeatureSkipUploadWaitDesc>Confirmation dialogs with an interaction delay (such as the 6-second Workshop upload confirmation) can be accepted immediately. Plain message boxes are unaffected.</MLQ.FeatureSkipUploadWaitDesc>
+  <MLQ.FeatureForceWorkshopUpload>Force show Upload/Update to Workshop button</MLQ.FeatureForceWorkshopUpload>
+  <MLQ.FeatureForceWorkshopUploadDesc>Always shows the upload/update entry in the mod list More Actions menu, bypassing developer mode and Workshop author checks. Nothing is uploaded automatically; clicking still follows the vanilla confirmation and upload flow.</MLQ.FeatureForceWorkshopUploadDesc>
+  <MLQ.FeatureSpaceOnlyPauses>Space only pauses, never unpauses</MLQ.FeatureSpaceOnlyPauses>
+  <MLQ.FeatureSpaceOnlyPausesDesc>Pressing Space while paused no longer unpauses the game. Other ways to unpause, such as the pause button or the unpause key binding, still work normally.</MLQ.FeatureSpaceOnlyPausesDesc>
+  <MLQ.FeaturesNote>These switches are saved in MoonLight QoL's ModSettings config file (not in saves). Disable developer-mode pseudo-translation refreshes UI text after closing this panel. Force show Upload button does not modify any mod files or upload anything by itself; only a manual click and confirmation triggers the vanilla upload flow.</MLQ.FeaturesNote>
+
+  <MLQ.SettingsOpenPanelTitle>Open MoonLight QoL Free Panel</MLQ.SettingsOpenPanelTitle>
+  <MLQ.SettingsOpenPanelDesc>Besides the in-game bottom-right global button, you can open the free panel here via Options → Mod Settings → MoonLight QoL. It works from both the main menu and in-game. The panel is a non-modal window that does not pause the game and closes only via its title bar close button.</MLQ.SettingsOpenPanelDesc>
+  <MLQ.SettingsOpenPanelButton>Open MoonLight QoL Panel</MLQ.SettingsOpenPanelButton>
+
+  <MLQ.ManyCatsTitle>ManyCats Toolbox Settings</MLQ.ManyCatsTitle>
+  <MLQ.ManyCatsDesc>Configure all ManyCats Toolbox Continued settings directly from the MoonLight QoL panel (shown only while ManyCats Toolbox is enabled). Settings are written to ManyCats' own ModSettings via reflection and its own refresh routines are invoked; its source and assemblies are untouched and nothing is written to saves. Some switches immediately modify runtime Defs (such as stack limits or minifiable objects), matching ManyCats' own settings page. \n\nThis page is auto-adaptive: it reflects ManyCats settings fields, parses ManyCats' own settings-page drawing methods to place new fields under the matching tab, and resolves localized labels by naming convention. Future ManyCats bool / numeric / text / enum settings automatically appear in an "Auto-detected New Settings" section at the bottom of the corresponding tab. \n\n"Natural chunks and steel slag stack 75" is automatically enhanced by MoonLight QoL: it no longer yields whenever OgreStack / StackXXL or other known stack manager mods are active; it only changes qualifying chunks/slag whose stackLimit is still 1 to 75, leaving custom stack limits untouched.</MLQ.ManyCatsDesc>
+  <MLQ.ManyCatsChunkEnhanceNote>MoonLight QoL enhancement: ignores the known stack-manager whitelist and applies 75 only when the def's stack limit is still 1; existing custom limits are preserved and nothing is written to saves.</MLQ.ManyCatsChunkEnhanceNote>
+  <MLQ.ManyCatsGroupBuildLogistics>Building &amp; Logistics</MLQ.ManyCatsGroupBuildLogistics>
+  <MLQ.ManyCatsGroupMaintenanceCombat>Explosives &amp; Raid Filters</MLQ.ManyCatsGroupMaintenanceCombat>
+  <MLQ.ManyCatsGroupMaintenanceQoL>Raid Looting &amp; Blight Protection</MLQ.ManyCatsGroupMaintenanceQoL>
+  <MLQ.ManyCatsGroupGroupShortcuts>Colonist Groups &amp; Shortcuts</MLQ.ManyCatsGroupGroupShortcuts>
+  <MLQ.ManyCatsGroupAutoDiscovered>Auto-detected New Settings</MLQ.ManyCatsGroupAutoDiscovered>
+  <MLQ.ManyCatsAutoTooltip>Automatically detected ManyCats settings field: {0}</MLQ.ManyCatsAutoTooltip>
+  <MLQ.ManyCatsAutoInvalid>Invalid value: {0}</MLQ.ManyCatsAutoInvalid>
+  <MLQ.ManyCatsRomanceBlockAll>Globally block romance</MLQ.ManyCatsRomanceBlockAll>
+  <MLQ.ManyCatsRomanceBlockAll_Tooltip>When enabled, globally blocks all romance relationships (ManyCats Maintenance romance mode set to block all); turning it off restores allowing them.</MLQ.ManyCatsRomanceBlockAll_Tooltip>
+  <MLQ.ManyCatsEnableAllConfirmTitle>Enable all features?</MLQ.ManyCatsEnableAllConfirmTitle>
+  <MLQ.ManyCatsEnableAllConfirmText>This enables every ManyCats Toolbox feature and immediately writes the related settings to its ModSettings config file; some features modify runtime Defs. Nothing is written to saves. Continue?</MLQ.ManyCatsEnableAllConfirmText>
 </LanguageData>

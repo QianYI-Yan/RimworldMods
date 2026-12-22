@@ -17,6 +17,8 @@ namespace MoonLightQoL.UI
         public static readonly Texture2D Check;
         public static readonly Texture2D Policy;
         public static readonly Texture2D Storage;
+        public static readonly Texture2D Features;
+        public static readonly Texture2D ManyCats;
 
         static PanelGlyphs()
         {
@@ -41,6 +43,16 @@ namespace MoonLightQoL.UI
                 Mathf.Max(
                     LineAlpha(x, y, 5.2f, 6.2f, 10.8f, 6.2f, 0.55f),
                     LineAlpha(x, y, 5.2f, 9.8f, 10.8f, 9.8f, 0.55f))));
+            Features = CreateGlyph((x, y) => Mathf.Max(
+                Mathf.Max(LineAlpha(x, y, 3.5f, 4.5f, 12.5f, 4.5f, 0.6f), CircleAlpha(x, y, 6.2f, 4.5f, 1.4f)),
+                Mathf.Max(
+                    Mathf.Max(LineAlpha(x, y, 3.5f, 8f, 12.5f, 8f, 0.6f), CircleAlpha(x, y, 10.2f, 8f, 1.4f)),
+                    Mathf.Max(LineAlpha(x, y, 3.5f, 11.5f, 12.5f, 11.5f, 0.6f), CircleAlpha(x, y, 7.2f, 11.5f, 1.4f)))));
+            ManyCats = CreateGlyph((x, y) => Mathf.Max(
+                Mathf.Max(SquareBorderAlpha(x, y, 5.2f, 4.8f, 2.2f, 0.7f), SquareBorderAlpha(x, y, 10.8f, 4.8f, 2.2f, 0.7f)),
+                Mathf.Max(
+                    Mathf.Max(SquareBorderAlpha(x, y, 5.2f, 11f, 2.2f, 0.7f), SquareBorderAlpha(x, y, 10.8f, 11f, 2.2f, 0.7f)),
+                    CircleAlpha(x, y, 8f, 8f, 1.5f))));
         }
 
         private static Texture2D CreateGlyph(Func<float, float, float> alphaFunc)

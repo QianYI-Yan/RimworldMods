@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MoonLightQoL.ManyCats;
 using MoonLightQoL.Policies;
 using MoonLightQoL.Storage;
 using MoonLightQoL.Theme;
@@ -13,7 +14,9 @@ namespace MoonLightQoL.UI
         private enum PanelPage
         {
             Policies,
-            Storage
+            Storage,
+            Features,
+            ManyCats
         }
 
         private const float ScrollbarReserve = 14f;
@@ -114,13 +117,27 @@ namespace MoonLightQoL.UI
                 try
                 {
                     Rect pageRect = new Rect(slide, 0f, mainRect.width, mainRect.height);
-                    if (currentPage == PanelPage.Policies)
+                    switch (currentPage)
                     {
-                        DrawPoliciesPage(pageRect);
-                    }
-                    else
-                    {
-                        DrawStoragePage(pageRect);
+                        case PanelPage.Policies:
+                            DrawPoliciesPage(pageRect);
+                            break;
+                        case PanelPage.Storage:
+                            DrawStoragePage(pageRect);
+                            break;
+                        case PanelPage.Features:
+                            DrawFeaturesPage(pageRect);
+                            break;
+                        case PanelPage.ManyCats:
+                            if (ManyCatsBridge.IsAvailable)
+                            {
+                                DrawManyCatsPage(pageRect);
+                            }
+                            else
+                            {
+                                DrawPoliciesPage(pageRect);
+                            }
+                            break;
                     }
                     if (pageTransition < 0.999f)
                     {
@@ -166,6 +183,13 @@ namespace MoonLightQoL.UI
             DrawNavItem(rect, ref y, t, PanelPage.Policies, PanelGlyphs.Policy, "MLQ.NavPolicies", "MLQ.NavPoliciesShort", countBadge);
             y += 6f;
             DrawNavItem(rect, ref y, t, PanelPage.Storage, PanelGlyphs.Storage, "MLQ.NavStorage", "MLQ.NavStorageShort", null);
+            y += 6f;
+            DrawNavItem(rect, ref y, t, PanelPage.Features, PanelGlyphs.Features, "MLQ.NavFeatures", "MLQ.NavFeaturesShort", null);
+            if (ManyCatsBridge.IsAvailable)
+            {
+                y += 6f;
+                DrawNavItem(rect, ref y, t, PanelPage.ManyCats, PanelGlyphs.ManyCats, "MLQ.NavManyCats", "MLQ.NavManyCatsShort", null);
+            }
         }
 
         private void DrawNavItem(

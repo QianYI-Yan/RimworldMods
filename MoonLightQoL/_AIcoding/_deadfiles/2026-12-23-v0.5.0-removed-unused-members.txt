@@ -1,0 +1,20 @@
+归档日期：2026-12-23
+来源：MoonLightQoL v0.5.0 code review 死代码清理
+说明：以下成员在 v0.5.0 新增代码中未被任何调用方读取/引用，按用户要求保留为文本存档，不参与编译。
+
+--- Source/MoonLightQoL/ManyCats/ManyCatsBridge.cs ---
+public static void ResetRangeFinder()
+{
+    InvokeStaticByFullName("ManyCatsToolbox.Features.RangeFinderFeature", "Reset");
+}
+
+--- Source/MoonLightQoL/UI/PanelManyCatsPage.cs ---
+private static void AddHeaderIfKey(List<ManyCatsRow> rows, string labelKey)
+{
+    AddHeader(rows, labelKey);
+}
+
+--- Source/MoonLightQoL/UI/PanelManyCatsPage.cs (ManyCatsRow) ---
+public bool IsFloat;
+// AddIntSlider / AddFloatSlider initializer 中的赋值：
+// IsFloat = false / IsFloat = true
