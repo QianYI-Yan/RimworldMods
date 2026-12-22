@@ -261,7 +261,7 @@ namespace MoonLightQoL.UI
             string text = ManyCatsText("MLQ.ManyCatsEnableAllConfirmText", true);
             Find.WindowStack?.Add(Dialog_MessageBox.CreateConfirmation(text, () =>
             {
-                ManyCatsBridge.FlushPendingSaves();
+                ManyCatsBridge.FlushPendingSaves(force: true);
                 ManyCatsBridge.InvokeEnableAllFeatures();
             }, false, title));
         }
@@ -948,7 +948,7 @@ namespace MoonLightQoL.UI
 
         private void HandleManyCatsButton(string actionName)
         {
-            ManyCatsBridge.FlushPendingSaves();
+            ManyCatsBridge.FlushPendingSaves(force: true);
             switch (actionName)
             {
                 case "EmergencyGroups":

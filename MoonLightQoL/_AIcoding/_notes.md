@@ -167,7 +167,7 @@
   - **代码审查修复（code-review agent）**：
     - High：`Patch_ForceWorkshopUpload` 的 `DoModInfo` Prefix 改为 `Prefs.DevMode || forceWorkshopUpload`，修复默认关闭时把原版开发者模式上传入口覆盖为 false 的回归；`CanToUploadToWorkshop` Postfix 仅对 `!Official && Source == ContentSource.ModsFolder` 且原结果为 false 时置 true，保留官方 / 工坊来源限制，只跳过作者校验。
     - Low：`PanelManyCatsPage` 的 `__RomanceBlockAll` 行改用自有中英键 `MLQ.ManyCatsRomanceBlockAll(_Tooltip)`（ManyCats 1.1.8 缺失 `MCT_Relation_GlobalBlockRomance` 键）。
-    - Low：`ManyCatsBridge.FlushPendingSaves` 仅在 `WriteMainSettings()` 成功时清除 `mainDirty`，失败保留脏标记并 1 秒节流重试（避免每帧 IO）。
+    - Low：`ManyCatsBridge.FlushPendingSaves(bool force = false)` 仅在 `WriteMainSettings()` 成功时清除 `mainDirty`，失败保留脏标记并 1 秒节流重试（避免每帧 IO）；面板关闭 / 按钮操作 / 确认一键全开使用 `force: true`，避免节流窗口内关闭面板漏写。
     - 死代码清理：移除未使用的 `ManyCatsBridge.ResetRangeFinder`、`PanelManyCatsPage.AddHeaderIfKey`、`ManyCatsRow.IsFloat`；文档 stale 修正（README `Patch_SkipUploadDelay.cs`、About「四项轻量增强」、152 字段映射描述）。
   - **死文件/孤立文件审计标记（代码审查附加）**：整文件级死文件 0 个——30 个 `.cs` 与 csproj `<Compile Include>` 30/30 对齐，About / Languages / Textures 均有引用；Harmony 补丁类由 `PatchAll` 反射加载、`MoonLightQoLGameComponent` 由游戏自动实例化、`Patch_ManyCats_ChunkStackBypass` 显式 `Install`、`MLQ_InitStorageSettings.png` 由 `ContentFinder` 加载，均非孤立。保留候选：`MappedFieldCount` 供探针诊断使用；`Source/Directory.Build.props` 的 `RimWorldDir` 为模板遗留未用属性（无功能影响，暂留与其他模组一致）。v0.4.x 既有未使用成员（`MD3Widgets.DrawVerticalFade/DrawHoverState/MD3SegmentSlider/MD3NumberField`、`UiAnim.ResetState`、`StorageResetUtility.ApplyDefault`）仅标记，不属本版改动故未删除；`bin/obj` 被 .gitignore 忽略。
   - **死文件归档政策（用户追加指示）**：不直接删除死文件；已建立 `_AIcoding/_deadfiles/` 归档区（不参与编译、不被 build.bat 部署），包含 `README.md` 规则/清单与 `2026-12-23-v0.5.0-removed-unused-members.txt`（v0.5.0 清理的 3 个未使用成员片段文本存档），随 git 提交保留供以后参考。

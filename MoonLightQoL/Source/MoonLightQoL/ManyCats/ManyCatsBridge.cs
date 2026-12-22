@@ -679,9 +679,9 @@ namespace MoonLightQoL.ManyCats
             mainDirty = true;
         }
 
-        public static void FlushPendingSaves()
+        public static void FlushPendingSaves(bool force = false)
         {
-            if (!mainDirty || Time.unscaledTime < nextFlushAttemptUnscaledTime)
+            if (!mainDirty || (!force && Time.unscaledTime < nextFlushAttemptUnscaledTime))
             {
                 return;
             }

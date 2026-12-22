@@ -477,7 +477,7 @@ namespace MoonLightQoL.UI
             windowAnimKind = WindowAnimKind.None;
             ResetCursor();
             base.PreClose();
-            ManyCatsBridge.FlushPendingSaves();
+            ManyCatsBridge.FlushPendingSaves(force: true);
             MoonLightQoLMod.NotifyPseudoTranslationSettingChangedIfNeeded();
             if (MoonLightQoLMod.Instance != null)
             {
