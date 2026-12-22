@@ -16,6 +16,7 @@ namespace MoonLightQoL
         public static MoonLightQoLMod Instance;
         public static MoonLightQoLSettings Settings;
         private static bool lastPseudoTranslationSetting;
+        private bool settingsDirty;
 
         public MoonLightQoLMod(ModContentPack content) : base(content)
         {
@@ -63,9 +64,23 @@ namespace MoonLightQoL
             }
         }
 
+        public void MarkSettingsDirty()
+        {
+            settingsDirty = true;
+        }
+
         public void SaveSettings()
         {
             WriteSettings();
+            settingsDirty = false;
+        }
+
+        public void SaveSettingsIfDirty()
+        {
+            if (settingsDirty)
+            {
+                SaveSettings();
+            }
         }
 
         public static void OpenPanel()

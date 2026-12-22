@@ -481,7 +481,7 @@ namespace MoonLightQoL.UI
             MoonLightQoLMod.NotifyPseudoTranslationSettingChangedIfNeeded();
             if (MoonLightQoLMod.Instance != null)
             {
-                MoonLightQoLMod.Instance.SaveSettings();
+                MoonLightQoLMod.Instance.SaveSettingsIfDirty();
             }
         }
 

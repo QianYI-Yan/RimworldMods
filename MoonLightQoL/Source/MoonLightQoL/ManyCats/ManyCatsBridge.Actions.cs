@@ -66,7 +66,7 @@ namespace MoonLightQoL.ManyCats
                 bool saved = WriteMainSettings();
                 if (!saved)
                 {
-                    mainDirty = true;
+                    MarkMainDirty();
                 }
                 HighFrequencySync();
                 return saved;

@@ -126,9 +126,17 @@ namespace MoonLightQoL.UI
             MD3Widgets.MD3BeginScrollView(viewRect, ref policyScrollPosition, contentRect);
             try
             {
+                policyScrollPosition.y = Mathf.Clamp(policyScrollPosition.y, 0f, maxScroll);
+                float viewTop = policyScrollPosition.y;
+                float viewBottom = viewTop + viewRect.height;
                 for (int i = 0; i < categories.Count && i < cardRects.Count; i++)
                 {
-                    DrawPolicyCategoryCard(cardRects[i], categories[i]);
+                    Rect card = cardRects[i];
+                    if (card.yMax < viewTop - 4f || card.y > viewBottom + 4f)
+                    {
+                        continue;
+                    }
+                    DrawPolicyCategoryCard(card, categories[i], viewTop, viewBottom);
                 }
             }
             finally
@@ -385,7 +393,7 @@ namespace MoonLightQoL.UI
             return width;
         }
 
-        private void DrawPolicyCategoryCard(Rect card, PolicyCategoryPreview preview)
+        private void DrawPolicyCategoryCard(Rect card, PolicyCategoryPreview preview, float viewTop, float viewBottom)
         {
             MD3Widgets.DrawCard(card, MD3Theme.SurfaceContainer, 12f);
             float innerX = card.x + PolicyCardPadding;
@@ -439,9 +447,12 @@ namespace MoonLightQoL.UI
                 for (int i = 0; i < preview.Entries.Count && i < chipLayoutScratch.Count; i++)
                 {
                     Rect local = chipLayoutScratch[i];
-                    DrawPolicyEntryChip(
-                        new Rect(innerX + local.x, y + local.y, local.width, local.height),
-                        preview.Entries[i]);
+                    var chipRect = new Rect(innerX + local.x, y + local.y, local.width, local.height);
+                    if (chipRect.yMax < viewTop - 1f || chipRect.y > viewBottom + 1f)
+                    {
+                        continue;
+                    }
+                    DrawPolicyEntryChip(chipRect, preview.Entries[i]);
                 }
             }
         }
@@ -496,14 +507,32 @@ namespace MoonLightQoL.UI
             }
 
             Rect labelRect = new Rect(contentX, chip.y, Mathf.Max(0f, labelWidth), chip.height);
-            DrawLabelEllipsized(labelRect, entry.Label, MD3Theme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+            if (labelRect.width > 1f && !string.IsNullOrEmpty(entry.Label))
+            {
+                string truncatedLabel = GetCachedTruncatedText(
+                    entry.Label,
+                    labelRect.width,
+                    GameFont.Small,
+                    ref entry.LabelTruncated,
+                    ref entry.LabelTruncatedWidth);
+                MD3Text.DrawLabel(labelRect, truncatedLabel, MD3Theme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+            }
 
             if (sourceWidth > 0.5f && !string.IsNullOrEmpty(entry.SourceLabel))
             {
                 Color sourceColor = MD3Theme.OnSurfaceVariant;
                 sourceColor.a = 0.68f;
                 Rect sourceRect = new Rect(chip.xMax - EntryChipPadRight - sourceWidth, chip.y, sourceWidth, chip.height);
-                DrawLabelEllipsized(sourceRect, entry.SourceLabel, sourceColor, TextAnchor.MiddleRight, GameFont.Tiny);
+                if (sourceRect.width > 1f)
+                {
+                    string truncatedSource = GetCachedTruncatedText(
+                        entry.SourceLabel,
+                        sourceRect.width,
+                        GameFont.Tiny,
+                        ref entry.SourceLabelTruncated,
+                        ref entry.SourceLabelTruncatedWidth);
+                    MD3Text.DrawLabel(sourceRect, truncatedSource, sourceColor, TextAnchor.MiddleRight, GameFont.Tiny);
+                }
             }
 
             if (Widgets.ButtonInvisible(chip))
@@ -512,9 +541,23 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private void DrawLabelEllipsized(Rect rect, string text, Color color, TextAnchor anchor, GameFont font)
+        private static string GetCachedTruncatedText(
+            string text,
+            float width,
+            GameFont font,
+            ref string cachedText,
+            ref int cachedWidth)
         {
-            MD3Text.DrawLabelEllipsized(rect, text, color, anchor, font);
+            int widthBucket = Mathf.Max(1, Mathf.FloorToInt(width));
+            if (cachedText == null || cachedWidth != widthBucket)
+            {
+                GameFont oldFont = Text.Font;
+                Text.Font = font;
+                cachedText = text.Truncate(widthBucket);
+                Text.Font = oldFont;
+                cachedWidth = widthBucket;
+            }
+            return cachedText;
         }
 
         private void DrawPolicyActionBar(Rect bar)

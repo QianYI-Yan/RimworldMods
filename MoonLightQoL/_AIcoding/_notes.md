@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.4
+- 版本：0.5.5
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -92,7 +92,7 @@
   - 标题栏：`TitleBarHeight = 44`、`CaptionButtonWidth = 46`、`CaptionButtonHeight = 34`；`SurfaceContainerHigh`，仅顶部圆角（用同色 `Widgets.DrawRectFast` 覆盖底部圆角）；左侧程序化新月（主色圆 + 标题栏底色圆切割）+ 标题 `MLQ.PanelTitle`；右侧三个大触控标题栏按钮（图标 14×14）；关闭悬停 `MD3Theme.Error` 底 + `MD3Theme.OnError` 图标，悬停颜色按 `UiAnim.State` 平滑过渡。
   - **卡片 1px 描边踩坑**：`MD3Widgets.DrawRoundedRectOutline(card, outline, 10f, 1f, new Color(0,0,0,0))` 并不是「只画描边」——它先 `DrawRoundedRect` 整块填充 outline 色，再用透明色内缩覆盖；透明色 alpha=0 混合是 no-op，无法擦除底层，导致整张卡片（含文字）被半透明 outline 色整体染色。修复：改为**不透明描边环**——先 `MD3Widgets.DrawCard(card, borderColor, CardCornerRadius)`（borderColor = `Color.Lerp(Surface, Outline, 0.55f)` 且强制 alpha=1），再用 `MD3Widgets.DrawRoundedRect(card.ContractedBy(1f), MD3Theme.Surface, CardCornerRadius - 1f)` 覆盖内部；标题栏也相应内缩 1px 并使用 `CardCornerRadius - 1f` 圆角。
   - 窗口图标 / 按钮图标全部由 `PanelGlyphs` 在静态构造函数中用 32×32 RGBA 距离场生成白色 alpha 纹理（最小化 / 最大化 / 还原 / 关闭 / 勾选 / Policy 列表 / Storage 箱体），绘制时用 `GUI.color` 着色，无需额外贴图资源。
-  - 默认尺寸按屏幕自适应：`DefaultContentWidth = 1340`、`DefaultContentHeight = 840`，实际默认窗口取 `min(默认, 屏幕 - 横向 32 / 纵向 64)` 居中（避免顶部消息遮挡标题栏）；最小内容区 `820×560`；普通窗口位置 / 大小在本次游戏会话内用静态 `lastNormalRect` 记忆，`PreClose()` 保存并 `SaveSettings()`。`EnsureReachableRect` 仅在打开恢复 / `Notify_ResolutionChanged` 时保证标题栏至少 180×56px 留在屏幕内，正常拖动 / 缩放仍不限制。
+  - 默认尺寸按屏幕自适应：`DefaultContentWidth = 1340`、`DefaultContentHeight = 840`，实际默认窗口取 `min(默认, 屏幕 - 横向 32 / 纵向 64)` 居中（避免顶部消息遮挡标题栏）；最小内容区 `820×560`；普通窗口位置 / 大小在本次游戏会话内用静态 `lastNormalRect` 记忆，`PreClose()` 保存并 `SaveSettingsIfDirty()`。`EnsureReachableRect` 仅在打开恢复 / `Notify_ResolutionChanged` 时保证标题栏至少 180×56px 留在屏幕内，正常拖动 / 缩放仍不限制。
   - **Waylith IMGUI 两趟 Dispatch 踩坑**：`GUI.RunPendingWindows()` 同一帧可能对已 `TryRemove` 的窗口再次执行 `DoWindowContents`；关闭动画结束在 `DoWindowContents` 调 `Close()` 后，第二趟回调会把关闭收缩目标写回 `normalRect/lastNormalRect`。修复：`PreClose()` 保持 `closing = true` 并置 `preClosed = true`，`DoWindowContents` 开头检测 `preClosed` 直接返回；`SaveNormalRect` / `DoWindowContents` 同步分支也排除 `closing`。
   - **v0.3.1 动画补齐**：打开从 94% 居中缩放淡入（`StartOpenAnimation`）；关闭按钮走 0.14s 缩退动画 `BeginCloseAnimation`，结束后才 `Close()`；最小化折叠动画期间避免 `minimized=true` 导致整张卡片变标题栏，用 `visualMinimized = minimized && !(animating && kind == Minimize)` 保持正常布局并随窗口收缩裁切；最大化 / 还原图标用 `UiAnim.State(6311/6312)` 与 `DrawCaptionButton` 双 glyph 交叉淡化；按钮 `MD3Button` / `DrawMiniButton` 以 `enabledT`（`State(animationId+50000)`）插值启用/禁用底色、文字与 hover，禁用时仍推进 hover 衰减；方案操作栏状态文字以 `policyStatusVisibilityAnim` 淡入淡出 + `UiAnim.TowardColor` 颜色过渡；`MD3Scrollbar` 的显隐（70000+id）与拖动高亮（71000+id）平滑过渡。
   - **v0.3.2 交互与重排动画**：标题栏顶部与上边缘 6px 缩放带重叠，Waylith 的 OnGUI MouseDown 可能早于 `WindowUpdate`，曾导致顶部边缘被标题栏拖动抢走。现 `TryBeginResizeAt(mouse, fromMouseDownEvent)` 统一处理命中/光标/开始缩放：`WindowUpdate` 用轮询、`DoWindowContents` 的 MouseDown 分支优先开始缩放；`CanStartWindowDrag` 在存在缩放命中时禁止标题栏拖动，双击最大化同样排除缩放带。最大化后拖动标题栏：`BeginPendingMaximizedDrag` 记录光标相对位置（`pendingMaxDragRatioX` / `pendingMaxDragOffsetY`），`WindowUpdate` 在按住且位移 ≥4px 时 `BeginRestoreDragFromMaximized` 按旧普通尺寸还原窗口、把光标映射回相对位置并继续 `draggingWindow` 跟随拖动；单击/未移动保持最大化。方案卡片内 `PolicyPreviewEntry.LayoutX/Y/Width/Height` 与 `PolicyCategoryPreview.LayoutHeightAnim` 按 `PolicyReflowSpeed=16` 平滑趋近 `LayoutPolicyChips` 的目标布局，每行数量变化时块滑动重排、卡片高度同步过渡。
@@ -187,6 +187,12 @@
     - `PanelFeaturesPage` 四列布局标签自动换行 + 行高 / 卡片高度动态计算（`MeasureFeatureToggleRowHeight` / `MeasureFeatureCardHeight(cardWidth, labelKey, descKey)`），避免英文长标签溢出挤压开关。
     - 同步 `_templates/md3-ui-lib/`：`Dialog_MD3Confirm.cs` 清理残留 `using MoonLightQoL.Theme;` → `using YourMod.Theme;`；`MD3SettingsTemplate.cs` 同步命名空间与依赖注释（MD3Theme + MD3Widgets + UiAnim + MD3Text）；`MD3Widgets.cs` / `MD3Text.cs` 同步上述修复。
     - 右下角功能按钮改用用户提供图标（640×640 原图高质量缩放为 128×128 `Textures/UI/Commands/MLQ_OpenPanelIcon.png`，`ContentFinder` 加载，缺失回退 `TexButton.OpenInspectSettings`）。
+  - **v0.5.5 性能审查修复（UI 热路径 + 写盘节流）**：
+    - ManyCats 页布局缓存：`manyCatsLayoutEntries` 按 `(tab, contentWidth, rows 引用/数量, 语言)` 复用布局与行高，技能上限 / 自动字段校验有效性变化、颜色列表增删时失效；只绘制滚动视口内条目（`viewTop/viewBottom` 裁剪）；`GetManyCatsLabel` / `GetManyCatsTooltip` 进程内面板缓存（语言变化清空）；`MD3Text.DrawWrappedText(Rect, …)` 已知高度重载消除标签 / 错误提示的重复 `CalcHeight` 测量。
+    - 方案页：`PolicyPreviewEntry` 增加按 1px 宽度分桶的截断文本缓存（`LabelTruncated` / `SourceLabelTruncated`），避免每个 GUI 事件逐字符 `GenText.Truncate`；`DrawPolicyGrid` 与 chip 循环按滚动视口裁剪卡片和 chip 绘制。
+    - ManyCats 延迟写盘：新增 `SetMainValueDeferred` / `SetMaintenanceValueDeferred`（自动发现文本 / 数值字段使用），`FlushPendingSaves` 支持 main + maintenance 双脏标记与 0.4s 静默防抖（失败仍 1s 重试），延迟 main 副作用在 flush 时统一调用 `RunMainSideEffects`；`FlushManyCatsPendingSavesIfReady` 移到 `DrawPanelContent` 末尾，切换页签后仍可刷新。
+    - `MoonLightQoLMod` 增加 `settingsDirty`（`MarkSettingsDirty` / `SaveSettings` / `SaveSettingsIfDirty`），面板 `PreClose` 仅在设置确有未保存变更时写盘；功能 / 储物开关仍在点击时立即保存。
+    - `_templates/md3-ui-lib/MD3Text.cs` 同步已知高度 `DrawWrappedText` 重载。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

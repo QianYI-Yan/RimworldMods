@@ -149,6 +149,7 @@ namespace MoonLightQoL.UI
                 MoonLightQoLMod.Settings.enableStorageResetGizmo = newValue;
                 if (MoonLightQoLMod.Instance != null)
                 {
+                    MoonLightQoLMod.Instance.MarkSettingsDirty();
                     MoonLightQoLMod.Instance.SaveSettings();
                 }
                 enabled = newValue;

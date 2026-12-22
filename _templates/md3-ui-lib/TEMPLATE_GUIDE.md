@@ -16,7 +16,7 @@
 - `MD3Theme.cs` — 主题 Token（色板 / 阴影 / 滚动条色 / 尺寸常量）+ 十六进制颜色解析 + **颜色注入接入点**
 - `MD3Widgets.cs` — 绘制控件（圆角 / 卡片 / hover / 滚动条 / 按钮 / 开关 / 滑块 / 输入框 / 数字输入框 / 输入框样式转换）
 - `UiAnim.cs` — 动画缓动 / 状态过渡缓存（`UiAnim.State`、`Toward01`、`WithAlphaMul`、`ResizeEdges`）；`MD3Widgets` 的按钮 / 开关 / 滑块 / 滚动条动画依赖它
-- `MD3Text.cs` — 文本与按钮辅助（`DrawButton` / `DrawMiniButton` / `DrawPageTitle` / `DrawLabel` / `DrawLabelVerticallyCentered` / `DrawLabelEllipsized` / `DrawWrappedText` / `CalcWrappedHeight`）
+- `MD3Text.cs` — 文本与按钮辅助（`DrawButton` / `DrawMiniButton` / `DrawPageTitle` / `DrawLabel` / `DrawLabelVerticallyCentered` / `DrawLabelEllipsized` / `DrawWrappedText`（含已知高度 `Rect` 重载）/ `CalcWrappedHeight`）
 - `Dialog_MD3Confirm.cs` — MD3 风格二次确认对话框（替代原版 `Dialog_MessageBox`：模态、主题化卡片与按钮、Esc 取消 / Enter 确认）
 - `MD3SettingsTemplate.cs` — **MD3 设置界面参考模板**（Mod 设置窗口骨架：左侧固定预览栏 + 主 tab / 子 tab + 卡片 + 开关 / 滑块 / 数值输入 / 颜色行 + 滚动）
 

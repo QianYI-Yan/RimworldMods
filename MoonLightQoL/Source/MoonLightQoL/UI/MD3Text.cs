@@ -78,8 +78,13 @@ namespace MoonLightQoL.UI
         public static float DrawWrappedText(float x, float y, float width, string text, Color color, GameFont font)
         {
             float height = CalcWrappedHeight(text, width, font);
-            DrawLabel(new Rect(x, y, width, height), text, color, TextAnchor.UpperLeft, font, true);
+            DrawWrappedText(new Rect(x, y, width, height), text, color, font);
             return height;
+        }
+
+        public static void DrawWrappedText(Rect rect, string text, Color color, GameFont font)
+        {
+            DrawLabel(rect, text, color, TextAnchor.UpperLeft, font, true);
         }
 
         public static float CalcWrappedHeight(string text, float width)

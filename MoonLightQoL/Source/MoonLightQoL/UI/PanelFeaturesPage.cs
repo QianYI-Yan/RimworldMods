@@ -196,6 +196,7 @@ namespace MoonLightQoL.UI
                     settings.spaceOnlyPauses = value;
                     break;
             }
+            MoonLightQoLMod.Instance?.MarkSettingsDirty();
             MoonLightQoLMod.Instance?.SaveSettings();
         }
     }

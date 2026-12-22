@@ -150,6 +150,7 @@ namespace MoonLightQoL.UI
                 {
                     GUI.EndGroup();
                 }
+                FlushManyCatsPendingSavesIfReady();
             }
 
             GUI.color = Color.white;
@@ -295,6 +296,11 @@ namespace MoonLightQoL.UI
         private float DrawWrappedText(float x, float y, float width, string text, Color color, GameFont font)
         {
             return MD3Text.DrawWrappedText(x, y, width, text, color, font);
+        }
+
+        private void DrawWrappedText(Rect rect, string text, Color color, GameFont font)
+        {
+            MD3Text.DrawWrappedText(rect, text, color, font);
         }
 
         private float CalcWrappedHeight(string text, float width)

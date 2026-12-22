@@ -50,6 +50,12 @@ namespace MoonLightQoL.ManyCats
         private static object maintenanceSettings;
         private static bool mainDirty;
         private static float nextFlushAttemptUnscaledTime;
+        private static float mainDirtyQuietUntilUnscaledTime;
+        private static bool maintenanceDirty;
+        private static float nextMaintenanceFlushAttemptUnscaledTime;
+        private static float maintenanceDirtyQuietUntilUnscaledTime;
+        private static readonly HashSet<string> pendingMainSideEffectFields = new HashSet<string>(StringComparer.Ordinal);
+        private const float PendingWriteQuietSeconds = 0.4f;
 
         public static bool IsAvailable
         {
@@ -474,7 +480,7 @@ namespace MoonLightQoL.ManyCats
                     return;
                 }
                 field.SetValue(mainSettings, value);
-                mainDirty = true;
+                MarkMainDirtyScheduled();
             }
             catch (Exception ex)
             {
@@ -501,7 +507,7 @@ namespace MoonLightQoL.ManyCats
                     return;
                 }
                 field.SetValue(mainSettings, value);
-                mainDirty = true;
+                MarkMainDirtyScheduled();
             }
             catch (Exception ex)
             {
@@ -588,6 +594,40 @@ namespace MoonLightQoL.ManyCats
             }
         }
 
+        public static bool SetMainValueDeferred(string name, object value)
+        {
+            EnsureLoaded();
+            if (mainSettings == null)
+            {
+                return false;
+            }
+            FieldInfo field = GetMainField(name);
+            if (field == null || !TryConvertValue(field.FieldType, value, out object converted))
+            {
+                return false;
+            }
+            try
+            {
+                object old = field.GetValue(mainSettings);
+                if (Equals(old, converted))
+                {
+                    return true;
+                }
+                field.SetValue(mainSettings, converted);
+                if (!string.IsNullOrEmpty(name))
+                {
+                    pendingMainSideEffectFields.Add(name);
+                }
+                MarkMainDirtyScheduled();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                WarnOnce("main-set:" + name, "Could not set ManyCats Toolbox setting " + name + ": " + ex.Message);
+                return false;
+            }
+        }
+
         public static bool SetMaintenanceValue(string name, object value)
         {
             EnsureLoaded();
@@ -613,6 +653,36 @@ namespace MoonLightQoL.ManyCats
                     field.SetValue(maintenanceSettings, old);
                     return false;
                 }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                WarnOnce("maint-set:" + name, "Could not set ManyCats Toolbox maintenance setting " + name + ": " + ex.Message);
+                return false;
+            }
+        }
+
+        public static bool SetMaintenanceValueDeferred(string name, object value)
+        {
+            EnsureLoaded();
+            if (maintenanceSettings == null)
+            {
+                return false;
+            }
+            FieldInfo field = GetMaintenanceField(name);
+            if (field == null || !TryConvertValue(field.FieldType, value, out object converted))
+            {
+                return false;
+            }
+            try
+            {
+                object old = field.GetValue(maintenanceSettings);
+                if (Equals(old, converted))
+                {
+                    return true;
+                }
+                field.SetValue(maintenanceSettings, converted);
+                MarkMaintenanceDirtyScheduled();
                 return true;
             }
             catch (Exception ex)
@@ -676,23 +746,64 @@ namespace MoonLightQoL.ManyCats
 
         public static void MarkMainDirty()
         {
+            MarkMainDirtyScheduled();
+        }
+
+        private static void MarkMainDirtyScheduled()
+        {
             mainDirty = true;
+            mainDirtyQuietUntilUnscaledTime = Time.unscaledTime + PendingWriteQuietSeconds;
+        }
+
+        private static void MarkMaintenanceDirtyScheduled()
+        {
+            maintenanceDirty = true;
+            maintenanceDirtyQuietUntilUnscaledTime = Time.unscaledTime + PendingWriteQuietSeconds;
         }
 
         public static void FlushPendingSaves(bool force = false)
         {
-            if (!mainDirty || (!force && Time.unscaledTime < nextFlushAttemptUnscaledTime))
+            float now = Time.unscaledTime;
+            if (mainDirty && (force || (now >= mainDirtyQuietUntilUnscaledTime && now >= nextFlushAttemptUnscaledTime)))
+            {
+                if (WriteMainSettings())
+                {
+                    mainDirty = false;
+                    nextFlushAttemptUnscaledTime = 0f;
+                    mainDirtyQuietUntilUnscaledTime = 0f;
+                }
+                else
+                {
+                    nextFlushAttemptUnscaledTime = now + 1f;
+                }
+                FlushPendingMainSideEffects();
+            }
+            if (maintenanceDirty && (force || (now >= maintenanceDirtyQuietUntilUnscaledTime && now >= nextMaintenanceFlushAttemptUnscaledTime)))
+            {
+                if (WriteMaintenanceSettings())
+                {
+                    maintenanceDirty = false;
+                    nextMaintenanceFlushAttemptUnscaledTime = 0f;
+                    maintenanceDirtyQuietUntilUnscaledTime = 0f;
+                }
+                else
+                {
+                    nextMaintenanceFlushAttemptUnscaledTime = now + 1f;
+                }
+            }
+        }
+
+        private static void FlushPendingMainSideEffects()
+        {
+            if (pendingMainSideEffectFields.Count == 0)
             {
                 return;
             }
-            if (WriteMainSettings())
+            var names = new List<string>(pendingMainSideEffectFields);
+            pendingMainSideEffectFields.Clear();
+            for (int i = 0; i < names.Count; i++)
             {
-                mainDirty = false;
-                nextFlushAttemptUnscaledTime = 0f;
-            }
-            else
-            {
-                nextFlushAttemptUnscaledTime = Time.unscaledTime + 1f;
+                RunMainSideEffects(names[i]);
             }
         }
 

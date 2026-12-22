@@ -82,6 +82,16 @@ namespace MoonLightQoL.UI
         private int manyCatsSkillCapBufferValue = int.MinValue;
         private bool manyCatsSkillCapBufferInitialized;
         private readonly Dictionary<string, string> manyCatsAutoBuffers = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<ManyCatsRow, string> manyCatsLabelCache = new Dictionary<ManyCatsRow, string>();
+        private readonly Dictionary<ManyCatsRow, string> manyCatsTooltipCache = new Dictionary<ManyCatsRow, string>();
+        private readonly List<ManyCatsLayoutEntry> manyCatsLayoutEntries = new List<ManyCatsLayoutEntry>();
+        private bool manyCatsLayoutValid;
+        private List<ManyCatsRow> manyCatsLayoutRows;
+        private int manyCatsLayoutRowCount = -1;
+        private int manyCatsLayoutTabIndex = -1;
+        private float manyCatsLayoutContentWidth = -1f;
+        private float manyCatsLayoutTotalHeight;
+        private object manyCatsLayoutLanguage;
 
         private void DrawManyCatsPage(Rect rect)
         {
@@ -116,6 +126,7 @@ namespace MoonLightQoL.UI
                     {
                         manyCatsTabIndex = i;
                         manyCatsScrollPosition = Vector2.zero;
+                        InvalidateManyCatsLayout();
                     }
                 }
             }
@@ -126,7 +137,6 @@ namespace MoonLightQoL.UI
             {
                 DrawManyCatsContent(scrollRect);
             }
-            FlushManyCatsPendingSavesIfReady();
         }
 
         private void DrawManyCatsContent(Rect viewRect)
@@ -141,8 +151,72 @@ namespace MoonLightQoL.UI
             float columnWidth = columns > 1
                 ? Mathf.Max(120f, (contentWidth - ManyCatsRowGap * (columns - 1)) / columns)
                 : contentWidth;
+            EnsureManyCatsLayout(rows, contentWidth, columns, columnWidth);
 
-            var layout = new List<ManyCatsLayoutEntry>();
+            float totalHeight = manyCatsLayoutTotalHeight;
+            float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
+            manyCatsScrollPosition.x = 0f;
+            manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
+
+            Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
+            MD3Widgets.MD3BeginScrollView(viewRect, ref manyCatsScrollPosition, contentRect);
+            try
+            {
+                manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
+                float viewTop = manyCatsScrollPosition.y;
+                float viewBottom = viewTop + viewRect.height;
+                List<ManyCatsLayoutEntry> layout = manyCatsLayoutEntries;
+                for (int i = 0; i < layout.Count; i++)
+                {
+                    ManyCatsLayoutEntry entry = layout[i];
+                    if (entry.Y + entry.Height < viewTop - 1f || entry.Y > viewBottom + 1f)
+                    {
+                        continue;
+                    }
+                    if (entry.FullWidth)
+                    {
+                        DrawManyCatsRow(new Rect(0f, entry.Y, contentWidth, entry.Height), entry.Rows[0], entry.Indices[0]);
+                    }
+                    else
+                    {
+                        for (int k = 0; k < entry.Rows.Length; k++)
+                        {
+                            Rect rowRect = new Rect(k * (columnWidth + ManyCatsRowGap), entry.Y, columnWidth, entry.Height);
+                            DrawManyCatsRow(rowRect, entry.Rows[k], entry.Indices[k]);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                MD3Widgets.MD3EndScrollView(viewRect, ref manyCatsScrollPosition, totalHeight, 5112, 8f);
+            }
+        }
+
+        private void EnsureManyCatsLayout(List<ManyCatsRow> rows, float contentWidth, int columns, float columnWidth)
+        {
+            object activeLanguage = LanguageDatabase.activeLanguage;
+            bool languageChanged = !ReferenceEquals(manyCatsLayoutLanguage, activeLanguage);
+            if (!manyCatsLayoutValid
+                || languageChanged
+                || !ReferenceEquals(manyCatsLayoutRows, rows)
+                || manyCatsLayoutRowCount != rows.Count
+                || manyCatsLayoutTabIndex != manyCatsTabIndex
+                || Mathf.Abs(manyCatsLayoutContentWidth - contentWidth) > 0.01f)
+            {
+                if (languageChanged)
+                {
+                    manyCatsLayoutLanguage = activeLanguage;
+                    manyCatsLabelCache.Clear();
+                    manyCatsTooltipCache.Clear();
+                }
+                RebuildManyCatsLayout(rows, contentWidth, columns, columnWidth);
+            }
+        }
+
+        private void RebuildManyCatsLayout(List<ManyCatsRow> rows, float contentWidth, int columns, float columnWidth)
+        {
+            manyCatsLayoutEntries.Clear();
             float y = 0f;
             for (int i = 0; i < rows.Count; i++)
             {
@@ -150,7 +224,7 @@ namespace MoonLightQoL.UI
                 if (columns <= 1 || ManyCatsRowIsFullWidth(row))
                 {
                     float fullHeight = MeasureManyCatsRowHeight(row, contentWidth);
-                    layout.Add(new ManyCatsLayoutEntry
+                    manyCatsLayoutEntries.Add(new ManyCatsLayoutEntry
                     {
                         Rows = new[] { row },
                         Indices = new[] { i },
@@ -176,7 +250,7 @@ namespace MoonLightQoL.UI
                     groupIndices[k] = i + k;
                     rowHeight = Mathf.Max(rowHeight, MeasureManyCatsRowHeight(rows[i + k], columnWidth));
                 }
-                layout.Add(new ManyCatsLayoutEntry
+                manyCatsLayoutEntries.Add(new ManyCatsLayoutEntry
                 {
                     Rows = groupRows,
                     Indices = groupIndices,
@@ -187,38 +261,17 @@ namespace MoonLightQoL.UI
                 y += rowHeight + ManyCatsRowGap;
                 i += count - 1;
             }
-            float totalHeight = layout.Count > 0 ? Mathf.Max(0f, y - ManyCatsRowGap) : 0f;
+            manyCatsLayoutTotalHeight = manyCatsLayoutEntries.Count > 0 ? Mathf.Max(0f, y - ManyCatsRowGap) : 0f;
+            manyCatsLayoutRows = rows;
+            manyCatsLayoutRowCount = rows.Count;
+            manyCatsLayoutTabIndex = manyCatsTabIndex;
+            manyCatsLayoutContentWidth = contentWidth;
+            manyCatsLayoutValid = true;
+        }
 
-            float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
-            manyCatsScrollPosition.x = 0f;
-            manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
-
-            Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            MD3Widgets.MD3BeginScrollView(viewRect, ref manyCatsScrollPosition, contentRect);
-            try
-            {
-                for (int i = 0; i < layout.Count; i++)
-                {
-                    manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, Mathf.Max(0f, totalHeight - viewRect.height));
-                    ManyCatsLayoutEntry entry = layout[i];
-                    if (entry.FullWidth)
-                    {
-                        DrawManyCatsRow(new Rect(0f, entry.Y, contentWidth, entry.Height), entry.Rows[0], entry.Indices[0]);
-                    }
-                    else
-                    {
-                        for (int k = 0; k < entry.Rows.Length; k++)
-                        {
-                            Rect rowRect = new Rect(k * (columnWidth + ManyCatsRowGap), entry.Y, columnWidth, entry.Height);
-                            DrawManyCatsRow(rowRect, entry.Rows[k], entry.Indices[k]);
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                MD3Widgets.MD3EndScrollView(viewRect, ref manyCatsScrollPosition, totalHeight, 5112, 8f);
-            }
+        private void InvalidateManyCatsLayout()
+        {
+            manyCatsLayoutValid = false;
         }
 
         private static int ManyCatsColumnsForWidth(float width)
@@ -343,22 +396,34 @@ namespace MoonLightQoL.UI
             return string.Empty;
         }
 
-        private static string GetManyCatsLabel(ManyCatsRow row)
+        private string GetManyCatsLabel(ManyCatsRow row)
         {
+            if (manyCatsLabelCache.TryGetValue(row, out string cached))
+            {
+                return cached;
+            }
             string text = ManyCatsText(row.LabelKey, false);
-            if (!string.IsNullOrEmpty(text))
+            if (string.IsNullOrEmpty(text))
             {
-                return text;
+                if (!string.IsNullOrEmpty(row.FallbackLabel))
+                {
+                    text = row.FallbackLabel;
+                }
+                else
+                {
+                    text = row.LabelKey ?? row.Member ?? string.Empty;
+                }
             }
-            if (!string.IsNullOrEmpty(row.FallbackLabel))
-            {
-                return row.FallbackLabel;
-            }
-            return row.LabelKey ?? row.Member ?? string.Empty;
+            manyCatsLabelCache[row] = text;
+            return text;
         }
 
-        private static string GetManyCatsTooltip(ManyCatsRow row)
+        private string GetManyCatsTooltip(ManyCatsRow row)
         {
+            if (manyCatsTooltipCache.TryGetValue(row, out string cached))
+            {
+                return cached;
+            }
             string tip = ManyCatsText(row.TooltipKey, false);
             if (!string.IsNullOrEmpty(row.ExtraTooltipKey))
             {
@@ -377,6 +442,7 @@ namespace MoonLightQoL.UI
                     tip = string.IsNullOrEmpty(tip) ? auto : tip + "\n\n" + auto;
                 }
             }
+            manyCatsTooltipCache[row] = tip;
             return tip;
         }
 

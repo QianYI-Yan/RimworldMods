@@ -156,7 +156,7 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(ManyCatsControlHeight, labelHeight);
-            DrawWrappedText(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, label, MD3Theme.OnSurface, GameFont.Small);
+            DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
             Rect toggleRect = new Rect(rect.xMax - ManyCatsRowPadX - 46f, topY + (topHeight - ManyCatsControlHeight) * 0.5f, 46f, ManyCatsControlHeight);
             bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, value, animBase + 1);
@@ -191,7 +191,7 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(24f, labelHeight);
-            DrawWrappedText(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, label, MD3Theme.OnSurface, GameFont.Small);
+            DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
             float currentValue;
             if (row.Kind == ManyCatsRowKind.IntSlider)
@@ -267,7 +267,7 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(ManyCatsControlHeight, labelHeight);
-            DrawWrappedText(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, label, MD3Theme.OnSurface, GameFont.Small);
+            DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
             Rect buttonRect = new Rect(rect.xMax - ManyCatsRowPadX - 156f, topY + (topHeight - ManyCatsControlHeight) * 0.5f, 156f, ManyCatsControlHeight);
             string currentText;
@@ -327,15 +327,24 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(ManyCatsControlHeight, labelHeight);
-            DrawWrappedText(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, label, MD3Theme.OnSurface, GameFont.Small);
+            DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
+            bool wasValid = TryParseSkillCapBuffer(out _);
             int currentValue = ManyCatsBridge.GetMainInt("customSkillLevelCap");
             int fieldId = 78120;
             string controlName = "MD3TextField" + fieldId;
             if (!manyCatsSkillCapBufferInitialized
                 || (manyCatsSkillCapBufferValue != currentValue && GUI.GetNameOfFocusedControl() != controlName))
             {
-                manyCatsSkillCapBuffer = currentValue.ToString(CultureInfo.InvariantCulture);
+                string synced = currentValue.ToString(CultureInfo.InvariantCulture);
+                if (!string.Equals(manyCatsSkillCapBuffer, synced, StringComparison.Ordinal))
+                {
+                    manyCatsSkillCapBuffer = synced;
+                    if (wasValid != TryParseSkillCapBuffer(out _))
+                    {
+                        InvalidateManyCatsLayout();
+                    }
+                }
                 manyCatsSkillCapBufferValue = currentValue;
                 manyCatsSkillCapBufferInitialized = true;
             }
@@ -346,7 +355,12 @@ namespace MoonLightQoL.UI
             if (!string.Equals(newText, manyCatsSkillCapBuffer, StringComparison.Ordinal))
             {
                 manyCatsSkillCapBuffer = newText;
-                if (TryParseSkillCapBuffer(out parsed) && parsed != currentValue)
+                bool nowValid = TryParseSkillCapBuffer(out parsed);
+                if (wasValid != nowValid)
+                {
+                    InvalidateManyCatsLayout();
+                }
+                if (nowValid && parsed != currentValue)
                 {
                     ManyCatsBridge.SetMainIntDeferred("customSkillLevelCap", parsed);
                     manyCatsSkillCapBufferValue = parsed;
@@ -358,8 +372,9 @@ namespace MoonLightQoL.UI
             {
                 string errorText = GetSkillCapInvalidText();
                 y += 2f;
-                DrawWrappedText(innerX, y, innerWidth, errorText, MD3Theme.Error, GameFont.Small);
-                y += CalcWrappedHeight(errorText, innerWidth);
+                float errorHeight = CalcWrappedHeight(errorText, innerWidth);
+                DrawWrappedText(new Rect(innerX, y, innerWidth, errorHeight), errorText, MD3Theme.Error, GameFont.Small);
+                y += errorHeight;
             }
 
             string tip = GetManyCatsTooltip(row);
@@ -411,6 +426,7 @@ namespace MoonLightQoL.UI
                 {
                     colors.Add(RangeFinderPalette[colors.Count % RangeFinderPalette.Length]);
                     ManyCatsBridge.MarkMainDirty();
+                    InvalidateManyCatsLayout();
                 }
             }
             if (MD3Widgets.MD3Button(resetRect, ManyCatsText("MCT_RangeFinder_ResetColors", true), false, animBase + 2))
@@ -420,6 +436,7 @@ namespace MoonLightQoL.UI
                 {
                     colors.Clear();
                     ManyCatsBridge.MarkMainDirty();
+                    InvalidateManyCatsLayout();
                 }
             }
             y += 32f + 8f;
@@ -485,6 +502,7 @@ namespace MoonLightQoL.UI
                     colorList.RemoveAt(i);
                     i--;
                     ManyCatsBridge.MarkMainDirty();
+                    InvalidateManyCatsLayout();
                 }
                 y += ManyCatsColorRowHeight + 4f;
             }
@@ -500,7 +518,7 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(ManyCatsControlHeight, labelHeight);
-            DrawWrappedText(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, label, MD3Theme.OnSurface, GameFont.Small);
+            DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
             object currentValue = row.Maintenance
                 ? ManyCatsBridge.GetMaintenanceValue(row.Member)
@@ -549,7 +567,7 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(ManyCatsControlHeight, labelHeight);
-            DrawWrappedText(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, label, MD3Theme.OnSurface, GameFont.Small);
+            DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
             object currentValue = row.Maintenance
                 ? ManyCatsBridge.GetMaintenanceValue(row.Member)
@@ -558,11 +576,25 @@ namespace MoonLightQoL.UI
             string bufferKey = GetAutoBufferKey(row);
             int fieldId = 80000 + row.AutoFieldId;
             string controlName = "MD3TextField" + fieldId;
-            if (!manyCatsAutoBuffers.TryGetValue(bufferKey, out string buffer)
-                || (GUI.GetNameOfFocusedControl() != controlName && !AutoBufferMatchesValue(row, buffer, currentValue)))
+            if (!manyCatsAutoBuffers.TryGetValue(bufferKey, out string buffer))
             {
                 buffer = currentText;
                 manyCatsAutoBuffers[bufferKey] = buffer;
+                if (!TryParseAutoBuffer(row, buffer, out _))
+                {
+                    InvalidateManyCatsLayout();
+                }
+            }
+            else if (GUI.GetNameOfFocusedControl() != controlName && !AutoBufferMatchesValue(row, buffer, currentValue))
+            {
+                bool wasInvalid = !TryParseAutoBuffer(row, buffer, out _);
+                buffer = currentText;
+                manyCatsAutoBuffers[bufferKey] = buffer;
+                bool isInvalid = !TryParseAutoBuffer(row, buffer, out _);
+                if (wasInvalid != isInvalid)
+                {
+                    InvalidateManyCatsLayout();
+                }
             }
 
             bool valid = TryParseAutoBuffer(row, buffer, out object parsed);
@@ -572,26 +604,32 @@ namespace MoonLightQoL.UI
             {
                 buffer = newText;
                 manyCatsAutoBuffers[bufferKey] = buffer;
-                if (TryParseAutoBuffer(row, buffer, out parsed) && !Equals(parsed, currentValue))
+                bool nowValid = TryParseAutoBuffer(row, buffer, out parsed);
+                if (valid != nowValid)
+                {
+                    InvalidateManyCatsLayout();
+                }
+                if (nowValid && !Equals(parsed, currentValue))
                 {
                     if (row.Maintenance)
                     {
-                        ManyCatsBridge.SetMaintenanceValue(row.Member, parsed);
+                        ManyCatsBridge.SetMaintenanceValueDeferred(row.Member, parsed);
                     }
                     else
                     {
-                        ManyCatsBridge.SetMainValue(row.Member, parsed);
+                        ManyCatsBridge.SetMainValueDeferred(row.Member, parsed);
                     }
                 }
-                valid = TryParseAutoBuffer(row, buffer, out _);
+                valid = nowValid;
             }
             float y = topY + topHeight;
             if (!valid)
             {
                 string errorText = GetAutoFieldInvalidText(row);
                 y += 2f;
-                DrawWrappedText(innerX, y, innerWidth, errorText, MD3Theme.Error, GameFont.Small);
-                y += CalcWrappedHeight(errorText, innerWidth);
+                float errorHeight = CalcWrappedHeight(errorText, innerWidth);
+                DrawWrappedText(new Rect(innerX, y, innerWidth, errorHeight), errorText, MD3Theme.Error, GameFont.Small);
+                y += errorHeight;
             }
             string tip = GetManyCatsTooltip(row);
             if (!string.IsNullOrEmpty(tip))

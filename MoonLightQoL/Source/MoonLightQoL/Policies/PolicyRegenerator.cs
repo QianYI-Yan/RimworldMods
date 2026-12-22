@@ -34,6 +34,10 @@ namespace MoonLightQoL.Policies
         public float LayoutWidth;
         public float LayoutHeight;
         public bool LayoutInitialized;
+        public string LabelTruncated;
+        public int LabelTruncatedWidth = -1;
+        public string SourceLabelTruncated;
+        public int SourceLabelTruncatedWidth = -1;
     }
 
     public sealed class PolicyCategoryPreview
