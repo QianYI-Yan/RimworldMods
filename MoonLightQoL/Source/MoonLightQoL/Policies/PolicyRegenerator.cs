@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using HarmonyLib;
@@ -1108,6 +1109,51 @@ namespace MoonLightQoL.Policies
                 builder.Append("<error>");
             }
             builder.Append(';');
+            AppendFilterConfigSignature(builder, filter);
+            builder.Append(';');
+        }
+
+        private static void AppendFilterConfigSignature(StringBuilder builder, ThingFilter filter)
+        {
+            try
+            {
+                builder.Append(filter.OnlySpecialFilters ? '1' : '0').Append(':');
+                builder.Append(filter.AllowedHitPointsPercents.min.ToString("R", CultureInfo.InvariantCulture))
+                    .Append('~')
+                    .Append(filter.AllowedHitPointsPercents.max.ToString("R", CultureInfo.InvariantCulture))
+                    .Append(':');
+                builder.Append(filter.AllowedMentalBreakChance.min.ToString("R", CultureInfo.InvariantCulture))
+                    .Append('~')
+                    .Append(filter.AllowedMentalBreakChance.max.ToString("R", CultureInfo.InvariantCulture))
+                    .Append(':');
+                builder.Append((int)filter.AllowedQualityLevels.min)
+                    .Append('~')
+                    .Append((int)filter.AllowedQualityLevels.max)
+                    .Append(':');
+                // ReadingPolicy.effectFilter 等 onlySpecialFilters 筛选的状态存放在 disallowedSpecialFilters 中。
+                List<SpecialThingFilterDef> defs = DefDatabase<SpecialThingFilterDef>.AllDefsListForReading;
+                List<string> disallowed = new List<string>();
+                if (defs != null)
+                {
+                    for (int i = 0; i < defs.Count; i++)
+                    {
+                        SpecialThingFilterDef sf = defs[i];
+                        if (sf != null && !filter.Allows(sf))
+                        {
+                            disallowed.Add(sf.defName);
+                        }
+                    }
+                }
+                disallowed.Sort(StringComparer.Ordinal);
+                for (int i = 0; i < disallowed.Count; i++)
+                {
+                    builder.Append(disallowed[i]).Append(',');
+                }
+            }
+            catch
+            {
+                builder.Append("<error>");
+            }
         }
 
         private static void AppendDrugPolicySignature(StringBuilder builder, DrugPolicy policy)

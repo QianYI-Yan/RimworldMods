@@ -48,6 +48,10 @@ namespace MoonLightQoL.Patches
             {
                 return;
             }
+            if (parent is Zone zone && !(zone is Zone_Stockpile))
+            {
+                return;
+            }
             try
             {
                 if (!parent.StorageTabVisible)

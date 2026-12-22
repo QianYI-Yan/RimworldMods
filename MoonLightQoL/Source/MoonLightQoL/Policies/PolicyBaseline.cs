@@ -296,13 +296,18 @@ namespace MoonLightQoL.Policies
             {
                 return;
             }
-            ExportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources);
-            ExportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources);
-            ExportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources);
-            ExportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources);
+            int nextExportId = -1;
+            ExportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, ref nextExportId);
         }
 
-        private static void ExportBaselineCategory(PolicyCategory category, System.Collections.IList target, List<string> sources)
+        private static void ExportBaselineCategory(
+            PolicyCategory category,
+            System.Collections.IList target,
+            List<string> sources,
+            ref int nextExportId)
         {
             if (!baselineTemplates.TryGetValue(category, out List<PolicyTemplateSource> entries) || entries == null)
             {
@@ -320,6 +325,8 @@ namespace MoonLightQoL.Policies
                 {
                     continue;
                 }
+                // 持久化副本使用唯一负 id，避免同名副本或现存方案在 Scribe 读档注册 LoadID 时冲突。
+                copy.id = nextExportId--;
                 target.Add(copy);
                 sources.Add(string.IsNullOrEmpty(entry.SourceLabel) ? "MLQ.SourceUnknown".Translate() : entry.SourceLabel);
             }

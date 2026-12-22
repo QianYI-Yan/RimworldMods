@@ -18,7 +18,7 @@ namespace MoonLightQoL.Patches
             }
             string reason = __result.Reason;
             string vanillaInvalid = "InvalidName".Translate().ToString();
-            if (!string.IsNullOrEmpty(reason) && !string.Equals(reason, vanillaInvalid, System.StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(reason) || !string.Equals(reason, vanillaInvalid, System.StringComparison.Ordinal))
             {
                 return;
             }

@@ -187,6 +187,10 @@ namespace MoonLightQoL.Storage
             {
                 return false;
             }
+            if (owner is Zone ownerZone && !(ownerZone is Zone_Stockpile))
+            {
+                return false;
+            }
             StorageResetTarget ownerTarget = CreateOwnerTarget(owner, settings);
             if (ownerTarget == null)
             {
@@ -291,6 +295,10 @@ namespace MoonLightQoL.Storage
             {
                 Log.Warning("[MoonLightQoL] Failed to read parent storage settings for " + target.DebugLabel + ": " + ex.Message);
             }
+            if (!IsUsableParentSettings(parentSettings))
+            {
+                parentSettings = null;
+            }
 
             StorageSettings source = null;
             if (HasAllowedItems(defaults))
@@ -344,6 +352,17 @@ namespace MoonLightQoL.Storage
             {
                 return false;
             }
+        }
+
+        private static bool IsUsableParentSettings(StorageSettings settings)
+        {
+            if (settings == null || settings.filter == null)
+            {
+                return false;
+            }
+            // Building_Storage.GetParentStoreSettings() 在无固定筛选时返回该合成单例，
+            // 它不是任何建筑自己的默认筛选，不能作为初始化数据来源。
+            return !ReferenceEquals(settings, StorageSettings.EverStorableFixedSettings());
         }
 
         public static bool ResetFromOwner(IStoreSettingsParent owner)
@@ -638,7 +657,7 @@ namespace MoonLightQoL.Storage
             {
                 return null;
             }
-            if (owner is Zone_Stockpile zone)
+            if (owner is Zone zone)
             {
                 return new StorageResetTarget
                 {
