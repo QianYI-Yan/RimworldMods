@@ -173,7 +173,7 @@ namespace MoonLightQoL.UI
                 }
             }
 
-            if (maximized || minimized)
+            if (maximized)
             {
                 draggingWindow = false;
                 resizing = false;
@@ -191,11 +191,7 @@ namespace MoonLightQoL.UI
                 }
                 else
                 {
-                    Vector2 target = dragStartWindowPos + (mouse - dragStartMouseScreen);
-                    windowRect.x = target.x;
-                    windowRect.y = target.y;
-                    normalRect = windowRect;
-                    lastNormalRect = windowRect;
+                    ApplyWindowDrag(mouse);
                 }
                 UpdateResizeCursor(ResizeEdges.None);
                 return;
@@ -273,9 +269,19 @@ namespace MoonLightQoL.UI
                 && mouse.y >= capY && mouse.y <= capY + CaptionButtonHeight;
         }
 
+        private ResizeEdges HitTestActiveResizeEdges(Vector2 mouse)
+        {
+            ResizeEdges edges = HitTestResizeEdges(mouse);
+            if (minimized)
+            {
+                edges &= ResizeEdges.Left | ResizeEdges.Right;
+            }
+            return edges;
+        }
+
         private bool CanStartWindowDrag(Vector2 mouseScreen)
         {
-            if (HitTestResizeEdges(mouseScreen) != ResizeEdges.None)
+            if (HitTestActiveResizeEdges(mouseScreen) != ResizeEdges.None)
             {
                 return false;
             }
@@ -285,7 +291,7 @@ namespace MoonLightQoL.UI
 
         private bool TryBeginResizeAt(Vector2 mouse, bool fromMouseDownEvent)
         {
-            ResizeEdges edges = HitTestResizeEdges(mouse);
+            ResizeEdges edges = HitTestActiveResizeEdges(mouse);
             UpdateResizeCursor(edges);
             if (edges == ResizeEdges.None)
             {
@@ -329,6 +335,13 @@ namespace MoonLightQoL.UI
                 result.width = Mathf.Max(minWidth, start.width + delta.x);
             }
 
+            if (minimized)
+            {
+                windowRect = result;
+                SyncNormalRectFromMinimizedWindow();
+                return;
+            }
+
             if ((resizeEdges & ResizeEdges.Top) != 0)
             {
                 float maxY = start.yMax - minHeight;
@@ -343,6 +356,39 @@ namespace MoonLightQoL.UI
             windowRect = result;
             normalRect = result;
             lastNormalRect = result;
+        }
+
+        private void ApplyWindowDrag(Vector2 mouse)
+        {
+            Vector2 target = dragStartWindowPos + (mouse - dragStartMouseScreen);
+            windowRect.x = target.x;
+            windowRect.y = target.y;
+            if (minimized)
+            {
+                SyncNormalRectFromMinimizedWindow();
+            }
+            else
+            {
+                normalRect = windowRect;
+                lastNormalRect = windowRect;
+            }
+        }
+
+        private void SyncNormalRectFromMinimizedWindow()
+        {
+            if (rectBeforeMinimize != Rect.zero)
+            {
+                rectBeforeMinimize.x = windowRect.x;
+                rectBeforeMinimize.y = windowRect.y;
+                rectBeforeMinimize.width = windowRect.width;
+            }
+            if (normalRect != Rect.zero)
+            {
+                normalRect.x = windowRect.x;
+                normalRect.y = windowRect.y;
+                normalRect.width = windowRect.width;
+                lastNormalRect = normalRect;
+            }
         }
 
         private void UpdateResizeCursor(ResizeEdges edges)
@@ -473,7 +519,7 @@ namespace MoonLightQoL.UI
                 return;
             }
 
-            if (!maximized && !minimized && !resizing && !windowAnimating && !closing
+            if (!maximized && !resizing && !windowAnimating && !closing
                 && Event.current.type == EventType.MouseDown
                 && Event.current.button == 0)
             {
@@ -505,7 +551,7 @@ namespace MoonLightQoL.UI
                 }
             }
 
-            if (!maximized && !minimized && !resizing && !windowAnimating && !closing)
+            if (!maximized && !resizing && !windowAnimating && !closing)
             {
                 Rect dragArea = GetTitleBarDragArea(titleBar);
                 if (Event.current.type == EventType.MouseDown
@@ -650,7 +696,7 @@ namespace MoonLightQoL.UI
                 && !resizing
                 && !windowAnimating
                 && !closing
-                && HitTestResizeEdges(Verse.UI.MousePositionOnUIInverted) == ResizeEdges.None
+                && HitTestActiveResizeEdges(Verse.UI.MousePositionOnUIInverted) == ResizeEdges.None
                 && dragArea.Contains(Event.current.mousePosition))
             {
                 draggingWindow = false;
