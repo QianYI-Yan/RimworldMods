@@ -6,7 +6,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.3.0
+- 版本：0.3.5
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -109,7 +109,7 @@
 - v0.2.2 code-review 修复探针（1.7.5041）：`disposePatchOk=True`（`Game.Dispose` Postfix 挂载本模组）、`cacheLifecycleOk=True`（`MoonLightQoLGameComponent` 自动加入 `Current.Game.components`，缓存 1/1/1 → 手动调用 `GameComponentUpdate` 后 0/0/0）、`modalInputOk=True`（模态窗口置顶时 `GetsInput(panel)=False`，`WindowUpdate` 取消 `draggingWindow` / `resizing` 并清空 `resizeEdges`，移除模态窗口后恢复输入）；此前的炮塔、光标方向、缩放命中、选择逻辑与窗口动画全部回归通过，`errors=0`。
 - v0.3.0 探针（1.7.5041）：`sourceOk=True`（27 项内置方案来源全部正确：Apparel 4 Core + Ideology Slave + Odyssey Spacefarer、Food 6 Core + 4 Ideology、Drug 4 Core、Reading 5 Core + Anomaly Tomes + Odyssey Maps；伪造 `DrugPolicyDef.modContentPack` 解析为 `Probe Test Mod`，`ludeon.rimworld.ideology` 归一为 `Ideology`）、`cursorSystemOk=True`（8 种边 / 角映射到 `EwResize` / `NsResize` / `NwseResize` / `NeswResize` 并实际 Apply / RestoreDefault）、`resizeHitOk=True`（可见卡片外 1px 返回 None、卡片内边缘返回对应边、右上角 6、关闭按钮区 0）、其余存储 / 缓存 / 模态 / 选择 / 窗口动画回归全部通过，`errors=0`；截图确认项目块背景、名称与右侧低可视度来源。
 - 尚未用真实鼠标输入自动化验证按钮点击后的即时反馈与缩放光标观感（命中区、缩放数学、光标纹理与窗口动画已由探针逐项验证；拖拽与缩放继续采用 `WindowUpdate` 全局轮询）。
-- 仅 `GameComponent.StartedNewGame` 追加、不经过数据库生成流程的方案不会扫描到。
+- 仅 `GameComponent.StartedNewGame` 追加且既无自定义 `*PolicyDef` 标签匹配、也未被任何 `GameComponent` 字段持有的方案仍无法识别（会与玩家自建方案无法区分）；自带 `*PolicyDef` 或由组件持有引用的模组方案（如种族专属着装）自 v0.3.5 起可发现。
 - 只显示复用 `CopyPasteGizmosFor` 的储物对象；若某 Mod 完全重写 `GetGizmos` 且不调用该公共出口，则不会出现本模组按钮（符合通用接口兼容策略）。
 - csproj 按需求构建 `net10.0` 并引用 `Krafs.Rimworld.Ref 1.7.5041`；About 只声明 1.7（不标注需求外版本）。
 - v0.3.1 code-review 修复探针（1.7.5041）：`cursorRestoreOk=True`（通过 `Waylith.EngineApplication.Instance.Window.Cursor` 校验：自定义光标 baseline → 系统缩放光标 → `RestoreDefault` 后恢复为同一 baseline 对象）、`openAnimStartedOk/openAnimOk=True`（打开时 94% 居中起始并缓动到目标）、`clampOk=True`（右 / 左 / 超大矩形与 `SetInitialSizeAndPosition` 均保留可抓取标题栏）、`buttonAnimOk/statusAnimOk=True`（选择切换时 `enabledT` / 状态可见度出现中间帧并收敛）、`scrollbarAnimOk=True`、`minimizeVisualOk=True`（折叠中仍为 Minimize kind 且内容裁切）、`glyphAnimOk=True`（最大化后 6312=1 / 6311=0）、`closeAnimOk/preCloseRectOk=True`（关闭中间帧缩放、结束后窗口移除且 `lastNormalRect` 保持普通窗口矩形），此前全部回归通过，`errors=0`；截图确认最小化中内容随卡片裁切、最大化按钮显示还原图标、关闭中卡片缩退。
@@ -117,6 +117,12 @@
 - v0.3.3 探针（1.7.5041）：`minimizedDragAllowedOk=True`（收起状态左边缘 active=Left、顶部 active=None 但可拖动，栏中心可拖动）、`minimizedResizeOk=True`（左边缘拖动 -100px：`windowRect` 变 `(0,100,1100,68)`，`normalRect` 变 `(0,100,1100,700)` 保持 700 高度）、`minimizedDragOk=True`（拖动 +50/+30：`windowRect` 与 `normalRect` / `rectBeforeMinimize` 同步为 `(50,130,1100,700)` 但收起高度仍 68）、`minimizedRestoreOk=True`（恢复后普通窗口为 `(50,130,1100,700)`），`errors=0`。
 - v0.3.4 修复：`HitTestActiveResizeEdges` 在 `maximized` 时直接返回 `None`，避免最大化后标题栏顶部 6px 边缘带 / 顶部 12px 角落区因仍命中缩放边而阻断双击还原（最大化时本就不响应缩放）。探针（1.7.5041）：`maxEdgesOk=True`（最大化顶部 raw=4 / 左上=5 / 右上=6 时 active 均=0）、`normalEdgesOk=True`（普通窗口顶部 active=4、左侧=1）、`minEdgesOk=True`（收起状态顶部 active=0、左侧=1），`errors=0`。
 - 版本 0.3.4 已 git 提交并推送 `origin/main`（修复最大化标题栏顶部边缘/顶角双击无法还原窗口）；`source-only` 未改动（默认只推 `main`，需明确要求才同步 `source-only`）。
+- v0.3.5 多模组环境兼容修复（本机 429 模组完整 loadout 探针 `archo test run --map --probe` 验证）：
+  - 诊断：完整环境全新扫描着装仅 6 条但实际存档 DB 有 7 条（缺 Kiiro 种族着装 `Kiiro`，由 Ancot Library `ApparelPolicyDef` + `GameComponent_AncotLibrary.StartedNewGame()` 生成并保存在 `raceApparelPolicy` 字典）；252 个模组储物 Def 中 211 个 `defaultStorageSettings` 为空筛选（Adaptive Storage Framework / Warehouse Storage / Neat Storage / Fridge 等），重置后全禁用；`CollectTargets` 排除 `Zone` 导致储存区无按钮；`StorageResetUtility` 静态纹理字段触发 `StaticConstructorOnStartup` 警告，MD3 运行时纹理 `hideFlags` 在 Waylith 存根产生警告。
+  - `PolicyRegenerator`：除全新 DB 生成外，扫描已加载模组 `*PolicyDef`（非 `DrugPolicyDef`）标签匹配现存同标签方案，并反射检查 `GameComponent` 实例字段（仅包含 `Policy` 的字段及字典 / 集合，深度 / 数量受限）收集组件持有的方案引用；为发现的方案创建独立 `Policy` 模板快照（`ApparelPolicy`/`FoodPolicy`/`DrugPolicy`/`ReadingPolicy` 带 id 构造并 `CopyFrom`），解析 `*PolicyDef` 所属包或组件程序集所属模组为来源，单条快照失败仅跳过并警告。
+  - `StorageResetUtility`：`defaultStorageSettings` 为空筛选时按 `GetParentStoreSettings()` → `fixedStorageSettings` → `StorageSettings.EverStorableFixedSettings()` 回退，并保留默认优先级；支持任意实现 `IStoreSettingsParent` 且 `StorageTabVisible` 的 `Zone`（含 `Zone_Stockpile`），按标签前缀识别 `DumpingStockpile` / `CorpseStockpile` 预设，否则恢复 `DefaultStockpile`；读设置 / 父级设置异常按目标隔离；类加 `[StaticConstructorOnStartup]`；移除 `MD3Widgets` / `PanelGlyphs` 运行期纹理的 `hideFlags` 赋值以消除 Waylith 存根警告。
+  - 探针结果（完整 loadout，`setup/diag` 0 error，仅 2 条无关启动错误 DeflectorShields 等）：`SCAN Apparel=7 (含 Kiiro) / Food=10 / Drug=5 / Reading=7`；`KIRO_ENTRY Apparel:Kiiro=[Kiiro Race]`；`INSERT_ALL total=29 errors=0`，各类型均生成「（default）」副本并保留原方案；`MODSTORE`（经真实 `Thing.GetGizmos()` 找到并执行本模组指令）`ASF_Basket fresh=0 def=0 → after=531 prio=Important`、`ASF_BigShelf → 5677`、`Vin_FR → 792`、`sbz_Fridge → 1467`、`ASF_MeatHook → 217`；`ZONE_RESET default before=0 after=5239 cmd=True`；`ZONE_DUMP_RESET after=365 expected=365 cmd=True`；原始 `Shelf` 重置 3017 保持与默认一致；Kiiro 等新插入方案不产生错误。
+  - 文档同步：About.xml / README / 中英 Keyed 更新储物区支持、空默认筛选回退与模组方案发现说明，版本 0.3.5。
 
 ## 关键文件
 

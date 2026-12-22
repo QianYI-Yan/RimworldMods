@@ -10,12 +10,26 @@ namespace MoonLightQoL.Storage
     public sealed class StorageResetTarget
     {
         public Thing Thing;
+        public Zone Zone;
         public IStoreSettingsParent Parent;
         public StorageSettings Settings;
         public ThingDef BuildDef;
         public ThingDef SettingsDef;
+
+        public string DebugLabel
+        {
+            get
+            {
+                if (Zone != null)
+                {
+                    return string.IsNullOrEmpty(Zone.label) ? Zone.ToString() : Zone.label;
+                }
+                return Thing != null ? Thing.ToString() : "storage target";
+            }
+        }
     }
 
+    [StaticConstructorOnStartup]
     public static class StorageResetUtility
     {
         private const int ResetCommandGroupKey = 0x4D4C5101;
@@ -127,7 +141,7 @@ namespace MoonLightQoL.Storage
                 }
                 catch (Exception ex)
                 {
-                    Log.Error("[MoonLightQoL] Failed to reset storage settings for " + target.Thing + ": " + ex);
+                    Log.Error("[MoonLightQoL] Failed to reset storage settings for " + target.DebugLabel + ": " + ex);
                 }
             }
             return count;
@@ -139,16 +153,23 @@ namespace MoonLightQoL.Storage
             {
                 return;
             }
+            if (target.Zone != null)
+            {
+                ApplyZoneDefault(target.Zone, target.Settings);
+                return;
+            }
 
             StorageSettings defaults = target.SettingsDef?.building?.defaultStorageSettings
                 ?? target.BuildDef?.building?.defaultStorageSettings;
-            if (defaults != null)
+            if (HasAllowedItems(defaults))
             {
                 target.Settings.CopyFrom(defaults);
                 return;
             }
 
-            // 与 Building_Storage.PostMake 的初始状态保持一致：空筛选 + 父级储存优先级。
+            // 部分储物 Mod 的 defaultStorageSettings 是空筛选（建造后默认全禁用）。
+            // 此时回退到建筑的有效固定筛选（fixedStorageSettings / 父级设置 / 全部可储存物），
+            // 让“初始化储存设定”恢复为可用状态而不是全禁用。
             StorageSettings parentSettings = null;
             try
             {
@@ -156,15 +177,80 @@ namespace MoonLightQoL.Storage
             }
             catch (Exception ex)
             {
-                Log.Warning("[MoonLightQoL] Failed to read parent storage settings for " + target.Thing + ": " + ex.Message);
+                Log.Warning("[MoonLightQoL] Failed to read parent storage settings for " + target.DebugLabel + ": " + ex.Message);
+            }
+
+            StorageSettings fallback = HasAllowedItems(parentSettings) ? parentSettings : null;
+            if (fallback == null)
+            {
+                StorageSettings fixedSettings = target.SettingsDef?.building?.fixedStorageSettings
+                    ?? target.BuildDef?.building?.fixedStorageSettings;
+                if (HasAllowedItems(fixedSettings))
+                {
+                    fallback = fixedSettings;
+                }
+            }
+            if (fallback == null)
+            {
+                StorageSettings everStorable = StorageSettings.EverStorableFixedSettings();
+                if (HasAllowedItems(everStorable))
+                {
+                    fallback = everStorable;
+                }
             }
 
             StorageSettings pristine = new StorageSettings();
-            if (parentSettings != null)
+            if (fallback != null)
+            {
+                pristine.CopyFrom(fallback);
+            }
+            if (defaults != null)
+            {
+                pristine.Priority = defaults.Priority;
+            }
+            else if (parentSettings != null)
             {
                 pristine.Priority = parentSettings.Priority;
             }
             target.Settings.CopyFrom(pristine);
+        }
+
+        private static bool HasAllowedItems(StorageSettings settings)
+        {
+            try
+            {
+                return settings?.filter != null && settings.filter.AllowedDefCount > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void ApplyZoneDefault(Zone zone, StorageSettings targetSettings)
+        {
+            StorageSettings pristine = new StorageSettings();
+            pristine.SetFromPreset(InferZonePreset(zone));
+            targetSettings.CopyFrom(pristine);
+        }
+
+        private static StorageSettingsPreset InferZonePreset(Zone zone)
+        {
+            string label = zone?.label;
+            if (!string.IsNullOrEmpty(label))
+            {
+                string corpseName = StorageSettingsPreset.CorpseStockpile.PresetName();
+                if (!string.IsNullOrEmpty(corpseName) && label.StartsWith(corpseName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return StorageSettingsPreset.CorpseStockpile;
+                }
+                string dumpingName = StorageSettingsPreset.DumpingStockpile.PresetName();
+                if (!string.IsNullOrEmpty(dumpingName) && label.StartsWith(dumpingName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return StorageSettingsPreset.DumpingStockpile;
+                }
+            }
+            return StorageSettingsPreset.DefaultStockpile;
         }
 
         public static Command_Action CreateResetCommand()
@@ -195,7 +281,14 @@ namespace MoonLightQoL.Storage
 
         private static void CollectTargets(object obj, List<StorageResetTarget> targets)
         {
-            if (!(obj is Thing thing) || obj is Zone)
+            Zone zone = obj as Zone;
+            if (zone != null)
+            {
+                CollectZoneTargets(zone, targets);
+                return;
+            }
+            Thing thing = obj as Thing;
+            if (thing == null)
             {
                 return;
             }
@@ -204,6 +297,35 @@ namespace MoonLightQoL.Storage
             {
                 CollectThingTargets(turretGun.gun, targets);
             }
+        }
+
+        private static void CollectZoneTargets(Zone zone, List<StorageResetTarget> targets)
+        {
+            IStoreSettingsParent parent = zone as IStoreSettingsParent;
+            if (parent == null || !parent.StorageTabVisible)
+            {
+                return;
+            }
+            StorageSettings settings;
+            try
+            {
+                settings = parent.GetStoreSettings();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Failed to read storage settings for zone " + zone + ": " + ex.Message);
+                return;
+            }
+            if (settings == null || !cachedTargetSettings.Add(settings))
+            {
+                return;
+            }
+            targets.Add(new StorageResetTarget
+            {
+                Zone = zone,
+                Parent = parent,
+                Settings = settings
+            });
         }
 
         private static void CollectThingTargets(Thing thing, List<StorageResetTarget> targets)
@@ -268,7 +390,16 @@ namespace MoonLightQoL.Storage
             {
                 return;
             }
-            StorageSettings settings = parent.GetStoreSettings();
+            StorageSettings settings;
+            try
+            {
+                settings = parent.GetStoreSettings();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Failed to read storage settings for " + thing + ": " + ex.Message);
+                return;
+            }
             if (settings == null || !cachedTargetSettings.Add(settings))
             {
                 return;

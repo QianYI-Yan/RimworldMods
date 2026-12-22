@@ -39,7 +39,6 @@ namespace MoonLightQoL.UI
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
             return texture;
         }
 
@@ -83,7 +82,6 @@ namespace MoonLightQoL.UI
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
             return texture;
         }
 
@@ -554,7 +552,6 @@ namespace MoonLightQoL.UI
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
             return texture;
         }
 

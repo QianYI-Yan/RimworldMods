@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成与储物筛选初始化两项增强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.3.4
+- 模组版本：0.3.5
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -20,6 +20,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 | 食物 | `FoodRestrictionDatabase` 构造时生成的开局方案（含 Ideology 饮食限制等） |
 | 用药 | 全部 `DrugPolicyDef` 生成的用药方案（含其他模组添加 / 动态注入的 def） |
 | 阅读 | `ReadingPolicyDatabase` 构造时生成的阅读方案（含 DLC / 书籍类 Def 条件方案） |
+| 模组新增 | 模组通过自定义 `*PolicyDef`（如种族 `ApparelPolicyDef`）或 `GameComponent` 持有 / 生成的默认方案（如模组种族专属着装方案），按当前存档实际方案识别并标注模组来源 |
 
 操作方式：
 
@@ -33,20 +34,21 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 已有方案、新游戏原方案、手动改名方案及其默认方案指针均不会被修改；不向存档写入自定义持久化元数据。
 - 改名兼容：原版方案改名弹窗的正则不允许括号且长度上限为 28；本模组对 `Dialog_RenamePolicy.NameIsValid` 与 `Dialog_Rename<Policy>.MaxNameLength` 做了低风险 Postfix，使 `（default）` / `(2)` 等名称可正常改名（上限 64）。
 
-边界：仅在 `GameComponent.StartedNewGame` / `Scenario.PostGameStart` 里向存档额外追加、完全不经过数据库生成流程的模组方案不会进入扫描集合；通过数据库构造 / 生成器 / Harmony 补丁 / `DrugPolicyDef` 注入的方案均会被扫描到。
+模组方案发现：除全新数据库构造 / 生成器 / Harmony 补丁 / `DrugPolicyDef` 注入外，还会扫描当前存档：读取各模组 `*PolicyDef`（非原版 `DrugPolicyDef`）的标签并匹配同标签的现存默认方案，以及检查 `GameComponent` 实例字段（含字典 / 列表）中引用的方案对象（如种族政策组件的 `Dictionary<ThingDef, ApparelPolicy>`），并解析其所属模组作为来源标注。仅通过 `StartedNewGame` 直接追加且既无对应 PolicyDef、也未被任何 GameComponent 持有的方案仍无法与玩家自建方案区分；插入的模板会为每条方案独立快照，单个模组方案快照失败只跳过该条并记录警告，不阻断整类扫描。
 
 ### 2. 储物筛选初始化
 
-选中储物建筑（含 `Blueprint_Storage` 蓝图、带储物组的 `Frame` 框架，以及建筑或 `Building_TurretGun.gun` 等附属对象上的 `IStoreSettingsParent` ThingComp，如炮塔 / 迫击炮弹药筛选、生化舱营养等）时，底部指令栏复制 / 粘贴储存设定按钮旁会显示「初始化储存设定」按钮：
+选中储物建筑（含 `Blueprint_Storage` 蓝图、带储物组的 `Frame` 框架，以及建筑或 `Building_TurretGun.gun` 等附属对象上的 `IStoreSettingsParent` ThingComp，如炮塔 / 迫击炮弹药筛选、生化舱营养等）或任意实现 `IStoreSettingsParent` 的储存区（含原版 `Zone_Stockpile`）时，底部指令栏复制 / 粘贴储存设定按钮旁会显示「初始化储存设定」按钮：
 
 - 一键用该建筑**建造完成时的默认储存设定**替换当前储存筛选与优先级：
   - 优先读取 `BuildDef.building.defaultStorageSettings`（含原版 `ResolveReferences` 从 `fixedStorageSettings` 生成的运行时默认设定）；
-  - 若为空，则复刻 `PostMake` 初始状态：空筛选 + 父级储存优先级（无父级时为 Normal）。
-- 每次点击实时读取默认设定与 `GetParentStoreSettings()`，兼容运行时修改 Def / 默认值或自定义 `IStoreSettingsParent` 的模组。
+  - 若默认设定为空筛选（部分储物框架 / 深度储物 Mod 会将 `defaultStorageSettings` 写成空筛选，导致建造后默认全禁用），回退到该目标的有效固定可存筛选：先取 `GetParentStoreSettings()`，再取 `fixedStorageSettings`，最后回退 `StorageSettings.EverStorableFixedSettings()`（全部可储存物），并保留默认优先级；
+  - 若目标完全没有默认设定，则复刻 `PostMake` 初始状态：空筛选 + 父级储存优先级（无父级时为 Normal）。
+- 储存区恢复为预设：按区域标签前缀识别垃圾 / 尸体储存区（`DumpingStockpile` / `CorpseStockpile`），其余重置为默认储存区预设（`DefaultStockpile`）。
+- 每次点击实时读取默认设定与 `GetParentStoreSettings()`，兼容运行时修改 Def / 默认值或自定义 `IStoreSettingsParent` 的模组；读取 / 枚举第三方设置异常会按目标隔离为警告，不中断其他目标。
 - 重置默认值按储存设置所属对象解析 Def：炮塔弹药读取 `gun` def（如 `Artillery_Mortar`）的默认储存设定而非炮塔本体 def；蓝图 / 框架仍使用建筑 `BuildDef`。
 - 选中目标列表按帧与选择引用缓存并复用，去重使用 `HashSet<StorageSettings>`，多选大量储物建筑时避免每帧重复全量扫描与分配；缓存每帧清理一次，并在 `Game.Dispose` 时清空，换档 / 回主菜单 / 切图后不会保留旧地图引用。
 - 联动储物组（`IStorageGroupMember` / `StorageGroup`）的 `GetStoreSettings()` 共享设置，写入时全组一起重置。
-- 不作用于 `Zone_Stockpile` 储存区。
 - 可在面板的「储物设置」页中通过 MD3 开关关闭该指令按钮（设置默认开启，写入 ModSettings）。
 - 指令不设默认快捷键；多选时所有选中储物目标按有效 `StorageSettings` 引用去重后一并重置。
 
@@ -76,9 +78,9 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 不针对具体 Mod 名单硬编码，按类别 / 公共接口做通用兼容：
 
-- **方案类**：扫描通过构造全新方案数据库复用原版生成流程，天然纳入 DLC 条件、`DefDatabase<DrugPolicyDef>` 与任何修改构造 / 生成器的 Harmony 补丁；插入通过 `MakeNew*()` + `Policy.CopyFrom()` 公共契约；命名去重纯数据驱动，不修改已有方案 label / 默认指针；改名兼容只挂原版公共改名弹窗。
-- **方案来源标注**：内置默认方案按本地化翻译键映射官方来源（`Core` / `Royalty` / `Ideology` / `Biotech` / `Anomaly` / `Odyssey`）；用药方案读取 `DrugPolicyDef.modContentPack`，官方包归一为 DLC 名，其他模组显示其 About 显示名；无法按内置键识别的代码生成方案，会检查对应数据库构造 / 生成方法的 Harmony 补丁 owner 并解析为模组名，仍无法确定时显示「未知来源 / Unknown source」。
-- **储物 / 筛选类**：只依赖 `IStoreSettingsParent`、`IStorageGroupMember`、`Building_Storage` / `Blueprint_Storage` / `Frame`、`StorageSettings.CopyFrom` 等公共契约；指令注入在 `StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` 公共出口并以物化列表追加（与同样 Postfix 该方法的筛选 / 复制粘贴类 Mod 顺序无关）；不 Patch `Building_Storage.GetGizmos` 或筛选 UI。
+- **方案类**：扫描通过构造全新方案数据库复用原版生成流程，天然纳入 DLC 条件、`DefDatabase<DrugPolicyDef>` 与任何修改构造 / 生成器的 Harmony 补丁；同时按数据驱动方式发现模组自定义 `*PolicyDef` 与 `GameComponent` 持有的模组方案（不针对具体 Mod 名称）。插入通过 `MakeNew*()` + `Policy.CopyFrom()` 公共契约；命名去重纯数据驱动，不修改已有方案 label / 默认指针；改名兼容只挂原版公共改名弹窗。
+- **方案来源标注**：内置默认方案按本地化翻译键映射官方来源（`Core` / `Royalty` / `Ideology` / `Biotech` / `Anomaly` / `Odyssey`）；用药方案读取 `DrugPolicyDef.modContentPack`，模组新增方案优先读取匹配 `*PolicyDef` 的所属包，其次读取持有该方案的 `GameComponent` 所属程序集对应模组，官方包归一为 DLC 名，其他模组显示其 About 显示名；无法按内置键识别的代码生成方案，会检查对应数据库构造 / 生成方法的 Harmony 补丁 owner 并解析为模组名，仍无法确定时显示「未知来源 / Unknown source」。
+- **储物 / 筛选类**：只依赖 `IStoreSettingsParent`、`IStorageGroupMember`、`Building_Storage` / `Blueprint_Storage` / `Frame`、`Zone`、`StorageSettings.CopyFrom` 等公共契约；指令注入在 `StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` 公共出口并以物化列表追加（与同样 Postfix 该方法的筛选 / 复制粘贴类 Mod 顺序无关）；不 Patch `Building_Storage.GetGizmos`、`Zone_Stockpile.GetGizmos` 或筛选 UI。默认筛选为空时按公共父级 / 固定筛选契约回退，适配把默认筛选留空的深度储物 / 储物框架 Mod；`StorageResetUtility` 标记 `[StaticConstructorOnStartup]`，纹理等资源在主线程安全获取；已移除运行期纹理 `hideFlags` 赋值以兼容 Waylith 存根。
 - **底栏按钮 / 窗口类**：`PlaySettings.DoPlaySettingsGlobalControls` Postfix 只向 `WidgetRow` 追加图标，不清理 / 替换已有按钮；面板为独立 `Window` 子类与独立 MD3 命名空间，不触碰 `Dialog_ModSettings` 或其他模组窗口。
 
 ## 模组元数据声明

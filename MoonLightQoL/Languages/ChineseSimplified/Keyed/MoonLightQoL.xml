@@ -18,7 +18,7 @@
   <MLQ.Total>总计</MLQ.Total>
 
   <MLQ.PolicyCardTitle>重新生成默认方案</MLQ.PolicyCardTitle>
-  <MLQ.PolicyCardDesc>扫描当前游戏实际可生成的默认方案，逐条勾选或全部插入到存档对应列表底部。插入名称追加「（default）」，重名按 Windows 资源管理器规则编号为「 (2)」「 (3)」……已有方案不变。</MLQ.PolicyCardDesc>
+  <MLQ.PolicyCardDesc>扫描当前游戏实际可生成的默认方案（含模组注入方案、自定义 PolicyDef 与 GameComponent 提供的方案），逐条勾选或全部插入到存档对应列表底部。插入名称追加「（default）」，重名按 Windows 资源管理器规则编号为「 (2)」「 (3)」……已有方案不变。</MLQ.PolicyCardDesc>
   <MLQ.ScanSummaryPending>正在扫描可生成的默认方案……</MLQ.ScanSummaryPending>
   <MLQ.ScanSummary>共 {0} 项：着装 {1} / 食物 {2} / 用药 {3} / 阅读 {4}</MLQ.ScanSummary>
   <MLQ.ScanError>扫描失败：{0}</MLQ.ScanError>
@@ -50,15 +50,15 @@
   <MLQ.InsertMessageFailed>{0} 项插入失败：{1}</MLQ.InsertMessageFailed>
 
   <MLQ.StorageCardTitle>储物筛选初始化</MLQ.StorageCardTitle>
-  <MLQ.StorageCardDesc>启用后，选中储物建筑（含蓝图 / 框架）时，底部指令栏会显示「初始化储存设定」按钮。点击即可恢复该建筑建造完成时的默认储存筛选与优先级；联动储物组的共享设置会一并重置。</MLQ.StorageCardDesc>
+  <MLQ.StorageCardDesc>启用后，选中储物建筑（含蓝图 / 框架）或储存区时，底部指令栏会显示「初始化储存设定」按钮。点击即可恢复默认储存筛选与优先级；模组建筑默认筛选为空时回退到其固定可存筛选；联动储物组的共享设置会一并重置。</MLQ.StorageCardDesc>
   <MLQ.StorageControlTitle>储存初始化指令</MLQ.StorageControlTitle>
   <MLQ.StorageInfoTitle>使用说明</MLQ.StorageInfoTitle>
-  <MLQ.StorageInfoBody>• 选中储物建筑、蓝图或框架后，底部指令栏会出现「初始化储存设定」按钮。\n• 点击即可恢复该建筑建造完成时的默认储存筛选与优先级，联动储物组共享设置一并重置。\n• 按钮不设快捷键，可在开关中启用或关闭；储存区不受影响。</MLQ.StorageInfoBody>
+  <MLQ.StorageInfoBody>• 选中储物建筑、蓝图、框架或储存区后，底部指令栏会出现「初始化储存设定」按钮。\n• 点击即可恢复建造完成时的默认储存筛选与优先级；若模组建筑的默认筛选为空，则使用其固定可存筛选，避免重置为全禁用；联动储物组共享设置一并重置。\n• 储存区会恢复为对应预设（垃圾 / 尸体储存区按标签识别，其余恢复默认储存区）。\n• 按钮不设快捷键，可在开关中启用或关闭。</MLQ.StorageInfoBody>
   <MLQ.StorageStateOn>已启用：选中储物建筑时，底部指令栏会显示「初始化储存设定」按钮。</MLQ.StorageStateOn>
   <MLQ.StorageStateOff>已关闭：不会显示「初始化储存设定」按钮。</MLQ.StorageStateOff>
   <MLQ.EnableStorageResetGizmo>启用储物初始化指令按钮</MLQ.EnableStorageResetGizmo>
   <MLQ.StorageResetCommandLabel>初始化储存设定</MLQ.StorageResetCommandLabel>
-  <MLQ.StorageResetCommandDesc>用该建筑建造完成时的默认储存设定替换当前储存筛选与优先级；联动储物组共享设置会一并重置。</MLQ.StorageResetCommandDesc>
+  <MLQ.StorageResetCommandDesc>用该建筑建造完成时的默认储存设定替换当前储存筛选与优先级；默认筛选为空时使用其固定可存筛选；储存区恢复默认预设；联动储物组共享设置会一并重置。</MLQ.StorageResetCommandDesc>
   <MLQ.StorageResetDone>已初始化 {0} 个储物目标的储存设定</MLQ.StorageResetDone>
   <MLQ.StorageResetFailed>没有可初始化的储物目标</MLQ.StorageResetFailed>
 </LanguageData>

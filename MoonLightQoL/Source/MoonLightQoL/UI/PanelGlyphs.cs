@@ -48,8 +48,7 @@ namespace MoonLightQoL.UI
             Texture2D texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false)
             {
                 wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-                hideFlags = HideFlags.HideAndDontSave
+                filterMode = FilterMode.Bilinear
             };
             Color[] pixels = new Color[TextureSize * TextureSize];
             for (int py = 0; py < TextureSize; py++)
