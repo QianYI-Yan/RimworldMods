@@ -20,6 +20,9 @@ namespace MoonLightQoL.UI
         {
             if (Prefs.CustomCursorEnabled)
             {
+                // HardwareCursor.SetSystem 不会更新 UnityEngine.Cursor 的缓存，
+                // 直接再次 Activate 会因纹理/hotspot 命中缓存被跳过，故先 Deactivate 清除缓存。
+                CustomCursor.Deactivate();
                 CustomCursor.Activate();
             }
             else

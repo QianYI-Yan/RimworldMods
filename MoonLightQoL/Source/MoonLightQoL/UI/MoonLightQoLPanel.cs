@@ -25,6 +25,17 @@ namespace MoonLightQoL.UI
         private const float ResizeCornerBand = 12f;
         private const float WindowAnimDurationMax = 0.18f;
         private const float WindowAnimDurationMin = 0.16f;
+        private const float WindowAnimDurationOpen = 0.16f;
+        private const float WindowAnimDurationClose = 0.14f;
+
+        private enum WindowAnimKind
+        {
+            None,
+            Geometry,
+            Open,
+            Minimize,
+            Close
+        }
 
         private static Rect lastNormalRect = Rect.zero;
 
@@ -41,6 +52,9 @@ namespace MoonLightQoL.UI
         private Vector2 dragStartMouseScreen;
         private Vector2 dragStartWindowPos;
         private bool windowAnimating;
+        private WindowAnimKind windowAnimKind;
+        private bool closing;
+        private bool preClosed;
         private Rect windowAnimStartRect;
         private Rect windowAnimTargetRect;
         private float windowAnimStartTime;
@@ -77,7 +91,8 @@ namespace MoonLightQoL.UI
 
         protected override void SetInitialSizeAndPosition()
         {
-            Rect target = lastNormalRect != Rect.zero ? lastNormalRect : DefaultWindowRect();
+            Rect target = lastNormalRect != Rect.zero ? EnsureReachableRect(lastNormalRect) : DefaultWindowRect();
+            lastNormalRect = target;
             normalRect = target;
             windowRect = target;
             minimized = false;
@@ -87,6 +102,9 @@ namespace MoonLightQoL.UI
             resizeEdges = ResizeEdges.None;
             draggingWindow = false;
             windowAnimating = false;
+            windowAnimKind = WindowAnimKind.None;
+            closing = false;
+            preClosed = false;
             ResetCursor();
         }
 
@@ -103,6 +121,11 @@ namespace MoonLightQoL.UI
                     UpdateResizeCursor(ResizeEdges.None);
                     return;
                 }
+            }
+            if (closing)
+            {
+                UpdateResizeCursor(ResizeEdges.None);
+                return;
             }
 
             bool inputAllowed = Find.WindowStack == null || Find.WindowStack.GetsInput(this);
@@ -297,23 +320,34 @@ namespace MoonLightQoL.UI
         public override void Notify_ResolutionChanged()
         {
             windowAnimating = false;
+            windowAnimKind = WindowAnimKind.None;
             resizing = false;
             resizeEdges = ResizeEdges.None;
             draggingWindow = false;
             ResetCursor();
+            if (closing)
+            {
+                return;
+            }
+            Rect safeNormal = EnsureReachableRect(NormalOrFallbackRect());
+            normalRect = safeNormal;
+            lastNormalRect = safeNormal;
+            if (rectBeforeMinimize != Rect.zero)
+            {
+                rectBeforeMinimize = EnsureReachableRect(rectBeforeMinimize);
+            }
             if (maximized)
             {
                 windowRect = MaximizedRect();
             }
             else if (minimized)
             {
-                Rect baseRect = NormalOrFallbackRect();
-                windowRect = new Rect(baseRect.x, baseRect.y, Mathf.Min(baseRect.width, Verse.UI.screenWidth), MinimizedFullHeight);
+                float width = Mathf.Min(safeNormal.width, Verse.UI.screenWidth);
+                windowRect = EnsureReachableRect(new Rect(safeNormal.x, safeNormal.y, width, MinimizedFullHeight));
             }
             else
             {
-                normalRect = NormalOrFallbackRect();
-                windowRect = normalRect;
+                windowRect = safeNormal;
             }
         }
 
@@ -322,15 +356,24 @@ namespace MoonLightQoL.UI
             base.PostOpen();
             UiAnim.ResetAll();
             EnsureScanned();
+            StartOpenAnimation();
         }
 
         public override void PreClose()
         {
-            SaveNormalRect();
+            if (!closing)
+            {
+                SaveNormalRect();
+            }
+            // Waylith IMGUI 同一帧的第二次 Dispatch 仍可能回调已移除窗口的 DoWindowContents；
+            // 保持 closing 并把 preClosed 置位，避免 pending 回调把关闭动画目标写回 normalRect。
+            closing = true;
+            preClosed = true;
             resizing = false;
             resizeEdges = ResizeEdges.None;
             draggingWindow = false;
             windowAnimating = false;
+            windowAnimKind = WindowAnimKind.None;
             ResetCursor();
             base.PreClose();
             if (MoonLightQoLMod.Instance != null)
@@ -341,7 +384,16 @@ namespace MoonLightQoL.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            if (!maximized && !minimized && !windowAnimating && !resizing && !draggingWindow && normalRect != Rect.zero && normalRect != windowRect)
+            if (preClosed)
+            {
+                return;
+            }
+            if (closing && !windowAnimating)
+            {
+                Close();
+                return;
+            }
+            if (!closing && !maximized && !minimized && !windowAnimating && !resizing && !draggingWindow && normalRect != Rect.zero && normalRect != windowRect)
             {
                 normalRect = windowRect;
                 lastNormalRect = windowRect;
@@ -360,15 +412,18 @@ namespace MoonLightQoL.UI
             Rect innerCard = card.ContractedBy(border);
             MD3Widgets.DrawRoundedRect(innerCard, MD3Theme.Surface, CardCornerRadius - border);
 
-            Rect titleBar = minimized
+            // 最小化折叠动画期间保持正常布局绘制，随卡片收缩裁切；动画结束后才切换为折叠标题栏。
+            bool minimizeCollapsing = windowAnimating && windowAnimKind == WindowAnimKind.Minimize;
+            bool visualMinimized = minimized && !minimizeCollapsing;
+            Rect titleBar = visualMinimized
                 ? innerCard
                 : new Rect(innerCard.x, innerCard.y, innerCard.width, TitleBarHeight - border);
-            if (DrawTitleBar(titleBar, minimized))
+            if (DrawTitleBar(titleBar, visualMinimized))
             {
                 return;
             }
 
-            if (!maximized && !minimized && !resizing && !windowAnimating)
+            if (!maximized && !minimized && !resizing && !windowAnimating && !closing)
             {
                 Rect dragArea = GetTitleBarDragArea(titleBar);
                 if (Event.current.type == EventType.MouseDown
@@ -386,7 +441,7 @@ namespace MoonLightQoL.UI
                 }
             }
 
-            if (!minimized)
+            if (!visualMinimized)
             {
                 Color divider = MD3Theme.Outline;
                 divider.a = 0.35f;
@@ -428,14 +483,36 @@ namespace MoonLightQoL.UI
 
             string minimizeTip = minimized ? "MLQ.WindowUnminimize".Translate() : "MLQ.WindowMinimize".Translate();
             string maximizeTip = maximized ? "MLQ.WindowRestore".Translate() : "MLQ.WindowMaximize".Translate();
+            float minimizeGlyphT = UiAnim.State(6311, minimized, 24f);
+            float maximizeGlyphT = UiAnim.State(6312, maximized && !minimized, 24f);
+            bool interactive = !windowAnimating && !closing;
             bool minimizeClicked = DrawCaptionButton(
                 minimizeRect,
-                minimized ? PanelGlyphs.Restore : PanelGlyphs.Minimize,
+                PanelGlyphs.Minimize,
+                PanelGlyphs.Restore,
+                minimizeGlyphT,
                 minimizeTip,
                 false,
-                6301);
-            bool maximizeClicked = DrawCaptionButton(maximizeRect, PanelGlyphs.Maximize, maximizeTip, false, 6302);
-            bool closeClicked = DrawCaptionButton(closeRect, PanelGlyphs.Close, "MLQ.WindowClose".Translate(), true, 6303);
+                6301,
+                interactive);
+            bool maximizeClicked = DrawCaptionButton(
+                maximizeRect,
+                PanelGlyphs.Maximize,
+                PanelGlyphs.Restore,
+                maximizeGlyphT,
+                maximizeTip,
+                false,
+                6302,
+                interactive);
+            bool closeClicked = DrawCaptionButton(
+                closeRect,
+                PanelGlyphs.Close,
+                null,
+                0f,
+                "MLQ.WindowClose".Translate(),
+                true,
+                6303,
+                interactive);
 
             DrawAppIconAndTitle(titleBar, minimizeRect.x - 10f, titleBarColor);
 
@@ -443,7 +520,8 @@ namespace MoonLightQoL.UI
             {
                 draggingWindow = false;
                 resizing = false;
-                Close();
+                BeginCloseAnimation();
+                Event.current.Use();
                 return true;
             }
             if (minimizeClicked)
@@ -472,7 +550,7 @@ namespace MoonLightQoL.UI
                     wasMaximizedBeforeMinimize = false;
                     normalRect = NormalOrFallbackRect();
                     maximized = true;
-                    StartWindowAnimation(MaximizedRect(), WindowAnimDurationMax);
+                    StartWindowAnimation(MaximizedRect(), WindowAnimDurationMax, WindowAnimKind.Geometry);
                 }
                 else
                 {
@@ -489,6 +567,7 @@ namespace MoonLightQoL.UI
                 && Event.current.clickCount == 2
                 && !resizing
                 && !windowAnimating
+                && !closing
                 && dragArea.Contains(Event.current.mousePosition))
             {
                 draggingWindow = false;
@@ -507,9 +586,17 @@ namespace MoonLightQoL.UI
             return false;
         }
 
-        private bool DrawCaptionButton(Rect rect, Texture2D glyph, string tooltip, bool isClose, int animationId)
+        private bool DrawCaptionButton(
+            Rect rect,
+            Texture2D glyph,
+            Texture2D alternateGlyph,
+            float alternateT,
+            string tooltip,
+            bool isClose,
+            int animationId,
+            bool interactive)
         {
-            float hover = UiAnim.State(animationId, Mouse.IsOver(rect), 24f);
+            float hover = UiAnim.State(animationId, interactive && Mouse.IsOver(rect), 24f);
             if (hover > 0.005f)
             {
                 Color hoverBg = isClose ? MD3Theme.Error : MD3Theme.HoverStateLayer;
@@ -519,7 +606,24 @@ namespace MoonLightQoL.UI
             Color glyphColor = isClose
                 ? Color.Lerp(MD3Theme.OnSurface, MD3Theme.OnError, hover)
                 : MD3Theme.OnSurface;
-            DrawGlyph(new Rect(rect.center.x - 7f, rect.center.y - 7f, 14f, 14f), glyph, glyphColor);
+            Rect glyphRect = new Rect(rect.center.x - 7f, rect.center.y - 7f, 14f, 14f);
+            if (alternateGlyph == null || alternateT <= 0.005f)
+            {
+                DrawGlyph(glyphRect, glyph, glyphColor);
+            }
+            else if (alternateT >= 0.995f)
+            {
+                DrawGlyph(glyphRect, alternateGlyph, glyphColor);
+            }
+            else
+            {
+                DrawGlyph(glyphRect, glyph, UiAnim.WithAlphaMul(glyphColor, 1f - alternateT));
+                DrawGlyph(glyphRect, alternateGlyph, UiAnim.WithAlphaMul(glyphColor, alternateT));
+            }
+            if (!interactive)
+            {
+                return false;
+            }
             TooltipHandler.TipRegion(rect, tooltip);
             return Widgets.ButtonInvisible(rect);
         }
@@ -573,7 +677,7 @@ namespace MoonLightQoL.UI
             rectBeforeMinimize = baseRect;
             minimized = true;
             Rect collapsed = new Rect(baseRect.x, baseRect.y, baseRect.width, MinimizedFullHeight);
-            StartWindowAnimation(collapsed, WindowAnimDurationMin);
+            StartWindowAnimation(collapsed, WindowAnimDurationMin, WindowAnimKind.Minimize);
         }
 
         private void RestoreFromMinimize()
@@ -587,13 +691,13 @@ namespace MoonLightQoL.UI
             {
                 wasMaximizedBeforeMinimize = false;
                 maximized = true;
-                StartWindowAnimation(MaximizedRect(), WindowAnimDurationMax);
+                StartWindowAnimation(MaximizedRect(), WindowAnimDurationMax, WindowAnimKind.Geometry);
             }
             else
             {
                 Rect restored = rectBeforeMinimize == Rect.zero ? NormalOrFallbackRect() : rectBeforeMinimize;
                 normalRect = restored;
-                StartWindowAnimation(restored, WindowAnimDurationMax);
+                StartWindowAnimation(restored, WindowAnimDurationMax, WindowAnimKind.Geometry);
             }
         }
 
@@ -604,23 +708,46 @@ namespace MoonLightQoL.UI
                 maximized = false;
                 Rect restored = NormalOrFallbackRect();
                 normalRect = restored;
-                StartWindowAnimation(restored, WindowAnimDurationMax);
+                StartWindowAnimation(restored, WindowAnimDurationMax, WindowAnimKind.Geometry);
             }
             else
             {
                 SaveNormalRect();
                 maximized = true;
-                StartWindowAnimation(MaximizedRect(), WindowAnimDurationMax);
+                StartWindowAnimation(MaximizedRect(), WindowAnimDurationMax, WindowAnimKind.Geometry);
             }
         }
 
-        private void StartWindowAnimation(Rect target, float duration)
+        private void StartOpenAnimation()
+        {
+            Rect target = windowRect;
+            windowRect = ScaleRectAroundCenter(target, 0.94f);
+            StartWindowAnimation(target, WindowAnimDurationOpen, WindowAnimKind.Open);
+        }
+
+        private void BeginCloseAnimation()
+        {
+            if (closing)
+            {
+                return;
+            }
+            closing = true;
+            draggingWindow = false;
+            resizing = false;
+            resizeEdges = ResizeEdges.None;
+            UpdateResizeCursor(ResizeEdges.None);
+            Rect target = ScaleRectAroundCenter(windowRect, 0.94f);
+            StartWindowAnimation(target, WindowAnimDurationClose, WindowAnimKind.Close);
+        }
+
+        private void StartWindowAnimation(Rect target, float duration, WindowAnimKind kind)
         {
             windowAnimStartRect = windowRect;
             windowAnimTargetRect = target;
             windowAnimStartTime = Time.realtimeSinceStartup;
             windowAnimDuration = Mathf.Max(0.01f, duration);
             windowAnimating = true;
+            windowAnimKind = kind;
         }
 
         private void UpdateWindowAnimation()
@@ -637,6 +764,12 @@ namespace MoonLightQoL.UI
             {
                 windowAnimating = false;
                 windowRect = windowAnimTargetRect;
+                WindowAnimKind finishedKind = windowAnimKind;
+                windowAnimKind = WindowAnimKind.None;
+                if (finishedKind == WindowAnimKind.Close)
+                {
+                    return;
+                }
                 if (!maximized && !minimized)
                 {
                     normalRect = windowAnimTargetRect;
@@ -652,6 +785,10 @@ namespace MoonLightQoL.UI
 
         private void SaveNormalRect()
         {
+            if (closing)
+            {
+                return;
+            }
             if (!maximized && !minimized && !windowAnimating)
             {
                 normalRect = windowRect;
@@ -684,6 +821,32 @@ namespace MoonLightQoL.UI
             width = Mathf.Max(width, Mathf.Min(MinContentWidth + WindowMargin * 2f, Verse.UI.screenWidth));
             height = Mathf.Max(height, Mathf.Min(MinContentHeight + WindowMargin * 2f, Verse.UI.screenHeight));
             return new Rect((Verse.UI.screenWidth - width) * 0.5f, (Verse.UI.screenHeight - height) * 0.5f, width, height);
+        }
+
+        private static Rect ScaleRectAroundCenter(Rect rect, float scale)
+        {
+            float width = Mathf.Max(80f, rect.width * scale);
+            float height = Mathf.Max(40f, rect.height * scale);
+            return new Rect(rect.center.x - width * 0.5f, rect.center.y - height * 0.5f, width, height);
+        }
+
+        /// <summary>仅用于打开 / 分辨率变化恢复：保证标题栏至少有可抓取区域留在当前屏幕内。</summary>
+        private static Rect EnsureReachableRect(Rect rect)
+        {
+            if (rect.width <= 0f || rect.height <= 0f)
+            {
+                return DefaultWindowRect();
+            }
+            float screenW = Mathf.Max(1f, Verse.UI.screenWidth);
+            float screenH = Mathf.Max(1f, Verse.UI.screenHeight);
+            float minVisibleW = Mathf.Min(180f, Mathf.Min(rect.width, screenW));
+            float minVisibleH = Mathf.Min(TitleBarHeight + CardInset, Mathf.Min(rect.height, screenH));
+            float minX = minVisibleW - rect.width;
+            float maxX = screenW - minVisibleW;
+            float maxY = Mathf.Max(0f, screenH - minVisibleH);
+            float x = Mathf.Clamp(rect.x, Mathf.Min(minX, maxX), Mathf.Max(minX, maxX));
+            float y = Mathf.Clamp(rect.y, 0f, maxY);
+            return new Rect(x, y, rect.width, rect.height);
         }
     }
 }

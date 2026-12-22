@@ -62,6 +62,19 @@ namespace MoonLightQoL.UI
             stateCache.Clear();
         }
 
+        public static Color TowardColor(Color current, Color target, float speed, float dt)
+        {
+            if (Mathf.Abs(current.r - target.r) < 0.0005f
+                && Mathf.Abs(current.g - target.g) < 0.0005f
+                && Mathf.Abs(current.b - target.b) < 0.0005f
+                && Mathf.Abs(current.a - target.a) < 0.0005f)
+            {
+                return target;
+            }
+            float factor = 1f - Mathf.Exp(-Mathf.Max(0.01f, speed) * Mathf.Max(0f, dt));
+            return Color.Lerp(current, target, factor);
+        }
+
         public static float EaseOutCubic(float t)
         {
             t = Mathf.Clamp01(t);

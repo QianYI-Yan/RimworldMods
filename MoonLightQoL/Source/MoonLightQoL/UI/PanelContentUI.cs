@@ -57,6 +57,10 @@ namespace MoonLightQoL.UI
         private float policyColumnsBlend;
         private float storageColumnsBlend;
         private float storageEnabledAnim = 1f;
+        private string policyStatusTextAnim = string.Empty;
+        private float policyStatusVisibilityAnim;
+        private Color policyStatusColor = MD3Theme.OnSurfaceVariant;
+        private bool policyStatusColorInitialized;
 
         private void EnsureScanned()
         {
@@ -758,19 +762,56 @@ namespace MoonLightQoL.UI
             string status = GetStatusText();
             if (!string.IsNullOrEmpty(status))
             {
-                Color oldColor = GUI.color;
-                GameFont oldFont = Text.Font;
-                TextAnchor oldAnchor = Text.Anchor;
-                bool oldWrap = Text.WordWrap;
-                GUI.color = GetStatusColor();
-                Text.Font = GameFont.Small;
-                Text.Anchor = TextAnchor.UpperLeft;
-                Text.WordWrap = true;
-                Widgets.Label(new Rect(textRect.x, textRect.y + 19f, textRect.width, Mathf.Max(10f, textRect.height - 19f)), status);
-                GUI.color = oldColor;
-                Text.Font = oldFont;
-                Text.Anchor = oldAnchor;
-                Text.WordWrap = oldWrap;
+                policyStatusTextAnim = status;
+            }
+            else if (string.IsNullOrEmpty(policyStatusTextAnim))
+            {
+                policyStatusVisibilityAnim = 0f;
+            }
+            if (!string.IsNullOrEmpty(policyStatusTextAnim))
+            {
+                bool hasStatus = !string.IsNullOrEmpty(status);
+                if (UiAnim.IsRepaint)
+                {
+                    policyStatusVisibilityAnim = UiAnim.Toward01(policyStatusVisibilityAnim, hasStatus ? 1f : 0f, 16f, UiAnim.Dt);
+                    if (Mathf.Abs(policyStatusVisibilityAnim - (hasStatus ? 1f : 0f)) < 0.001f)
+                    {
+                        policyStatusVisibilityAnim = hasStatus ? 1f : 0f;
+                    }
+                }
+                if (hasStatus)
+                {
+                    Color targetColor = GetStatusColor();
+                    if (!policyStatusColorInitialized)
+                    {
+                        policyStatusColor = targetColor;
+                        policyStatusColorInitialized = true;
+                    }
+                    else if (UiAnim.IsRepaint)
+                    {
+                        policyStatusColor = UiAnim.TowardColor(policyStatusColor, targetColor, 18f, UiAnim.Dt);
+                    }
+                }
+                if (policyStatusVisibilityAnim > 0.005f)
+                {
+                    Color oldColor = GUI.color;
+                    GameFont oldFont = Text.Font;
+                    TextAnchor oldAnchor = Text.Anchor;
+                    bool oldWrap = Text.WordWrap;
+                    GUI.color = UiAnim.WithAlphaMul(policyStatusColor, policyStatusVisibilityAnim);
+                    Text.Font = GameFont.Small;
+                    Text.Anchor = TextAnchor.UpperLeft;
+                    Text.WordWrap = true;
+                    Widgets.Label(new Rect(textRect.x, textRect.y + 19f, textRect.width, Mathf.Max(10f, textRect.height - 19f)), policyStatusTextAnim);
+                    GUI.color = oldColor;
+                    Text.Font = oldFont;
+                    Text.Anchor = oldAnchor;
+                    Text.WordWrap = oldWrap;
+                }
+                else if (!hasStatus)
+                {
+                    policyStatusTextAnim = string.Empty;
+                }
             }
         }
 
@@ -971,31 +1012,27 @@ namespace MoonLightQoL.UI
 
         private bool DrawButton(Rect rect, string label, bool emphasized, bool enabled, int animationId)
         {
-            if (!enabled)
-            {
-                MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainerHigh, 8f);
-                DrawLabelVerticallyCentered(rect, label, MD3Theme.DisabledText, TextAnchor.MiddleCenter, GameFont.Small);
-                return false;
-            }
-            return MD3Widgets.MD3Button(rect, label, emphasized, animationId);
+            return MD3Widgets.MD3Button(rect, label, emphasized, animationId, enabled);
         }
 
         private bool DrawMiniButton(Rect rect, string label, bool enabled, int animationId)
         {
-            if (!enabled)
+            const int enabledAnimOffset = 50000;
+            float enabledT = UiAnim.State(animationId + enabledAnimOffset, enabled, 18f);
+            MD3Widgets.DrawRoundedRect(rect, Color.Lerp(MD3Theme.SurfaceContainer, MD3Theme.SurfaceContainerHigh, enabledT), 6f);
+            float hover = UiAnim.State(animationId, enabled && Mouse.IsOver(rect), 22f);
+            float hoverAlpha = hover * enabledT;
+            if (hoverAlpha > 0.005f)
             {
-                MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainer, 6f);
-                DrawLabelVerticallyCentered(rect, label, MD3Theme.DisabledText, TextAnchor.MiddleCenter, GameFont.Small);
-                return false;
+                MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hoverAlpha), 6f);
             }
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainerHigh, 6f);
-            float hover = UiAnim.State(animationId, Mouse.IsOver(rect), 22f);
-            if (hover > 0.005f)
-            {
-                MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover), 6f);
-            }
-            DrawLabelVerticallyCentered(rect, label, MD3Theme.OnSurface, TextAnchor.MiddleCenter, GameFont.Small);
-            return Widgets.ButtonInvisible(rect);
+            DrawLabelVerticallyCentered(
+                rect,
+                label,
+                Color.Lerp(MD3Theme.DisabledText, MD3Theme.OnSurface, enabledT),
+                TextAnchor.MiddleCenter,
+                GameFont.Small);
+            return enabled && Widgets.ButtonInvisible(rect);
         }
 
         private void DrawPageTitle(Rect rect, string text)

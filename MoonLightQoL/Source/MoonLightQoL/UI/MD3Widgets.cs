@@ -230,12 +230,17 @@ namespace MoonLightQoL.UI
         /// </summary>
         public static void MD3Scrollbar(Rect viewRect, ref Vector2 scrollPosition, float contentHeight, int scrollbarId, float cornerInset)
         {
-            if (contentHeight <= viewRect.height + 0.5f)
+            bool shouldShow = contentHeight > viewRect.height + 0.5f;
+            int visibilityAnimId = 70000 + scrollbarId;
+            int dragAnimId = 71000 + scrollbarId;
+            float visibility = UiAnim.State(visibilityAnimId, shouldShow, 18f);
+            if (!shouldShow && draggingScrollbarId == scrollbarId)
             {
-                if (draggingScrollbarId == scrollbarId)
-                {
-                    draggingScrollbarId = -1;
-                }
+                draggingScrollbarId = -1;
+            }
+            float drag = UiAnim.State(dragAnimId, shouldShow && draggingScrollbarId == scrollbarId, 22f);
+            if (!shouldShow && visibility <= 0.005f)
+            {
                 return;
             }
             if (draggingScrollbarId != -1 && Event.current.type != EventType.MouseDown && !Input.GetMouseButton(0))
@@ -243,15 +248,17 @@ namespace MoonLightQoL.UI
                 draggingScrollbarId = -1;
             }
             float trackTop = viewRect.y + cornerInset;
-            float trackHeight = viewRect.height - cornerInset * 2f;
-            float thumbHeight = Mathf.Max(24f, trackHeight * trackHeight / contentHeight);
+            float trackHeight = Mathf.Max(1f, viewRect.height - cornerInset * 2f);
+            float safeContentHeight = Mathf.Max(1f, contentHeight);
+            float thumbHeight = Mathf.Clamp(trackHeight * trackHeight / safeContentHeight, Mathf.Min(24f, trackHeight), trackHeight);
             float maxScroll = Mathf.Max(1f, contentHeight - viewRect.height);
-            float thumbOffset = (trackHeight - thumbHeight) * (scrollPosition.y / maxScroll);
+            float scrollableTrack = Mathf.Max(1f, trackHeight - thumbHeight);
+            float thumbOffset = scrollableTrack * Mathf.Clamp01(scrollPosition.y / maxScroll);
             var trackRect = new Rect(viewRect.xMax - Theme.MD3Theme.ScrollbarWidth - 3f, trackTop, Theme.MD3Theme.ScrollbarWidth, trackHeight);
             var thumbRect = new Rect(trackRect.x, trackRect.y + thumbOffset, Theme.MD3Theme.ScrollbarWidth, thumbHeight);
 
             // 按下滑块开始拖动；只在实际拖动时更新位置，避免松手在窗口外后状态残留导致下一次点击跳转
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
+            if (shouldShow && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
             {
                 draggingScrollbarId = scrollbarId;
                 Event.current.Use();
@@ -262,8 +269,8 @@ namespace MoonLightQoL.UI
                 {
                     float mouseY = Event.current.mousePosition.y;
                     float newOffset = mouseY - trackRect.y - thumbHeight / 2f;
-                    float clampedOffset = Mathf.Clamp(newOffset, 0f, trackHeight - thumbHeight);
-                    scrollPosition.y = clampedOffset / (trackHeight - thumbHeight) * maxScroll;
+                    float clampedOffset = Mathf.Clamp(newOffset, 0f, scrollableTrack);
+                    scrollPosition.y = clampedOffset / scrollableTrack * maxScroll;
                     Event.current.Use();
                 }
                 if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
@@ -277,9 +284,10 @@ namespace MoonLightQoL.UI
                 }
             }
 
-            // 绘制（拖动时滑块高亮）
-            DrawRoundedRect(trackRect, Theme.MD3Theme.ScrollbarTrack, Theme.MD3Theme.ScrollbarWidth / 2f);
-            DrawRoundedRect(thumbRect, draggingScrollbarId == scrollbarId ? Theme.MD3Theme.ScrollbarThumbDragging : Theme.MD3Theme.ScrollbarThumb, Theme.MD3Theme.ScrollbarWidth / 2f);
+            // 绘制（拖动颜色与显隐均平滑过渡）
+            DrawRoundedRect(trackRect, UiAnim.WithAlphaMul(Theme.MD3Theme.ScrollbarTrack, visibility), Theme.MD3Theme.ScrollbarWidth / 2f);
+            Color thumbColor = Color.Lerp(Theme.MD3Theme.ScrollbarThumb, Theme.MD3Theme.ScrollbarThumbDragging, drag);
+            DrawRoundedRect(thumbRect, UiAnim.WithAlphaMul(thumbColor, visibility), Theme.MD3Theme.ScrollbarWidth / 2f);
         }
 
         // 当前正在拖动的滑块 id（-1 表示无），避免多个滑块拖动互相冲突
@@ -427,26 +435,38 @@ namespace MoonLightQoL.UI
         /// MD3 风格按钮：圆角填充 + hover 高亮过渡，主色强调或深色次要。
         /// 返回是否被点击。
         /// </summary>
-        public static bool MD3Button(Rect rect, string label, bool emphasized = false, int animationId = -1)
+        public static bool MD3Button(Rect rect, string label, bool emphasized = false, int animationId = -1, bool enabled = true)
         {
             const float radius = 8f;
-            DrawRoundedRect(rect, emphasized ? Theme.MD3Theme.Primary : Theme.MD3Theme.SurfaceContainerHigh, radius);
+            const int enabledAnimOffset = 50000;
+            float enabledT = animationId >= 0
+                ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
+                : (enabled ? 1f : 0f);
+            Color baseColor = emphasized
+                ? Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, enabledT)
+                : Theme.MD3Theme.SurfaceContainerHigh;
+            DrawRoundedRect(rect, baseColor, radius);
+
             float hover = animationId >= 0
-                ? UiAnim.State(animationId, Mouse.IsOver(rect), 22f)
-                : (Mouse.IsOver(rect) ? 1f : 0f);
-            if (hover > 0.005f)
+                ? UiAnim.State(animationId, enabled && Mouse.IsOver(rect), 22f)
+                : (enabled && Mouse.IsOver(rect) ? 1f : 0f);
+            float hoverAlpha = hover * enabledT;
+            if (hoverAlpha > 0.005f)
             {
                 Color stateColor = emphasized
-                    ? new Color(1f, 1f, 1f, 0.12f * hover)
-                    : UiAnim.WithAlphaMul(Theme.MD3Theme.HoverStateLayer, hover);
+                    ? new Color(1f, 1f, 1f, 0.12f * hoverAlpha)
+                    : UiAnim.WithAlphaMul(Theme.MD3Theme.HoverStateLayer, hoverAlpha);
                 DrawRoundedRect(rect, stateColor, radius);
             }
 
+            Color textColor = emphasized
+                ? Color.Lerp(Theme.MD3Theme.DisabledText, Theme.MD3Theme.OnPrimary, enabledT)
+                : Color.Lerp(Theme.MD3Theme.DisabledText, Theme.MD3Theme.OnSurface, enabledT);
             Color oldColor = GUI.color;
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             bool oldWrap = Text.WordWrap;
-            GUI.color = emphasized ? Theme.MD3Theme.OnPrimary : Theme.MD3Theme.OnSurface;
+            GUI.color = textColor;
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleCenter;
             Text.WordWrap = false;
@@ -455,7 +475,7 @@ namespace MoonLightQoL.UI
             Text.Font = oldFont;
             Text.Anchor = oldAnchor;
             Text.WordWrap = oldWrap;
-            return Widgets.ButtonInvisible(rect);
+            return enabled && Widgets.ButtonInvisible(rect);
         }
 
         // 无边框透明文本输入样式（仅文字，背景与描边环由 MD3 自绘；文字/光标颜色跟随主题，每帧更新）
