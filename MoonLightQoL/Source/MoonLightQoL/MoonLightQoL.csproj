@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="MoonLightQoLMod.cs" />
     <Compile Include="MoonLightQoLSettings.cs" />
+    <Compile Include="MoonLightQoLGameComponent.cs" />
     <Compile Include="Theme\MD3Theme.cs" />
     <Compile Include="UI\MD3Widgets.cs" />
     <Compile Include="UI\UiAnim.cs" />
@@ -23,6 +24,7 @@
     <Compile Include="Patches\Patch_PlaySettings_OpenPanelButton.cs" />
     <Compile Include="Patches\Patch_RenamePolicy.cs" />
     <Compile Include="Patches\Patch_StorageSettingsClipboard_ResetGizmo.cs" />
+    <Compile Include="Patches\Patch_Game_Dispose_ClearCache.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

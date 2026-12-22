@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成与储物筛选初始化两项增强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.2.1
+- 模组版本：0.2.2
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -44,7 +44,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 若为空，则复刻 `PostMake` 初始状态：空筛选 + 父级储存优先级（无父级时为 Normal）。
 - 每次点击实时读取默认设定与 `GetParentStoreSettings()`，兼容运行时修改 Def / 默认值或自定义 `IStoreSettingsParent` 的模组。
 - 重置默认值按储存设置所属对象解析 Def：炮塔弹药读取 `gun` def（如 `Artillery_Mortar`）的默认储存设定而非炮塔本体 def；蓝图 / 框架仍使用建筑 `BuildDef`。
-- 选中目标列表按帧与选择引用缓存并复用，去重使用 `HashSet<StorageSettings>`，多选大量储物建筑时避免每帧重复全量扫描与分配。
+- 选中目标列表按帧与选择引用缓存并复用，去重使用 `HashSet<StorageSettings>`，多选大量储物建筑时避免每帧重复全量扫描与分配；缓存每帧清理一次，并在 `Game.Dispose` 时清空，换档 / 回主菜单 / 切图后不会保留旧地图引用。
 - 联动储物组（`IStorageGroupMember` / `StorageGroup`）的 `GetStoreSettings()` 共享设置，写入时全组一起重置。
 - 不作用于 `Zone_Stockpile` 储存区。
 - 可在面板的「储物设置」页中通过 MD3 开关关闭该指令按钮（设置默认开启，写入 ModSettings）。
@@ -61,7 +61,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **窗口行为**：
   - 仅标题栏区域可拖动，位置不限制在屏幕内；窗口四边与四角均可拉伸缩放（Windows 同款 8 方向命中区与对应双向箭头光标），不限制拉伸后的位置与尺寸，最小内容区 820×560。
   - 最小化折叠为仅标题栏，可点击标题栏按钮或双击标题栏恢复；最大化填满屏幕；最小化 / 最大化 / 还原 / 恢复均带缓动动画；普通窗口位置 / 大小在本次游戏会话内记忆。
-  - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭，只有标题栏关闭按钮会调用 `Close()`。
+  - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭，只有标题栏关闭按钮会调用 `Close()`；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
 - **平板 / 大屏结构与动画**：
   - 左侧 MD3 导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」与「储物设置」两个页面；导航项使用与容器协调的圆角与描边。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目是**动态流式容器**——按本地化名称长度计算宽度并自动换行，面板过宽时自动多列排布，条目间保留舒适间距；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
@@ -104,6 +104,7 @@ MoonLightQoL/
 │     ├─ MoonLightQoL.csproj
 │     ├─ MoonLightQoLMod.cs              Mod 入口 / Settings / Harmony PatchAll
 │     ├─ MoonLightQoLSettings.cs         持久化设置
+│     ├─ MoonLightQoLGameComponent.cs    每帧清理储存重置缓存的生命周期组件
 │     ├─ Theme/MD3Theme.cs               MD3 主题 Token
 │     ├─ UI/MD3Widgets.cs                自绘 MD3 控件库
 │     ├─ UI/UiAnim.cs                    动画缓动 / 状态过渡缓存 / 缩放手柄枚举
@@ -113,7 +114,7 @@ MoonLightQoL/
 │     ├─ UI/PanelContentUI.cs            面板卡片与控件内容
 │     ├─ Policies/PolicyRegenerator.cs   方案扫描 / 选择插入 / 命名去重
 │     ├─ Storage/StorageResetUtility.cs  储物目标收集 / 默认设定重置 / 指令
-│     └─ Patches/                        3 个 Harmony 补丁文件
+│     └─ Patches/                        4 个 Harmony 补丁文件（含 Game.Dispose 清缓存）
 ├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
 ├─ README.md
 └─ _AIcoding/_notes.md                   开发笔记与调研结论

@@ -41,14 +41,20 @@ namespace MoonLightQoL.Storage
             }
         }
 
+        public static void ClearCache()
+        {
+            cachedTargets.Clear();
+            cachedTargetSettings.Clear();
+            cachedSelectionRefs.Clear();
+            cachedTargetFrame = -1;
+        }
+
         public static List<StorageResetTarget> GetSelectedTargets()
         {
             List<object> selected = Find.Selector?.SelectedObjects;
             if (selected == null || selected.Count == 0)
             {
-                cachedTargets.Clear();
-                cachedTargetSettings.Clear();
-                cachedSelectionRefs.Clear();
+                ClearCache();
                 cachedTargetFrame = Time.frameCount;
                 return cachedTargets;
             }
@@ -57,10 +63,8 @@ namespace MoonLightQoL.Storage
                 return cachedTargets;
             }
 
+            ClearCache();
             cachedTargetFrame = Time.frameCount;
-            cachedTargets.Clear();
-            cachedTargetSettings.Clear();
-            cachedSelectionRefs.Clear();
             for (int i = 0; i < selected.Count; i++)
             {
                 cachedSelectionRefs.Add(selected[i]);

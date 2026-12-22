@@ -105,6 +105,24 @@ namespace MoonLightQoL.UI
                 }
             }
 
+            bool inputAllowed = Find.WindowStack == null || Find.WindowStack.GetsInput(this);
+            if (!inputAllowed)
+            {
+                if (draggingWindow)
+                {
+                    draggingWindow = false;
+                    SaveNormalRect();
+                }
+                if (resizing)
+                {
+                    resizing = false;
+                    resizeEdges = ResizeEdges.None;
+                    SaveNormalRect();
+                }
+                UpdateResizeCursor(ResizeEdges.None);
+                return;
+            }
+
             if (maximized || minimized)
             {
                 draggingWindow = false;
@@ -363,7 +381,7 @@ namespace MoonLightQoL.UI
                     && dragArea.Contains(Event.current.mousePosition))
                 {
                     Vector2 mouseScreen = Verse.UI.MousePositionOnUIInverted;
-                    if (Find.WindowStack == null || Find.WindowStack.GetWindowAt(mouseScreen) == this)
+                    if (Find.WindowStack == null || (Find.WindowStack.GetsInput(this) && Find.WindowStack.GetWindowAt(mouseScreen) == this))
                     {
                         draggingWindow = true;
                         dragStartMouseScreen = mouseScreen;
