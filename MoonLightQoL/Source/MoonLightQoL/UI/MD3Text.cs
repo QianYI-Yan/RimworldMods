@@ -68,7 +68,11 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
-            DrawLabel(rect, text.Truncate(rect.width), color, anchor, font);
+            GameFont oldFont = Text.Font;
+            Text.Font = font;
+            string truncated = text.Truncate(rect.width);
+            Text.Font = oldFont;
+            DrawLabel(rect, truncated, color, anchor, font);
         }
 
         public static float DrawWrappedText(float x, float y, float width, string text, Color color, GameFont font)

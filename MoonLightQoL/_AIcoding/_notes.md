@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.3
+- 版本：0.5.4
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -83,7 +83,7 @@
   - `BuildDef`：`Blueprint_Storage.BuildDef` / `Frame.BuildDef` / `thing.def`。
   - 执行：点击时重新读取当前选中目标（保证多选不同类型建筑时由一个分组指令一次重置全部目标）；优先 `buildDef.building.defaultStorageSettings` → `CopyFrom`；为空则新建 `StorageSettings`（空筛选）+ 取 `GetParentStoreSettings()?.Priority` 后 `CopyFrom`，与 `PostMake` 初始状态一致。
   - `CommandIcon` 用自生成 `Textures/UI/Commands/MLQ_InitStorageSettings.png`（64×64 圆环箭头 + 三条滑块），缺失回退 `UI/Commands/PasteSettings`。
-- **面板入口**：`Patch_PlaySettings_OpenPanelButton` Postfix 与 ManyCats 同挂点，追加 `TexButton.OpenInspectSettings` 按钮；已存在面板时不重复添加。
+- **面板入口**：`Patch_PlaySettings_OpenPanelButton` Postfix 与 ManyCats 同挂点，追加自定义图标按钮（`ContentFinder<Texture2D>.Get("UI/Commands/MLQ_OpenPanelIcon", false)`，贴图缺失时回退 `TexButton.OpenInspectSettings`）；已存在面板时不重复添加。
 - **面板窗口**（`MoonLightQoLPanel : Window`，partial 拆为窗口外观 / 内容两文件）：
   - 非模态协作窗口：`layer = WindowLayer.GameUI`、`forcePause = false`、`absorbInputAroundWindow = false`、`preventCameraMotion = false`、`doWindowBackground = false`、`drawShadow = false`、`doCloseX = doCloseButton = false`、`closeOnClickedOutside = closeOnCancel = closeOnAccept = false`、`onlyOneOfTypeAllowed = true`、`draggable = resizeable = false`；仅标题栏关闭按钮调用 `Close()`。`GameUI` 与主标签页同层，点击其他窗口时由 `WindowStack.Notify_ClickedInsideWindow` 将被点击窗口置前，本面板自然让位；`Dialog`/`Super` 层窗口始终在本面板之上且可交互；`GetsInput` 检查因不 absorb 而对所有层开放。
   - **几何变更踩坑**：`Window.WindowOnGUI()` 会在回调后用 `GUI.Window` 的返回值重写 `windowRect`，所以在 `DoWindowContents` 回调内直接改 `windowRect` 会被覆盖。现统一由 `WindowUpdate()`（每帧在 OnGUI 前执行）推进窗口几何：拖动 / 缩放直接更新 `windowRect`，最小化 / 最大化 / 还原 / 恢复通过 `StartWindowAnimation()` + `UpdateWindowAnimation()` 缓动（`Time.realtimeSinceStartup` + easeOutCubic），避免回调覆盖问题。
@@ -181,6 +181,12 @@
     - **主题化二次确认**：新增 `UI/Dialog_MD3Confirm.cs`（`WindowLayer.Dialog` 模态、MD3 卡片 + 主题按钮 + Esc 取消 / Enter 确认），替换 ManyCats「一键启用全部功能」的原版 `Dialog_MessageBox`；新增中英键 `MLQ.DialogConfirm` / `MLQ.DialogCancel`。
     - **探针（ui2）**：`assertions=5 failures=0 errors=0`；校验 `FeaturesColumnsForWidth` = 1/2/4、`ManyCatsColumnsForWidth` = 1/2/3/4、面板打开、`Dialog_MD3Confirm` 打开且无原版 `Dialog_MessageBox`，截图确认 MD3 确认框与 1280 下双列布局正常。
   - **v0.5.3 UI 复用整理**：抽出 `UI/MD3Text.cs`（`DrawButton` / `DrawMiniButton` / `DrawPageTitle` / `DrawLabel` / `DrawLabelVerticallyCentered` / `DrawLabelEllipsized` / `DrawWrappedText` / `CalcWrappedHeight`），面板既有 helper 改为薄封装委托；`Dialog_MD3Confirm` 改用 `MD3Text.DrawLabel`。同步工作区模板 `_templates/md3-ui-lib/`：更新 `MD3Theme.cs`、`MD3Widgets.cs` 并新增 `UiAnim.cs`、`MD3Text.cs`、`Dialog_MD3Confirm.cs` 与 `TEMPLATE_GUIDE.md`（5 个核心文件整套复制即可复用；后续新模组不再重复造轮子）。
+  - **v0.5.4 审查修复 + 面板入口自定义图标**：
+    - `MD3Widgets.DrawRoundedRect` 实心回退不再每次 `SolidColorMaterials.NewSolidColorTexture`（避免 0.5px 高度 / 半径 0 时每帧泄漏 `Texture2D`），改用静态 1×1 白纹理；抽出 `SnapRect` / `SnapRadius` / `DrawRoundedRectNoSnap`，`DrawRoundedRectOutline`、`MD3ToggleSwitch`、滑块内嵌矩形均先对齐像素网格再由外层整数内缩派生，修复 0.5 小数坐标下描边左右 / 上下粗细不均。
+    - `MD3Text.DrawLabelEllipsized` 先设 `Text.Font` 再 `Truncate`，修复 Tiny 来源标签按 Small 字体截断偏短。
+    - `PanelFeaturesPage` 四列布局标签自动换行 + 行高 / 卡片高度动态计算（`MeasureFeatureToggleRowHeight` / `MeasureFeatureCardHeight(cardWidth, labelKey, descKey)`），避免英文长标签溢出挤压开关。
+    - 同步 `_templates/md3-ui-lib/`：`Dialog_MD3Confirm.cs` 清理残留 `using MoonLightQoL.Theme;` → `using YourMod.Theme;`；`MD3SettingsTemplate.cs` 同步命名空间与依赖注释（MD3Theme + MD3Widgets + UiAnim + MD3Text）；`MD3Widgets.cs` / `MD3Text.cs` 同步上述修复。
+    - 右下角功能按钮改用用户提供图标（640×640 原图高质量缩放为 128×128 `Textures/UI/Commands/MLQ_OpenPanelIcon.png`，`ContentFinder` 加载，缺失回退 `TexButton.OpenInspectSettings`）。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件
@@ -191,5 +197,5 @@
 - ManyCats：`Source/MoonLightQoL/ManyCats/ManyCatsBridge.cs`（核心/主设置）、`ManyCatsBridge.Maintenance.cs`（Maintenance 设置读写）、`ManyCatsBridge.Actions.cs`（颜色列表/一键全开/对话框/副作用刷新）、`ManyCatsAutoDiscovery.cs`、`Patch_ManyCats_ChunkStackBypass.cs`
 - 补丁：`Source/MoonLightQoL/Patches/`（`Patch_PolicyLifecycle.cs`、`Patch_ZoneStockpile_RecordPreset.cs`、`Patch_ITabStorage_ResetButton.cs`、`Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`、`Patch_Game_Dispose_ClearCache.cs`、`Patch_DisablePseudoTranslation.cs`、`Patch_SkipUploadDelay.cs`、`Patch_ForceWorkshopUpload.cs`、`Patch_SpaceOnlyPause.cs`）
 - 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`（外壳/导航/共享 helper）、`PanelPoliciesPage.cs`、`PanelStoragePage.cs`、`PanelFeaturesPage.cs`、`PanelManyCatsPage.cs`（页外壳/布局）、`PanelManyCatsRows.cs`（行测量/绘制）、`PanelManyCatsCatalog.cs`（设置目录/自动发现追加）、`Dialog_MD3Confirm.cs`（MD3 二次确认对话框）、`MD3Text.cs`（文本/按钮/换行辅助）、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
-- 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
+- 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Textures/UI/Commands/MLQ_OpenPanelIcon.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
 - 构建：`build.bat`、`Source/MoonLightQoL/MoonLightQoL.csproj`

@@ -1,5 +1,5 @@
 using System;
-using MoonLightQoL.Theme;
+using YourMod.Theme;
 using UnityEngine;
 using Verse;
 

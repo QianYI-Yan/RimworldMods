@@ -19,6 +19,17 @@ namespace MoonLightQoL.UI
         private const float TextureCorner = 16f;
 
         private static readonly Texture2D roundedRectTexture = CreateRoundedRectTexture();
+        private static readonly Texture2D whiteTexture = CreateWhiteTexture();
+
+        private static Texture2D CreateWhiteTexture()
+        {
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.SetPixel(0, 0, Color.white);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Point;
+            texture.Apply();
+            return texture;
+        }
 
         // 垂直渐变纹理（滚动内容顶部/底部淡出遮罩）：
         // fadeTopTexture   —— 顶部不透明 → 向下渐透明（内容从顶部边缘淡入时遮挡硬截断）
@@ -59,10 +70,18 @@ namespace MoonLightQoL.UI
         /// </summary>
         public static void DrawRoundedRectOutline(Rect rect, Color outlineColor, float radius, float thickness, Color fillColor)
         {
-            DrawRoundedRect(rect, outlineColor, radius);
-            float inset = Mathf.Max(0.5f, thickness);
-            DrawRoundedRect(new Rect(rect.x + inset, rect.y + inset, rect.width - inset * 2f, rect.height - inset * 2f),
-                fillColor, Mathf.Max(1f, radius - inset));
+            Rect snapped = SnapRect(rect);
+            float snappedRadius = SnapRadius(radius, snapped);
+            DrawRoundedRectNoSnap(snapped, outlineColor, snappedRadius);
+            int inset = Mathf.Max(1, Mathf.RoundToInt(thickness));
+            float innerWidth = snapped.width - inset * 2f;
+            float innerHeight = snapped.height - inset * 2f;
+            if (innerWidth < 1f || innerHeight < 1f)
+            {
+                return;
+            }
+            Rect inner = new Rect(snapped.x + inset, snapped.y + inset, innerWidth, innerHeight);
+            DrawRoundedRectNoSnap(inner, fillColor, Mathf.Max(0f, snappedRadius - inset));
         }
 
         /// <summary>
@@ -138,11 +157,16 @@ namespace MoonLightQoL.UI
         /// </summary>
         public static void DrawRoundedRect(Rect rect, Color color, float radius)
         {
+            Rect snapped = SnapRect(rect);
+            DrawRoundedRectNoSnap(snapped, color, SnapRadius(radius, snapped));
+        }
+
+        public static Rect SnapRect(Rect rect)
+        {
             if (rect.width < 1f || rect.height < 1f)
             {
-                return;
+                return rect;
             }
-
             // 对齐像素网格：九宫格切片在整数边界拼接，避免非整数坐标下亚像素采样产生 1px 接缝/重叠亮线
             float snapX = Mathf.Round(rect.x);
             float snapY = Mathf.Round(rect.y);
@@ -156,18 +180,27 @@ namespace MoonLightQoL.UI
             {
                 snapYMax = snapY + 1f;
             }
-            float snapWidth = snapXMax - snapX;
-            float snapHeight = snapYMax - snapY;
-            float snapRadius = Mathf.Clamp(Mathf.Round(radius), 0f, Mathf.Min(snapWidth, snapHeight) * 0.5f);
-            rect = new Rect(snapX, snapY, snapWidth, snapHeight);
-            radius = snapRadius;
+            return new Rect(snapX, snapY, snapXMax - snapX, snapYMax - snapY);
+        }
+
+        private static float SnapRadius(float radius, Rect snappedRect)
+        {
+            return Mathf.Clamp(Mathf.Round(radius), 0f, Mathf.Min(snappedRect.width, snappedRect.height) * 0.5f);
+        }
+
+        private static void DrawRoundedRectNoSnap(Rect rect, Color color, float radius)
+        {
+            if (rect.width < 1f || rect.height < 1f)
+            {
+                return;
+            }
 
             // 无圆角或连圆角都放不下时退化为实心矩形
             // （允许 width == radius*2 的胶囊形，如细滚动条两端半圆）
             if (radius <= 0f || rect.width < radius * 2f || rect.height < radius * 2f)
             {
                 GUI.color = color;
-                GUI.DrawTexture(rect, SolidColorMaterials.NewSolidColorTexture(Color.white));
+                GUI.DrawTexture(rect, whiteTexture);
                 GUI.color = Color.white;
                 return;
             }
@@ -340,14 +373,21 @@ namespace MoonLightQoL.UI
             }
 
             Color trackColor = Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, animated);
-            DrawRoundedRect(track, trackColor, trackHeight / 2f);
+            Rect snappedTrack = SnapRect(track);
+            float snappedTrackRadius = SnapRadius(trackHeight / 2f, snappedTrack);
+            DrawRoundedRectNoSnap(snappedTrack, trackColor, snappedTrackRadius);
             Color innerColor = Color.Lerp(Theme.MD3Theme.Surface, Theme.MD3Theme.Primary, animated);
-            DrawRoundedRect(track.ContractedBy(1f), innerColor, trackHeight / 2f - 1f);
+            DrawRoundedRectNoSnap(
+                new Rect(snappedTrack.x + 1f, snappedTrack.y + 1f, snappedTrack.width - 2f, snappedTrack.height - 2f),
+                innerColor,
+                Mathf.Max(0f, snappedTrackRadius - 1f));
 
             float knobX = track.x + (track.width - knobSize) * animated;
             var knob = new Rect(knobX, track.y + (track.height - knobSize) / 2f, knobSize, knobSize);
-            DrawRoundedRect(knob, Color.white, knobSize / 2f);
-            DrawRoundedRect(knob.ContractedBy(4f), Theme.MD3Theme.OnSurface, (knobSize - 8f) / 2f);
+            Rect snappedKnob = SnapRect(knob);
+            float snappedKnobRadius = SnapRadius(knobSize / 2f, snappedKnob);
+            DrawRoundedRectNoSnap(snappedKnob, Color.white, snappedKnobRadius);
+            DrawRoundedRectNoSnap(snappedKnob.ContractedBy(4f), Theme.MD3Theme.OnSurface, Mathf.Max(0f, snappedKnobRadius - 4f));
 
             if (Widgets.ButtonInvisible(rect))
             {
@@ -371,8 +411,10 @@ namespace MoonLightQoL.UI
             }
             const float knobSize = 16f;
             var knob = new Rect(track.x + t * track.width - knobSize / 2f, rect.y + (rect.height - knobSize) / 2f, knobSize, knobSize);
-            DrawRoundedRect(knob, Theme.MD3Theme.Primary, knobSize / 2f);   // 正方形 + 半边长圆角 = 圆形
-            DrawRoundedRect(knob.ContractedBy(3f), Theme.MD3Theme.Surface, (knobSize - 6f) / 2f);
+            Rect snappedKnob = SnapRect(knob);
+            float snappedKnobRadius = SnapRadius(knobSize / 2f, snappedKnob);
+            DrawRoundedRectNoSnap(snappedKnob, Theme.MD3Theme.Primary, snappedKnobRadius);   // 正方形 + 半边长圆角 = 圆形
+            DrawRoundedRectNoSnap(snappedKnob.ContractedBy(3f), Theme.MD3Theme.Surface, Mathf.Max(0f, snappedKnobRadius - 3f));
 
             // 交互：点击轨道跳转 / 按住拖动
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect))

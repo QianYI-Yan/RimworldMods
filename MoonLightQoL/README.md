@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.5.3
+- 模组版本：0.5.4
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -83,7 +83,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 ### 5. 游戏内自由面板
 
-- **入口**：右下角全局功能按钮（与 ManyCats Toolbox Continued 相同的 `PlaySettings.DoPlaySettingsGlobalControls` 追加挂点，使用 `TexButton.OpenInspectSettings` 图标），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
+- **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
 - **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 柔和阴影；顶部标题栏含应用图标、标题与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 MD3 Error 红色高亮）。
 - **类 Windows 非模态行为**：
   - 位于 `WindowLayer.GameUI` 且 `absorbInputAroundWindow = false`、`forcePause = false`、`preventCameraMotion = false`：面板打开时不暂停游戏、不阻挡其他窗口与地图交互。
@@ -129,46 +129,62 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 ```
 MoonLightQoL/
-├─ About/About.xml                       模组元数据与描述
-├─ Assemblies/MoonLightQoL.dll           构建产物
-├─ Languages/
-│  ├─ ChineseSimplified/Keyed/MoonLightQoL.xml
-│  └─ English/Keyed/MoonLightQoL.xml
-├─ Textures/UI/Commands/MLQ_InitStorageSettings.png
-├─ Source/
-│  ├─ Directory.Build.props
-│  └─ MoonLightQoL/
-│     ├─ MoonLightQoL.csproj
-│     ├─ MoonLightQoLMod.cs              Mod 入口 / Settings / Harmony PatchAll
-│     ├─ MoonLightQoLSettings.cs         持久化设置
-│     ├─ MoonLightQoLGameComponent.cs    方案基线 / 储存区预设持久化与缓存生命周期组件
-│     ├─ Theme/MD3Theme.cs               MD3 主题 Token
-│     ├─ UI/MD3Widgets.cs                自绘 MD3 控件库
-│     ├─ UI/MD3Text.cs                   可复用文本 / 按钮 / 换行布局辅助（与模板同步）
-│     ├─ UI/UiAnim.cs                    动画缓动 / 状态过渡缓存 / 缩放手柄枚举
-│     ├─ UI/PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
-│     ├─ UI/PanelGlyphs.cs               程序化窗口图标纹理
-│     ├─ UI/MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放
-│     ├─ UI/PanelContentUI.cs            面板外壳 / 导航 / 共享绘制 helper
-│     ├─ UI/PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
-│     ├─ UI/PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
-│     ├─ UI/Dialog_MD3Confirm.cs         MD3 风格二次确认对话框（替代原版 Dialog_MessageBox）
-│     ├─ UI/PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
-│     ├─ UI/PanelManyCatsPage.cs         好多猫页外壳（页签 / 布局 / 按钮 / 标签）
-│     ├─ UI/PanelManyCatsRows.cs         好多猫设置行测量与控件绘制
-│     ├─ UI/PanelManyCatsCatalog.cs      好多猫设置目录（4 页签行定义 + 自动发现追加）
-│     ├─ ManyCats/ManyCatsBridge.cs      ManyCats 反射桥核心（生命周期 / 主设置读写 / 保存）
-│     ├─ ManyCats/ManyCatsBridge.Maintenance.cs Maintenance 设置读写
-│     ├─ ManyCats/ManyCatsBridge.Actions.cs 颜色列表 / 一键全开 / 对话框 / 副作用刷新
-│     ├─ ManyCats/ManyCatsAutoDiscovery.cs 设置字段自动发现 / IL 页签映射 / 本地化键推导
-│     ├─ ManyCats/Patch_ManyCats_ChunkStackBypass.cs 堆叠 75 白名单 bypass 补强（可选安装）
-│     ├─ Policies/PolicyRegenerator.cs   方案扫描 / 选择插入 / 命名去重
-│     ├─ Policies/PolicyBaseline.cs      新游戏生命周期捕获 / 持久基线 / 旧存档回退
-│     ├─ Storage/StorageResetUtility.cs  储物目标收集 / 默认设定重置 / 指令
-│     └─ Patches/                        11 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、4 项功能开关等）
-├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
-├─ README.md
-└─ _AIcoding/_notes.md                   开发笔记与调研结论
+  ├─ About/
+  │  └─ About.xml                         模组元数据与描述
+  ├─ Assemblies/
+  │  └─ MoonLightQoL.dll                  构建产物
+  ├─ Languages/
+  │  ├─ ChineseSimplified/
+  │  │  └─ Keyed/
+  │  │     └─ MoonLightQoL.xml
+  │  └─ English/
+  │     └─ Keyed/
+  │        └─ MoonLightQoL.xml
+  ├─ Textures/
+  │  └─ UI/
+  │     └─ Commands/
+  │        ├─ MLQ_InitStorageSettings.png  储物初始化命令图标
+  │        └─ MLQ_OpenPanelIcon.png        右下角面板入口图标
+  ├─ Source/
+  │  ├─ Directory.Build.props
+  │  └─ MoonLightQoL/
+  │     ├─ MoonLightQoL.csproj
+  │     ├─ MoonLightQoLMod.cs              Mod 入口 / Settings / Harmony PatchAll
+  │     ├─ MoonLightQoLSettings.cs         持久化设置
+  │     ├─ MoonLightQoLGameComponent.cs    方案基线 / 储存区预设持久化与缓存生命周期组件
+  │     ├─ Theme/
+  │     │  └─ MD3Theme.cs                  MD3 主题 Token
+  │     ├─ UI/
+  │     │  ├─ MD3Widgets.cs                自绘 MD3 控件库
+  │     │  ├─ MD3Text.cs                   可复用文本 / 按钮 / 换行布局辅助（与模板同步）
+  │     │  ├─ UiAnim.cs                    动画缓动 / 状态过渡缓存 / 缩放手柄枚举
+  │     │  ├─ PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
+  │     │  ├─ PanelGlyphs.cs               程序化窗口图标纹理
+  │     │  ├─ MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放
+  │     │  ├─ PanelContentUI.cs            面板外壳 / 导航 / 共享绘制 helper
+  │     │  ├─ PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
+  │     │  ├─ PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
+  │     │  ├─ Dialog_MD3Confirm.cs         MD3 风格二次确认对话框（替代原版 Dialog_MessageBox）
+  │     │  ├─ PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
+  │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签 / 布局 / 按钮 / 标签）
+  │     │  ├─ PanelManyCatsRows.cs         好多猫设置行测量与控件绘制
+  │     │  └─ PanelManyCatsCatalog.cs      好多猫设置目录（4 页签行定义 + 自动发现追加）
+  │     ├─ ManyCats/
+  │     │  ├─ ManyCatsBridge.cs            ManyCats 反射桥核心（生命周期 / 主设置读写 / 保存）
+  │     │  ├─ ManyCatsBridge.Maintenance.cs Maintenance 设置读写
+  │     │  ├─ ManyCatsBridge.Actions.cs    颜色列表 / 一键全开 / 对话框 / 副作用刷新
+  │     │  ├─ ManyCatsAutoDiscovery.cs     设置字段自动发现 / IL 页签映射 / 本地化键推导
+  │     │  └─ Patch_ManyCats_ChunkStackBypass.cs 堆叠 75 白名单 bypass 补强（可选安装）
+  │     ├─ Policies/
+  │     │  ├─ PolicyRegenerator.cs         方案扫描 / 选择插入 / 命名去重
+  │     │  └─ PolicyBaseline.cs            新游戏生命周期捕获 / 持久基线 / 旧存档回退
+  │     ├─ Storage/
+  │     │  └─ StorageResetUtility.cs       储物目标收集 / 默认设定重置 / 指令
+  │     └─ Patches/                        11 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、4 项功能开关等）
+  ├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
+  ├─ README.md
+  └─ _AIcoding/
+     └─ _notes.md                          开发笔记与调研结论
 ```
 
 ## 构建与部署

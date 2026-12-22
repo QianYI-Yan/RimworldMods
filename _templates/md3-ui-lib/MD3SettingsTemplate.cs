@@ -1,4 +1,4 @@
-using ModernExpandMenu.Theme;   // ← 换成你的命名空间：using YourMod.Theme;
+using YourMod.Theme;
 using UnityEngine;
 using Verse;
 
@@ -15,7 +15,7 @@ using Verse;
 //                 └─ 卡片（DrawCard + 标题）内放各行控件：
 //                      开关行 / 滑块行（含数值输入）/ 颜色行 / 按钮行
 //
-// 依赖：_templates/md3-ui-lib/ 的 MD3Theme.cs + MD3Widgets.cs（先复制它们）。
+// 依赖：_templates/md3-ui-lib/ 的 MD3Theme.cs + MD3Widgets.cs + UiAnim.cs + MD3Text.cs（先复制它们）。
 // ═══════════════════════════════════════════════════════════════════
 public class YourModSettingsTemplate : Verse.Mod
 {

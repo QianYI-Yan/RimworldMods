@@ -57,7 +57,7 @@ namespace MoonLightQoL.UI
             float[] heights = new float[labelKeys.Length];
             for (int i = 0; i < heights.Length; i++)
             {
-                heights[i] = MeasureFeatureCardHeight(cardWidth, descKeys[i]);
+                heights[i] = MeasureFeatureCardHeight(cardWidth, labelKeys[i], descKeys[i]);
             }
 
             Rect[] cardRects = new Rect[labelKeys.Length];
@@ -126,10 +126,21 @@ namespace MoonLightQoL.UI
             return 1;
         }
 
-        private float MeasureFeatureCardHeight(float cardWidth, string descKey)
+        private static float FeatureLabelWidth(float innerWidth)
+        {
+            return Mathf.Max(40f, innerWidth - 76f);
+        }
+
+        private float MeasureFeatureToggleRowHeight(string labelKey, float innerWidth)
+        {
+            float labelHeight = CalcWrappedHeight(labelKey.Translate(), FeatureLabelWidth(innerWidth));
+            return Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
+        }
+
+        private float MeasureFeatureCardHeight(float cardWidth, string labelKey, string descKey)
         {
             float innerWidth = Mathf.Max(40f, cardWidth - FeatureCardPadding * 2f);
-            float y = FeatureCardPadding + FeatureToggleRowHeight + 8f;
+            float y = FeatureCardPadding + MeasureFeatureToggleRowHeight(labelKey, innerWidth) + 8f;
             y += CalcWrappedHeight(descKey.Translate(), innerWidth);
             return y + FeatureCardPadding;
         }
@@ -141,18 +152,23 @@ namespace MoonLightQoL.UI
             float innerWidth = Mathf.Max(40f, card.width - FeatureCardPadding * 2f);
             float y = card.y + FeatureCardPadding;
 
-            Rect row = new Rect(innerX, y, innerWidth, FeatureToggleRowHeight);
+            string label = labelKey.Translate();
+            float labelWidth = FeatureLabelWidth(innerWidth);
+            float labelHeight = CalcWrappedHeight(label, labelWidth);
+            float toggleRowHeight = Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
+            Rect row = new Rect(innerX, y, innerWidth, toggleRowHeight);
             MD3Widgets.DrawRoundedRect(row, MD3Theme.SurfaceContainerHigh, 10f);
-            DrawLabelVerticallyCentered(
-                new Rect(row.x + 14f, row.y, Mathf.Max(40f, row.width - 76f), row.height),
-                labelKey.Translate(),
+            DrawWrappedText(
+                row.x + 14f,
+                row.y + (row.height - labelHeight) * 0.5f,
+                labelWidth,
+                label,
                 MD3Theme.OnSurface,
-                TextAnchor.MiddleLeft,
                 GameFont.Small);
 
             Rect toggleRect = new Rect(row.xMax - 14f - 46f, row.y + (row.height - 32f) * 0.5f, 46f, 32f);
             value = MD3Widgets.MD3ToggleSwitch(toggleRect, value, switchId);
-            y += FeatureToggleRowHeight + 8f;
+            y += toggleRowHeight + 8f;
 
             DrawWrappedText(innerX, y, innerWidth, descKey.Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small);
             return value;
