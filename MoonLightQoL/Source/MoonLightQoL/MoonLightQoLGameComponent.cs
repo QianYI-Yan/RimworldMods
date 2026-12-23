@@ -17,6 +17,7 @@ namespace MoonLightQoL
         public List<string> baselineDrugSources = new List<string>();
         public List<string> baselineReadingSources = new List<string>();
         public bool baselineFromImportedSnapshot;
+        public int baselineOriginKind;
         public List<int> trackedZoneIds = new List<int>();
         public List<int> trackedZonePresets = new List<int>();
 
@@ -43,6 +44,7 @@ namespace MoonLightQoL
             Scribe_Collections.Look(ref baselineDrugSources, "mlqBaselineDrugSources", LookMode.Value);
             Scribe_Collections.Look(ref baselineReadingSources, "mlqBaselineReadingSources", LookMode.Value);
             Scribe_Values.Look(ref baselineFromImportedSnapshot, "mlqBaselineFromImportedSnapshot", false);
+            Scribe_Values.Look(ref baselineOriginKind, "mlqBaselineOriginKind", 0);
             Scribe_Collections.Look(ref trackedZoneIds, "mlqTrackedZoneIds", LookMode.Value);
             Scribe_Collections.Look(ref trackedZonePresets, "mlqTrackedZonePresets", LookMode.Value);
 

@@ -73,6 +73,7 @@ namespace MoonLightQoL.Policies
         private static bool policyCaptureActive;
         private static bool hasPolicyBaseline;
         private static bool baselineFromImportedSnapshot;
+        private static bool baselineOriginLegacy;
 
         private sealed class ReferenceComparer : IEqualityComparer<object>
         {
@@ -96,6 +97,7 @@ namespace MoonLightQoL.Policies
             policyCaptureActive = false;
             hasPolicyBaseline = false;
             baselineFromImportedSnapshot = false;
+            baselineOriginLegacy = false;
             baselineTemplates.Clear();
             legacyFreshTemplates.Clear();
             legacyFreshErrors.Clear();
@@ -143,6 +145,7 @@ namespace MoonLightQoL.Policies
             }
             policyCaptureActive = false;
             baselineFromImportedSnapshot = false;
+            baselineOriginLegacy = false;
             try
             {
                 List<CustomPolicyDefInfo> customDefs = CollectCustomPolicyDefs();
@@ -207,7 +210,7 @@ namespace MoonLightQoL.Policies
                 captureOriginSources.Clear();
                 capturePreExistingRefs.Clear();
             }
-            if (hasPolicyBaseline)
+            if (hasPolicyBaseline && PolicySnapshotWorkflow.ShouldSaveNewGameSnapshot())
             {
                 SaveNewGameSnapshot();
             }
@@ -349,6 +352,9 @@ namespace MoonLightQoL.Policies
             component.baselineDrugSources.Clear();
             component.baselineReadingSources.Clear();
             component.baselineFromImportedSnapshot = hasPolicyBaseline && baselineFromImportedSnapshot;
+            component.baselineOriginKind = hasPolicyBaseline
+                ? (baselineFromImportedSnapshot ? 2 : (baselineOriginLegacy ? 0 : 1))
+                : 0;
             if (!hasPolicyBaseline)
             {
                 return;
@@ -394,20 +400,36 @@ namespace MoonLightQoL.Policies
             baselineTemplates.Clear();
             hasPolicyBaseline = false;
             baselineFromImportedSnapshot = false;
+            baselineOriginLegacy = false;
             if (component == null)
             {
                 return;
             }
-            PolicyOrigin origin = component.baselineFromImportedSnapshot
-                ? PolicyOrigin.ImportedSnapshot
-                : PolicyOrigin.SaveBaseline;
+            PolicyOrigin origin;
+            if (component.baselineOriginKind == 2)
+            {
+                origin = PolicyOrigin.ImportedSnapshot;
+            }
+            else if (component.baselineOriginKind == 1)
+            {
+                origin = PolicyOrigin.SaveBaseline;
+            }
+            else if (component.baselineFromImportedSnapshot)
+            {
+                origin = PolicyOrigin.ImportedSnapshot;
+            }
+            else
+            {
+                origin = PolicyOrigin.LegacyBaseline;
+            }
             int total = 0;
             total += ImportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, origin);
             total += ImportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, origin);
             total += ImportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, origin);
             total += ImportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, origin);
             hasPolicyBaseline = total > 0 && policyCaptureActive == false;
-            baselineFromImportedSnapshot = hasPolicyBaseline && component.baselineFromImportedSnapshot;
+            baselineFromImportedSnapshot = hasPolicyBaseline && origin == PolicyOrigin.ImportedSnapshot;
+            baselineOriginLegacy = hasPolicyBaseline && origin == PolicyOrigin.LegacyBaseline;
         }
 
         private static int ImportBaselineCategory(PolicyCategory category, System.Collections.IList policies, List<string> sources, PolicyOrigin origin)
@@ -537,6 +559,7 @@ namespace MoonLightQoL.Policies
             baselineTemplates.Clear();
             hasPolicyBaseline = false;
             baselineFromImportedSnapshot = false;
+            baselineOriginLegacy = false;
             int total = 0;
             total += ImportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources, PolicyOrigin.ImportedSnapshot);
             total += ImportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources, PolicyOrigin.ImportedSnapshot);
@@ -549,6 +572,7 @@ namespace MoonLightQoL.Policies
             }
             hasPolicyBaseline = true;
             baselineFromImportedSnapshot = true;
+            baselineOriginLegacy = false;
             totalImported = total;
             return true;
         }

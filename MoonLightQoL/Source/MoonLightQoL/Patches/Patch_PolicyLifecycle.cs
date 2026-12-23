@@ -12,6 +12,7 @@ namespace MoonLightQoL.Patches
         [HarmonyPrefix]
         private static void Prefix()
         {
+            PolicySnapshotWorkflow.NotifyNewGameStarted();
             PolicyRegenerator.BeginNewGameCapture();
         }
     }
@@ -95,6 +96,16 @@ namespace MoonLightQoL.Patches
         private static void Postfix()
         {
             PolicySnapshotWorkflow.OnGameLoaded();
+        }
+    }
+
+    [HarmonyPatch(typeof(GenScene), nameof(GenScene.GoToMainMenu))]
+    public static class Patch_GenScene_GoToMainMenu_ResetPolicyWorkflow
+    {
+        [HarmonyPrefix]
+        private static void Prefix()
+        {
+            PolicySnapshotWorkflow.NotifyMainMenu();
         }
     }
 }

@@ -24,7 +24,8 @@ namespace MoonLightQoL.Policies
         DefaultTemplate,
         SaveBaseline,
         ImportedSnapshot,
-        SaveExisting
+        SaveExisting,
+        LegacyBaseline
     }
 
     public sealed class PolicyPreviewEntry
@@ -145,6 +146,8 @@ namespace MoonLightQoL.Policies
                     return "MLQ.OriginImportedSnapshot".Translate();
                 case PolicyOrigin.SaveExisting:
                     return "MLQ.OriginSaveExisting".Translate();
+                case PolicyOrigin.LegacyBaseline:
+                    return "MLQ.OriginLegacyBaseline".Translate();
                 case PolicyOrigin.DefaultTemplate:
                     return "MLQ.OriginDefaultTemplate".Translate();
                 default:
