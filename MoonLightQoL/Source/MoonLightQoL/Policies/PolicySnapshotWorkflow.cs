@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using MoonLightQoL.UI;
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 using Verse.Profile;
 
@@ -90,18 +90,65 @@ namespace MoonLightQoL.Policies
         {
             try
             {
+                Scenario scenario = TryCopyCurrentScenario();
                 if (Current.Game != null)
                 {
                     Current.Game.Dispose();
                 }
                 MemoryUtility.ClearAllMapsAndWorld();
-                Root_Play.SetupForQuickTestPlay();
+                if (scenario == null || !TryStartQuickNewGameWithScenario(scenario))
+                {
+                    MemoryUtility.ClearAllMapsAndWorld();
+                    Root_Play.SetupForQuickTestPlay();
+                }
                 PageUtility.InitGameStart();
             }
             catch (Exception ex)
             {
                 Fail("Failed to start quick new game for policy capture: " + ex);
             }
+        }
+
+        private static Scenario TryCopyCurrentScenario()
+        {
+            try
+            {
+                return Current.Game?.Scenario?.CopyForEditing();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Failed to copy current scenario for quick capture; falling back to Crashlanded: " + ex.Message);
+                return null;
+            }
+        }
+
+        private static bool TryStartQuickNewGameWithScenario(Scenario scenario)
+        {
+            try
+            {
+                StartQuickNewGameWithScenario(scenario);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Failed to start quick capture with current scenario; falling back to Crashlanded: " + ex.Message);
+                return false;
+            }
+        }
+
+        private static void StartQuickNewGameWithScenario(Scenario scenario)
+        {
+            Current.ProgramState = ProgramState.Entry;
+            Game.ClearCaches();
+            Current.Game = new Game();
+            Current.Game.InitData = new GameInitData();
+            Current.Game.Scenario = scenario;
+            Find.Scenario.PreConfigure();
+            Current.Game.storyteller = new Storyteller(StorytellerDefOf.Cassandra, DifficultyDefOf.Rough);
+            Current.Game.World = WorldGenerator.GenerateWorld(0.3f, GenText.RandomSeedString(), OverallRainfall.Normal, OverallTemperature.Normal, OverallPopulation.Normal, LandmarkDensity.Normal);
+            Find.GameInitData.ChooseRandomStartingTile();
+            Find.GameInitData.mapSize = 250;
+            Find.Scenario.PostIdeoChosen();
         }
 
         public static void NotifyNewGameCaptureFinished(bool captured)
@@ -234,8 +281,11 @@ namespace MoonLightQoL.Policies
             string currentScenario = Current.Game?.Scenario?.name ?? string.Empty;
             if (!ScenarioNamesMatch(info.ScenarioName, currentScenario))
             {
-                ShowScenarioMismatchConfirm(info, currentScenario);
-                return;
+                Log.Message("[MoonLightQoL] Auto-capture snapshot scenario '"
+                    + FormatScenarioName(info.ScenarioName)
+                    + "' differs from target save scenario '"
+                    + FormatScenarioName(currentScenario)
+                    + "'; importing automatically because the capture was started from this save.");
             }
             ApplySnapshotAndNotify(true);
         }
@@ -255,18 +305,6 @@ namespace MoonLightQoL.Policies
                 PolicyRegenerator.ExportBaseline(component);
             }
             return true;
-        }
-
-        private static void ShowScenarioMismatchConfirm(PolicySnapshotInfo info, string currentScenario)
-        {
-            string snapshotScenario = FormatScenarioName(info?.ScenarioName);
-            string saveScenario = FormatScenarioName(currentScenario);
-            Find.WindowStack?.Add(new Dialog_MD3Confirm(
-                "MLQ.SnapshotScenarioMismatchTitle".Translate(),
-                "MLQ.SnapshotScenarioMismatchText".Translate(snapshotScenario, saveScenario).ToString(),
-                "MLQ.DialogConfirm".Translate(),
-                "MLQ.DialogCancel".Translate(),
-                () => ApplySnapshotAndNotify(true)));
         }
 
         private static void ApplySnapshotAndNotify(bool showMessage)

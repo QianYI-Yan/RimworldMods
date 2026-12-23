@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.7
+- 版本：0.5.8
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -200,6 +200,11 @@
     - `Policies/PolicySnapshotWorkflow.cs`：记录最后加载/手动保存的存档名（`SavedGameLoaderNow.LoadGameFromSaveFileNow` / `GameDataSaveLoader.SaveGame` Prefix，忽略 `Autosave-*`）；`BeginAutoCapture` 通过 `LongEventHandler.QueueLongEvent` 执行 `Current.Game.Dispose()` + `MemoryUtility.ClearAllMapsAndWorld()` + `Root_Play.SetupForQuickTestPlay()` + `PageUtility.InitGameStart()` 启动临时快速新游戏；新游戏 `StartedNewGame` 后由 `MoonLightQoLGameComponent.GameComponentUpdate` 的 `Tick()` 检测并排队调用 `GameDataSaveLoader.LoadGame(原存档)`；原存档加载完成时 `GameComponentUtility.LoadedGame` Postfix（Priority.Last）校验存档名、读取快照、场景不一致弹 `Dialog_MD3Confirm` 可选允许，然后 `ImportNewGameSnapshot` + `ExportBaseline` 写入当前存档组件（下次保存即持久化）。超时 180s/失败 `Fail()` 留在当前游戏并 `Messages.Message` 提示。自动捕获不会把临时新游戏存盘。
     - UI：`PanelPoliciesPage` 底部操作栏新增「获取新游戏方案 / 自动捕获」与「导入快照 / 导入」按钮（窄宽度用短标签）；自动按钮需当前游戏来自已保存存档（`CanAutoCaptureNow` 缓存文件存在性检查，避免每帧 IO）；导入检查缓存与场景，已有基线时二次确认替换；状态文本/颜色接入既有状态动画。新增 20 个中英 Keyed 键（93 → 113，两侧一致）。
     - 探针（Harmony + HAR + Ancot Library + Kiiro Race + MoonLightQoL + Probe）：旧存档清基线并删除 `Kiiro` 后 `old-saved baseline=False kiiroRemoved=True`；面板截图确认两按钮正常；`BeginAutoCapture=True` → `new-game-started scenario=Crashlanded` → `returned-old marker=OLD baseline=True kiiro=True entry=Kiiro<Kiiro Race> snapshots=1 errors=0`；`RESULT autosnapshot ok`。此前原始往返探针亦确认 `Root_Play.SetupForQuickTestPlay + PageUtility.InitGameStart` 可从游戏内启动快速新游戏并用 `GameDataSaveLoader.LoadGame` 返回原存档。
+  - **v0.5.8 自动捕获场景无弹窗 + 方案新旧来源标记**：
+    - 用户反馈自动快速新游戏后弹出「场景不一致」确认框（自动捕获固定 Crashlanded「迫降」，旧存档为绮罗新家园），且获取后列表出现 3 个同名「绮罗」无法区分存档旧数据与新获取数据。
+    - 自动捕获改为在销毁旧游戏前 `Current.Game.Scenario.CopyForEditing()` 复制当前存档场景；`StartQuickNewGameWithScenario` 按 `Root_Play.SetupForQuickTestPlay` 相同顺序以该场景执行 PreConfigure / 随机世界 / PostIdeoChosen，失败时回退 Crashlanded。`PolicySnapshotWorkflow.ProcessLoadedGameSnapshot` 自动返回流程不再弹场景确认框，直接应用快照（若场景仍不一致仅写日志）；面板手动「导入快照」保留场景不一致确认，替换已有基线确认不变。
+    - 方案来源标记：新增 `PolicyOrigin`（DefaultTemplate / SaveBaseline / ImportedSnapshot / SaveExisting），`PolicyTemplateSource` 与 `PolicyPreviewEntry` 携带 Origin；`ScanAll` 在来源文本追加 `" · " + OriginLabel(...)`（中英键 `MLQ.Origin*`：新获取 / 存档旧数据 / 存档基线 / 默认模板）。快照基线来源随 `MoonLightQoLGameComponent.baselineFromImportedSnapshot` 持久化（Scribe），`ImportBaseline` / `ExportBaseline` 读写该标记；`ImportNewGameSnapshot` 标记 ImportedSnapshot，`CompleteNewGameCapture` / 旧存档基线标记 SaveBaseline，`AppendDiscoveredLiveTemplates` 的存活与组件旧方案标记 SaveExisting，`GetCachedFreshTemplates` 标记 DefaultTemplate。新增 4 个中英 Keyed 键（113 → 117，两侧一致）。
+    - 探针（Harmony + HAR + Ancot Library + Kiiro Race + MoonLightQoL + Probe）：旧存档改为绮罗场景 `kiiro new home` + 修改存活 Kiiro 筛选使其与新快照指纹不同 + 清基线保存 → `BeginAutoCapture=True` → 临时新游戏场景 `kiiro new home`（快照场景一致）→ 自动返回原存档：`baseline=True compFlag=True mismatchDialogs=0 kiiro=2/1/1 markersOk=True xmlFlag=True importMarkersOk=True ... errors=0`，两个 Kiiro 条目分别为 `Kiiro Race · New capture`（origin=2）与 `Kiiro Race · Old save`（origin=3）；保存后 XML 含 `<mlqBaselineFromImportedSnapshot>True</mlqBaselineFromImportedSnapshot>`，清静态基线后 `ImportBaseline(component)` 重新扫描仍为 2/1/1，`RESULT auto058 ok`。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

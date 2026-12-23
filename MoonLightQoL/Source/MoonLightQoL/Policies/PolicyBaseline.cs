@@ -72,6 +72,7 @@ namespace MoonLightQoL.Policies
         private static HashSet<Policy> capturePreExistingRefs = new HashSet<Policy>();
         private static bool policyCaptureActive;
         private static bool hasPolicyBaseline;
+        private static bool baselineFromImportedSnapshot;
 
         private sealed class ReferenceComparer : IEqualityComparer<object>
         {
@@ -94,6 +95,7 @@ namespace MoonLightQoL.Policies
         {
             policyCaptureActive = false;
             hasPolicyBaseline = false;
+            baselineFromImportedSnapshot = false;
             baselineTemplates.Clear();
             legacyFreshTemplates.Clear();
             legacyFreshErrors.Clear();
@@ -140,6 +142,7 @@ namespace MoonLightQoL.Policies
                 return;
             }
             policyCaptureActive = false;
+            baselineFromImportedSnapshot = false;
             try
             {
                 List<CustomPolicyDefInfo> customDefs = CollectCustomPolicyDefs();
@@ -172,7 +175,8 @@ namespace MoonLightQoL.Policies
                         entries.Add(new PolicyTemplateSource
                         {
                             Template = copy,
-                            SourceLabel = string.IsNullOrEmpty(source) ? "MLQ.SourceUnknown".Translate() : source
+                            SourceLabel = string.IsNullOrEmpty(source) ? "MLQ.SourceUnknown".Translate() : source,
+                            Origin = PolicyOrigin.SaveBaseline
                         });
                         total++;
                     }
@@ -344,6 +348,7 @@ namespace MoonLightQoL.Policies
             component.baselineFoodSources.Clear();
             component.baselineDrugSources.Clear();
             component.baselineReadingSources.Clear();
+            component.baselineFromImportedSnapshot = hasPolicyBaseline && baselineFromImportedSnapshot;
             if (!hasPolicyBaseline)
             {
                 return;
@@ -388,19 +393,24 @@ namespace MoonLightQoL.Policies
         {
             baselineTemplates.Clear();
             hasPolicyBaseline = false;
+            baselineFromImportedSnapshot = false;
             if (component == null)
             {
                 return;
             }
+            PolicyOrigin origin = component.baselineFromImportedSnapshot
+                ? PolicyOrigin.ImportedSnapshot
+                : PolicyOrigin.SaveBaseline;
             int total = 0;
-            total += ImportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources);
-            total += ImportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources);
-            total += ImportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources);
-            total += ImportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources);
+            total += ImportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, origin);
+            total += ImportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, origin);
+            total += ImportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, origin);
+            total += ImportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, origin);
             hasPolicyBaseline = total > 0 && policyCaptureActive == false;
+            baselineFromImportedSnapshot = hasPolicyBaseline && component.baselineFromImportedSnapshot;
         }
 
-        private static int ImportBaselineCategory(PolicyCategory category, System.Collections.IList policies, List<string> sources)
+        private static int ImportBaselineCategory(PolicyCategory category, System.Collections.IList policies, List<string> sources, PolicyOrigin origin)
         {
             if (policies == null)
             {
@@ -426,7 +436,8 @@ namespace MoonLightQoL.Policies
                 entries.Add(new PolicyTemplateSource
                 {
                     Template = policy,
-                    SourceLabel = source
+                    SourceLabel = source,
+                    Origin = origin
                 });
             }
             if (entries.Count > 0)
@@ -454,7 +465,8 @@ namespace MoonLightQoL.Policies
                 result.Add(new PolicyTemplateSource
                 {
                     Template = copy ?? entry.Template,
-                    SourceLabel = entry.SourceLabel
+                    SourceLabel = entry.SourceLabel,
+                    Origin = entry.Origin
                 });
             }
             return result;
@@ -524,17 +536,19 @@ namespace MoonLightQoL.Policies
             }
             baselineTemplates.Clear();
             hasPolicyBaseline = false;
+            baselineFromImportedSnapshot = false;
             int total = 0;
-            total += ImportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources);
-            total += ImportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources);
-            total += ImportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources);
-            total += ImportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources);
+            total += ImportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources, PolicyOrigin.ImportedSnapshot);
+            total += ImportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources, PolicyOrigin.ImportedSnapshot);
+            total += ImportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources, PolicyOrigin.ImportedSnapshot);
+            total += ImportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources, PolicyOrigin.ImportedSnapshot);
             if (total <= 0)
             {
                 baselineTemplates.Clear();
                 return false;
             }
             hasPolicyBaseline = true;
+            baselineFromImportedSnapshot = true;
             totalImported = total;
             return true;
         }
@@ -723,7 +737,7 @@ namespace MoonLightQoL.Policies
                         OutfitDatabase db = new OutfitDatabase();
                         for (int i = 0; i < db.AllOutfits.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllOutfits[i] });
+                            templates.Add(new PolicyTemplateSource { Template = db.AllOutfits[i], Origin = PolicyOrigin.DefaultTemplate });
                         }
                         break;
                     }
@@ -732,7 +746,7 @@ namespace MoonLightQoL.Policies
                         FoodRestrictionDatabase db = new FoodRestrictionDatabase();
                         for (int i = 0; i < db.AllFoodRestrictions.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllFoodRestrictions[i] });
+                            templates.Add(new PolicyTemplateSource { Template = db.AllFoodRestrictions[i], Origin = PolicyOrigin.DefaultTemplate });
                         }
                         break;
                     }
@@ -741,7 +755,7 @@ namespace MoonLightQoL.Policies
                         DrugPolicyDatabase db = new DrugPolicyDatabase();
                         for (int i = 0; i < db.AllPolicies.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllPolicies[i] });
+                            templates.Add(new PolicyTemplateSource { Template = db.AllPolicies[i], Origin = PolicyOrigin.DefaultTemplate });
                         }
                         break;
                     }
@@ -750,7 +764,7 @@ namespace MoonLightQoL.Policies
                         ReadingPolicyDatabase db = new ReadingPolicyDatabase();
                         for (int i = 0; i < db.AllReadingPolicies.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllReadingPolicies[i] });
+                            templates.Add(new PolicyTemplateSource { Template = db.AllReadingPolicies[i], Origin = PolicyOrigin.DefaultTemplate });
                         }
                         break;
                     }

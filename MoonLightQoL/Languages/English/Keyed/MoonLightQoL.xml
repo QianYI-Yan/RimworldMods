@@ -18,7 +18,7 @@
   <MLQ.Total>Total</MLQ.Total>
 
   <MLQ.PolicyCardTitle>Regenerate Default Policies</MLQ.PolicyCardTitle>
-  <MLQ.PolicyCardDesc>Scan the default policies this game can generate (including mod-injected policies, custom PolicyDefs and GameComponent-provided policies), then append selected entries to the save's lists. Inserted names end with "（default）"; duplicates are numbered " (2)", " (3)", and so on. Existing policies stay untouched.</MLQ.PolicyCardDesc>
+  <MLQ.PolicyCardDesc>Scan the default policies this game can generate (including mod-injected policies, custom PolicyDefs and GameComponent-provided policies), then append selected entries to the save's lists. Inserted names end with "（default）"; duplicates are numbered " (2)", " (3)", and so on. Existing policies stay untouched. The source at the right of each entry is followed by its data origin: New capture = from a new-game snapshot, Old save = existing data in this save, Save baseline = this save's new-game baseline, Default template = database default template.</MLQ.PolicyCardDesc>
   <MLQ.ScanSummaryPending>Scanning generated default policies...</MLQ.ScanSummaryPending>
   <MLQ.ScanSummary>{0} total: Apparel {1} / Food {2} / Drug {3} / Reading {4}</MLQ.ScanSummary>
   <MLQ.ScanError>Scan failed: {0}</MLQ.ScanError>
@@ -36,6 +36,10 @@
   <MLQ.SelectNoneShort>None</MLQ.SelectNoneShort>
   <MLQ.SelectedCount>Selected {0} / {1}</MLQ.SelectedCount>
   <MLQ.SourceUnknown>Unknown source</MLQ.SourceUnknown>
+  <MLQ.OriginDefaultTemplate>Default template</MLQ.OriginDefaultTemplate>
+  <MLQ.OriginSaveBaseline>Save baseline</MLQ.OriginSaveBaseline>
+  <MLQ.OriginImportedSnapshot>New capture</MLQ.OriginImportedSnapshot>
+  <MLQ.OriginSaveExisting>Old save</MLQ.OriginSaveExisting>
   <MLQ.InsertSelected>Insert selected</MLQ.InsertSelected>
   <MLQ.InsertAll>Insert all</MLQ.InsertAll>
 
@@ -53,13 +57,13 @@
   <MLQ.SnapshotAutoShort>Auto capture</MLQ.SnapshotAutoShort>
   <MLQ.SnapshotImport>Import snapshot</MLQ.SnapshotImport>
   <MLQ.SnapshotImportShort>Import</MLQ.SnapshotImportShort>
-  <MLQ.SnapshotAutoTip>Abandon unsaved progress, automatically start a quick new game to capture all default policies, then reload the current save and import the snapshot. The current game must have been loaded from a saved game.</MLQ.SnapshotAutoTip>
+  <MLQ.SnapshotAutoTip>Abandon unsaved progress, automatically start a quick new game using the current save's scenario to capture all default policies, then reload the current save and import the snapshot. The current game must have been loaded from a saved game.</MLQ.SnapshotAutoTip>
   <MLQ.SnapshotImportTip>Import the new-game default-policy snapshot captured earlier into this save without changing existing policies.</MLQ.SnapshotImportTip>
   <MLQ.SnapshotNeedPlayingSave>Load a save before capturing new-game policies</MLQ.SnapshotNeedPlayingSave>
   <MLQ.SnapshotNeedSavedGame>This game was not loaded from a saved file, so it cannot be reloaded automatically. Save the game first.</MLQ.SnapshotNeedSavedGame>
   <MLQ.SnapshotBusy>Auto new-game capture is already in progress</MLQ.SnapshotBusy>
   <MLQ.SnapshotAutoConfirmTitle>Capture New-Game Policies</MLQ.SnapshotAutoConfirmTitle>
-  <MLQ.SnapshotAutoConfirmText>Unsaved progress will be discarded. A quick new game will be started to capture all default policies, then save "{0}" will be reloaded and the snapshot imported. Continue?</MLQ.SnapshotAutoConfirmText>
+  <MLQ.SnapshotAutoConfirmText>Unsaved progress will be discarded. A quick new game will be started using the current save's scenario to capture all default policies, then save "{0}" will be reloaded and the snapshot imported. Continue?</MLQ.SnapshotAutoConfirmText>
   <MLQ.SnapshotAutoFailed>Failed to capture new-game policies automatically. You have been left in the current game; please handle it manually (see log).</MLQ.SnapshotAutoFailed>
   <MLQ.SnapshotScenarioMismatchTitle>Scenario Mismatch</MLQ.SnapshotScenarioMismatchTitle>
   <MLQ.SnapshotScenarioMismatchText>The new-game snapshot was captured in scenario "{0}", while the current save uses scenario "{1}". Import this snapshot anyway?</MLQ.SnapshotScenarioMismatchText>

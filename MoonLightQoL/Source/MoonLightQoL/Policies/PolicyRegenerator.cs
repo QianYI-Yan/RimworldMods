@@ -19,12 +19,21 @@ namespace MoonLightQoL.Policies
         Reading = 8
     }
 
+    public enum PolicyOrigin
+    {
+        DefaultTemplate,
+        SaveBaseline,
+        ImportedSnapshot,
+        SaveExisting
+    }
+
     public sealed class PolicyPreviewEntry
     {
         public PolicyCategory Category;
         public int Index;
         public string Label;
         public string SourceLabel;
+        public PolicyOrigin Origin;
         public Policy Template;
         public bool Selected;
         public float SelectionAnim;
@@ -104,6 +113,7 @@ namespace MoonLightQoL.Policies
         {
             public Policy Template;
             public string SourceLabel;
+            public PolicyOrigin Origin;
         }
 
         private sealed class CustomPolicyDefInfo
@@ -123,6 +133,23 @@ namespace MoonLightQoL.Policies
         public static bool CanInsertNow()
         {
             return Current.Game != null && Current.ProgramState == ProgramState.Playing;
+        }
+
+        public static string OriginLabel(PolicyOrigin origin)
+        {
+            switch (origin)
+            {
+                case PolicyOrigin.SaveBaseline:
+                    return "MLQ.OriginSaveBaseline".Translate();
+                case PolicyOrigin.ImportedSnapshot:
+                    return "MLQ.OriginImportedSnapshot".Translate();
+                case PolicyOrigin.SaveExisting:
+                    return "MLQ.OriginSaveExisting".Translate();
+                case PolicyOrigin.DefaultTemplate:
+                    return "MLQ.OriginDefaultTemplate".Translate();
+                default:
+                    return null;
+            }
         }
 
         public static string CategoryName(PolicyCategory category)
@@ -181,14 +208,21 @@ namespace MoonLightQoL.Policies
                         {
                             continue;
                         }
+                        string sourceLabel = !string.IsNullOrEmpty(template.SourceLabel)
+                            ? template.SourceLabel
+                            : ResolveSourceLabel(category, template.Template);
+                        string originLabel = OriginLabel(template.Origin);
+                        if (!string.IsNullOrEmpty(originLabel))
+                        {
+                            sourceLabel = sourceLabel + " · " + originLabel;
+                        }
                         preview.Entries.Add(new PolicyPreviewEntry
                         {
                             Category = category,
                             Index = i,
                             Label = NormalizeSourceLabel(template.Template),
-                            SourceLabel = !string.IsNullOrEmpty(template.SourceLabel)
-                                ? template.SourceLabel
-                                : ResolveSourceLabel(category, template.Template),
+                            SourceLabel = sourceLabel,
+                            Origin = template.Origin,
                             Template = template.Template,
                             Selected = false
                         });
@@ -747,7 +781,8 @@ namespace MoonLightQoL.Policies
                 templates.Add(new PolicyTemplateSource
                 {
                     Template = templateCopy,
-                    SourceLabel = string.IsNullOrEmpty(source) ? "MLQ.SourceUnknown".Translate() : source
+                    SourceLabel = string.IsNullOrEmpty(source) ? "MLQ.SourceUnknown".Translate() : source,
+                    Origin = PolicyOrigin.SaveExisting
                 });
             }
         }

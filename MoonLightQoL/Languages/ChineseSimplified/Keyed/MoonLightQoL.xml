@@ -18,7 +18,7 @@
   <MLQ.Total>总计</MLQ.Total>
 
   <MLQ.PolicyCardTitle>重新生成默认方案</MLQ.PolicyCardTitle>
-  <MLQ.PolicyCardDesc>扫描当前游戏实际可生成的默认方案（含模组注入方案、自定义 PolicyDef 与 GameComponent 提供的方案），逐条勾选或全部插入到存档对应列表底部。插入名称追加「（default）」，重名按 Windows 资源管理器规则编号为「 (2)」「 (3)」……已有方案不变。</MLQ.PolicyCardDesc>
+  <MLQ.PolicyCardDesc>扫描当前游戏实际可生成的默认方案（含模组注入方案、自定义 PolicyDef 与 GameComponent 提供的方案），逐条勾选或全部插入到存档对应列表底部。插入名称追加「（default）」，重名按 Windows 资源管理器规则编号为「 (2)」「 (3)」……已有方案不变。条目右侧标注来源与数据来源：新获取＝来自新游戏快照，存档旧数据＝当前存档原有方案，存档基线＝本存档新游戏基线，默认模板＝数据库默认模板。</MLQ.PolicyCardDesc>
   <MLQ.ScanSummaryPending>正在扫描可生成的默认方案……</MLQ.ScanSummaryPending>
   <MLQ.ScanSummary>共 {0} 项：着装 {1} / 食物 {2} / 用药 {3} / 阅读 {4}</MLQ.ScanSummary>
   <MLQ.ScanError>扫描失败：{0}</MLQ.ScanError>
@@ -36,6 +36,10 @@
   <MLQ.SelectNoneShort>清空</MLQ.SelectNoneShort>
   <MLQ.SelectedCount>已选 {0} / {1}</MLQ.SelectedCount>
   <MLQ.SourceUnknown>未知来源</MLQ.SourceUnknown>
+  <MLQ.OriginDefaultTemplate>默认模板</MLQ.OriginDefaultTemplate>
+  <MLQ.OriginSaveBaseline>存档基线</MLQ.OriginSaveBaseline>
+  <MLQ.OriginImportedSnapshot>新获取</MLQ.OriginImportedSnapshot>
+  <MLQ.OriginSaveExisting>存档旧数据</MLQ.OriginSaveExisting>
   <MLQ.InsertSelected>插入所选方案</MLQ.InsertSelected>
   <MLQ.InsertAll>插入全部方案</MLQ.InsertAll>
 
@@ -53,13 +57,13 @@
   <MLQ.SnapshotAutoShort>自动捕获</MLQ.SnapshotAutoShort>
   <MLQ.SnapshotImport>导入快照</MLQ.SnapshotImport>
   <MLQ.SnapshotImportShort>导入</MLQ.SnapshotImportShort>
-  <MLQ.SnapshotAutoTip>放弃当前未保存进度，自动快速开始一局新游戏以捕获完整默认方案，完成后自动重新加载当前存档并导入快照。需要当前游戏来自已保存的存档。</MLQ.SnapshotAutoTip>
+  <MLQ.SnapshotAutoTip>放弃当前未保存进度，按当前存档场景自动快速开始一局新游戏以捕获完整默认方案，完成后自动重新加载当前存档并导入快照。需要当前游戏来自已保存的存档。</MLQ.SnapshotAutoTip>
   <MLQ.SnapshotImportTip>把之前开新游戏时自动保存的默认方案快照导入当前存档（不会改动现有方案列表）。</MLQ.SnapshotImportTip>
   <MLQ.SnapshotNeedPlayingSave>请先进入存档再获取新游戏方案</MLQ.SnapshotNeedPlayingSave>
   <MLQ.SnapshotNeedSavedGame>当前游戏不是从已保存的存档载入，无法自动返回；请先保存当前存档</MLQ.SnapshotNeedSavedGame>
   <MLQ.SnapshotBusy>正在自动捕获新游戏方案，请稍候</MLQ.SnapshotBusy>
   <MLQ.SnapshotAutoConfirmTitle>自动获取新游戏方案</MLQ.SnapshotAutoConfirmTitle>
-  <MLQ.SnapshotAutoConfirmText>将放弃当前未保存的进度，自动开始一局快速新游戏以捕获完整默认方案；完成后会自动重新加载存档「{0}」并导入快照。是否继续？</MLQ.SnapshotAutoConfirmText>
+  <MLQ.SnapshotAutoConfirmText>将放弃当前未保存的进度，按当前存档场景自动开始一局快速新游戏以捕获完整默认方案；完成后会自动重新加载存档「{0}」并导入快照。是否继续？</MLQ.SnapshotAutoConfirmText>
   <MLQ.SnapshotAutoFailed>自动获取新游戏方案失败，已留在当前游戏，请手动处理（详见日志）</MLQ.SnapshotAutoFailed>
   <MLQ.SnapshotScenarioMismatchTitle>场景不一致</MLQ.SnapshotScenarioMismatchTitle>
   <MLQ.SnapshotScenarioMismatchText>新游戏快照来自场景「{0}」，当前存档场景为「{1}」。是否仍要导入该快照？</MLQ.SnapshotScenarioMismatchText>
