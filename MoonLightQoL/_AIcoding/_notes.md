@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.9
+- 版本：0.5.10
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -218,6 +218,11 @@
       - Probe B（Harmony + MoonLightQoL + Probe，Odyssey `TheGravship`）：`pre-map-init tileValid=True layer='Orbit' mapGen='OrbitalRelay' chooseRandomCalls=0`；临时地图 `layer='Orbit' mapGen='OrbitalRelay'`；自动返回成功；`RESULT auto059b ok`。
       - Probe C（Harmony + MoonLightQoL + Probe）：保存 A 后开未保存新档 B → `idle=True lastKnown='' canAutoCapture=False`；保存 B 后注入一次 `Game.InitNewGame` 异常 → `go-to-main-menu` 后 `idle=True lastKnown=''`；再手动开新档 C → `idle=True lastKnown=''` 且未被带回旧档；反射令牌测试 `stateAfter=0`；`RESULT auto059c ok`。
       - Probe D（Harmony + MoonLightQoL + Probe）：强制 `TryCopyCurrentScenario` 返回 Crashlanded（目标 `The Gravship`）→ 自动返回取消导入，`savebaseline=27` 不变、`compFlag=False compKind=1 dialogs=0 snapshotFileExists=True`；注入 `WorldGenerator.GenerateWorld` 异常走回退 → 同样 `savebaseline=27` 不变、`snapshotFileExists=False`（回退不写快照）、`dialogs=0`；`RESULT auto059d ok`。
+  - **v0.5.10 插入全部二次确认 + 快照/基线说明与路径提示**：
+    - 用户反馈：「插入全部方案」需要二次确认；「替换现有方案基线」弹窗文案太模糊，并询问全局快照数据存储位置。
+    - `PanelPoliciesPage`：「插入全部方案」按钮改为 `OnInsertAllClicked()`，弹出 `Dialog_MD3Confirm`（标题「插入全部方案？」、显示当前列表总数、说明追加到对应类型底部并追加「（default）」/ Windows 资源管理器重名编号、已有方案不改动），确认后才 `DoInsert(true)`；「插入所选方案」保持直接插入。
+    - 文案澄清：`MLQ.SnapshotReplaceConfirmTitle/Text` 改为「替换现有方案补全基线」，明确基线只是本面板「重新生成默认方案」的候选模板，替换不会改动现有着装/食物/用药/阅读方案、殖民者分配或意识形态。`MLQ.SnapshotImportTip` 追加 `{0}` 参数显示 `GenFilePaths.ConfigFolderPath` 实际路径（文件名 `MoonLightQoL_NewGameSnapshot_<环境哈希>.xml`；Windows 实际为 `%USERPROFILE%\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Config\`；本机确认存在 4 个环境哈希快照文件）。
+    - 新增中英 2 键（`MLQ.InsertAllConfirmTitle/Text`，120 → 122，键集一致无重复）；About / README 同步至 0.5.10。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

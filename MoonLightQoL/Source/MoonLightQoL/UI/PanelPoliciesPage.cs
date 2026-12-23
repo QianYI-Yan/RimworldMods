@@ -589,7 +589,7 @@ namespace MoonLightQoL.UI
             {
                 OnSnapshotImportClicked();
             }
-            TooltipHandler.TipRegion(importButton, "MLQ.SnapshotImportTip".Translate());
+            TooltipHandler.TipRegion(importButton, "MLQ.SnapshotImportTip".Translate(GenFilePaths.ConfigFolderPath));
 
             Rect textRect = new Rect(importButton.xMax + 10f, bar.y + 6f, Mathf.Max(40f, selectedButton.x - gap - importButton.xMax - 14f), bar.height - 12f);
 
@@ -603,7 +603,7 @@ namespace MoonLightQoL.UI
             }
             if (DrawButton(allButton, "MLQ.InsertAll".Translate(), false, canInsert && total > 0, 6202))
             {
-                DoInsert(true);
+                OnInsertAllClicked();
             }
 
             string selectedText = "MLQ.SelectedCount".Translate(selected, total);
@@ -819,6 +819,17 @@ namespace MoonLightQoL.UI
             {
                 preview.Entries[i].Selected = selected;
             }
+        }
+
+        private void OnInsertAllClicked()
+        {
+            int total = scanResult?.TotalCount ?? 0;
+            Find.WindowStack.Add(new Dialog_MD3Confirm(
+                "MLQ.InsertAllConfirmTitle".Translate(),
+                "MLQ.InsertAllConfirmText".Translate(total).ToString(),
+                "MLQ.DialogConfirm".Translate(),
+                "MLQ.DialogCancel".Translate(),
+                () => DoInsert(true)));
         }
 
         private void DoInsert(bool insertAll)

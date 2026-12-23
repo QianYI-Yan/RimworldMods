@@ -43,6 +43,8 @@
   <MLQ.OriginLegacyBaseline>Legacy baseline</MLQ.OriginLegacyBaseline>
   <MLQ.InsertSelected>Insert selected</MLQ.InsertSelected>
   <MLQ.InsertAll>Insert all</MLQ.InsertAll>
+  <MLQ.InsertAllConfirmTitle>Insert All Policies?</MLQ.InsertAllConfirmTitle>
+  <MLQ.InsertAllConfirmText>All {0} policies currently listed will be appended to the bottom of the matching lists in this save. Inserted names get the "（default）" suffix and duplicate numbering follows Windows Explorer rules; existing policies are not modified. Continue?</MLQ.InsertAllConfirmText>
 
   <MLQ.NoActiveSave>Load a save before inserting policies</MLQ.NoActiveSave>
   <MLQ.NoGeneratedPolicies>This game has no generated default policies</MLQ.NoGeneratedPolicies>
@@ -59,7 +61,7 @@
   <MLQ.SnapshotImport>Import snapshot</MLQ.SnapshotImport>
   <MLQ.SnapshotImportShort>Import</MLQ.SnapshotImportShort>
   <MLQ.SnapshotAutoTip>Abandon unsaved progress, automatically start a quick new game using the current save's scenario and player primary ideoligion to capture all default policies, then reload the current save and import the snapshot. The current game must have been loaded from a saved game; if startup falls back or the scenario differs, the import is canceled and the existing baseline is kept unchanged.</MLQ.SnapshotAutoTip>
-  <MLQ.SnapshotImportTip>Import the new-game default-policy snapshot captured earlier into this save without changing existing policies.</MLQ.SnapshotImportTip>
+  <MLQ.SnapshotImportTip>Import the global new-game default-policy snapshot captured earlier into this save without changing existing policies. Global snapshots are stored in the game Config folder: {0} (files named MoonLightQoL_NewGameSnapshot_&lt;environment hash&gt;.xml).</MLQ.SnapshotImportTip>
   <MLQ.SnapshotNeedPlayingSave>Load a save before capturing new-game policies</MLQ.SnapshotNeedPlayingSave>
   <MLQ.SnapshotNeedSavedGame>This game was not loaded from a saved file, so it cannot be reloaded automatically. Save the game first.</MLQ.SnapshotNeedSavedGame>
   <MLQ.SnapshotBusy>Auto new-game capture is already in progress</MLQ.SnapshotBusy>
@@ -68,8 +70,8 @@
   <MLQ.SnapshotAutoFailed>Failed to capture new-game policies automatically. You have been left in the current game; please handle it manually (see log).</MLQ.SnapshotAutoFailed>
   <MLQ.SnapshotScenarioMismatchTitle>Scenario Mismatch</MLQ.SnapshotScenarioMismatchTitle>
   <MLQ.SnapshotScenarioMismatchText>The new-game snapshot was captured in scenario "{0}", while the current save uses scenario "{1}". Import this snapshot anyway?</MLQ.SnapshotScenarioMismatchText>
-  <MLQ.SnapshotReplaceConfirmTitle>Replace Policy Baseline</MLQ.SnapshotReplaceConfirmTitle>
-  <MLQ.SnapshotReplaceConfirmText>This save already has a policy baseline. Importing the {0}-policy new-game snapshot will replace it (existing policies stay untouched). Continue?</MLQ.SnapshotReplaceConfirmText>
+  <MLQ.SnapshotReplaceConfirmTitle>Replace Policy Completion Baseline</MLQ.SnapshotReplaceConfirmTitle>
+  <MLQ.SnapshotReplaceConfirmText>This save already has a default-policy completion template (baseline), used only by the Regenerate Default Policies candidate list in this panel. Importing the {0}-policy new-game snapshot will replace that template. It will not change your existing apparel, food, drug or reading policies, colonist assignments, or ideoligion. Continue?</MLQ.SnapshotReplaceConfirmText>
   <MLQ.SnapshotImportMissing>No new-game policy snapshot is available. Start a new game once with the same mods and language first.</MLQ.SnapshotImportMissing>
   <MLQ.SnapshotImportFailed>Failed to import the new-game policy snapshot (see log)</MLQ.SnapshotImportFailed>
   <MLQ.SnapshotImported>Imported new-game snapshot: {0} default policies</MLQ.SnapshotImported>

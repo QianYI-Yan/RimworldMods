@@ -43,6 +43,8 @@
   <MLQ.OriginLegacyBaseline>旧版基线</MLQ.OriginLegacyBaseline>
   <MLQ.InsertSelected>插入所选方案</MLQ.InsertSelected>
   <MLQ.InsertAll>插入全部方案</MLQ.InsertAll>
+  <MLQ.InsertAllConfirmTitle>插入全部方案？</MLQ.InsertAllConfirmTitle>
+  <MLQ.InsertAllConfirmText>将把当前列表中的 {0} 项方案全部追加到当前存档对应类型列表的底部；插入名称会追加「（default）」并按 Windows 资源管理器规则编号，已有方案不会被修改。是否继续？</MLQ.InsertAllConfirmText>
 
   <MLQ.NoActiveSave>请先进入存档后再插入方案</MLQ.NoActiveSave>
   <MLQ.NoGeneratedPolicies>当前游戏没有可生成的默认方案</MLQ.NoGeneratedPolicies>
@@ -59,7 +61,7 @@
   <MLQ.SnapshotImport>导入快照</MLQ.SnapshotImport>
   <MLQ.SnapshotImportShort>导入</MLQ.SnapshotImportShort>
   <MLQ.SnapshotAutoTip>放弃当前未保存进度，按当前存档场景与玩家主意识形态自动快速开始一局新游戏以捕获完整默认方案，完成后自动重新加载当前存档并导入快照。需要当前游戏来自已保存的存档；若启动回退或场景不一致，将取消导入并保持原基线不变。</MLQ.SnapshotAutoTip>
-  <MLQ.SnapshotImportTip>把之前开新游戏时自动保存的默认方案快照导入当前存档（不会改动现有方案列表）。</MLQ.SnapshotImportTip>
+  <MLQ.SnapshotImportTip>把之前开新游戏时自动保存的全局默认方案快照导入当前存档（不会改动现有方案列表）。全局快照保存在游戏配置目录：{0}（文件名 MoonLightQoL_NewGameSnapshot_&lt;环境哈希&gt;.xml）。</MLQ.SnapshotImportTip>
   <MLQ.SnapshotNeedPlayingSave>请先进入存档再获取新游戏方案</MLQ.SnapshotNeedPlayingSave>
   <MLQ.SnapshotNeedSavedGame>当前游戏不是从已保存的存档载入，无法自动返回；请先保存当前存档</MLQ.SnapshotNeedSavedGame>
   <MLQ.SnapshotBusy>正在自动捕获新游戏方案，请稍候</MLQ.SnapshotBusy>
@@ -68,8 +70,8 @@
   <MLQ.SnapshotAutoFailed>自动获取新游戏方案失败，已留在当前游戏，请手动处理（详见日志）</MLQ.SnapshotAutoFailed>
   <MLQ.SnapshotScenarioMismatchTitle>场景不一致</MLQ.SnapshotScenarioMismatchTitle>
   <MLQ.SnapshotScenarioMismatchText>新游戏快照来自场景「{0}」，当前存档场景为「{1}」。是否仍要导入该快照？</MLQ.SnapshotScenarioMismatchText>
-  <MLQ.SnapshotReplaceConfirmTitle>替换现有方案基线</MLQ.SnapshotReplaceConfirmTitle>
-  <MLQ.SnapshotReplaceConfirmText>当前存档已有方案基线；导入 {0} 项新游戏快照会替换该基线（不会改动现有方案列表）。是否继续？</MLQ.SnapshotReplaceConfirmText>
+  <MLQ.SnapshotReplaceConfirmTitle>替换现有方案补全基线</MLQ.SnapshotReplaceConfirmTitle>
+  <MLQ.SnapshotReplaceConfirmText>当前存档已有一份默认方案补全模板（基线），仅用于本面板「重新生成默认方案」的候选列表。导入这份包含 {0} 项方案的新游戏快照会替换这份补全模板；不会修改你现有的着装 / 食物 / 用药 / 阅读方案、殖民者分配或意识形态。是否继续？</MLQ.SnapshotReplaceConfirmText>
   <MLQ.SnapshotImportMissing>没有可用的新游戏方案快照；请先以相同模组与语言开一局新游戏</MLQ.SnapshotImportMissing>
   <MLQ.SnapshotImportFailed>导入新游戏方案快照失败（详见日志）</MLQ.SnapshotImportFailed>
   <MLQ.SnapshotImported>已导入新游戏快照：{0} 项默认方案</MLQ.SnapshotImported>
