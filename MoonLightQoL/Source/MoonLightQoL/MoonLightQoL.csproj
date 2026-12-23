@@ -34,6 +34,7 @@
     <Compile Include="ManyCats\Patch_ManyCats_ChunkStackBypass.cs" />
     <Compile Include="Policies\PolicyRegenerator.cs" />
     <Compile Include="Policies\PolicyBaseline.cs" />
+    <Compile Include="Policies\PolicySnapshotWorkflow.cs" />
     <Compile Include="Storage\StorageResetUtility.cs" />
     <Compile Include="Patches\Patch_PlaySettings_OpenPanelButton.cs" />
     <Compile Include="Patches\Patch_RenamePolicy.cs" />

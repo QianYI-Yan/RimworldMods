@@ -571,7 +571,27 @@ namespace MoonLightQoL.UI
             float selectedWidth = 172f;
             Rect allButton = new Rect(bar.xMax - pad - allWidth, buttonY, allWidth, buttonHeight);
             Rect selectedButton = new Rect(allButton.x - gap - selectedWidth, buttonY, selectedWidth, buttonHeight);
-            Rect textRect = new Rect(bar.x + 14f, bar.y + 6f, Mathf.Max(40f, selectedButton.x - gap - bar.x - 26f), bar.height - 12f);
+
+            bool compactSnapshotButtons = bar.width < 860f;
+            float autoWidth = compactSnapshotButtons ? 108f : 136f;
+            float importWidth = compactSnapshotButtons ? 86f : 108f;
+            Rect autoButton = new Rect(bar.x + 14f, buttonY, autoWidth, buttonHeight);
+            Rect importButton = new Rect(autoButton.xMax + 8f, buttonY, importWidth, buttonHeight);
+            string autoLabel = (compactSnapshotButtons ? "MLQ.SnapshotAutoShort" : "MLQ.SnapshotAuto").Translate();
+            string importLabel = (compactSnapshotButtons ? "MLQ.SnapshotImportShort" : "MLQ.SnapshotImport").Translate();
+            bool canAuto = PolicySnapshotWorkflow.CanAutoCaptureNow();
+            if (DrawButton(autoButton, autoLabel, false, canAuto, 6203))
+            {
+                OnSnapshotAutoClicked();
+            }
+            TooltipHandler.TipRegion(autoButton, "MLQ.SnapshotAutoTip".Translate());
+            if (DrawButton(importButton, importLabel, false, PolicyRegenerator.CanInsertNow(), 6204))
+            {
+                OnSnapshotImportClicked();
+            }
+            TooltipHandler.TipRegion(importButton, "MLQ.SnapshotImportTip".Translate());
+
+            Rect textRect = new Rect(importButton.xMax + 10f, bar.y + 6f, Mathf.Max(40f, selectedButton.x - gap - importButton.xMax - 14f), bar.height - 12f);
 
             int selected = CountSelectedEntries();
             int total = scanResult?.TotalCount ?? 0;
@@ -705,6 +725,10 @@ namespace MoonLightQoL.UI
             {
                 return "MLQ.NoActiveSave".Translate();
             }
+            if (!string.IsNullOrEmpty(policySnapshotStatusText))
+            {
+                return policySnapshotStatusText;
+            }
             if (scanResult == null || scanResult.TotalCount == 0)
             {
                 return "MLQ.NoGeneratedPolicies".Translate();
@@ -725,6 +749,10 @@ namespace MoonLightQoL.UI
             if (!PolicyRegenerator.CanInsertNow())
             {
                 return MD3Theme.Error;
+            }
+            if (!string.IsNullOrEmpty(policySnapshotStatusText))
+            {
+                return policySnapshotStatusError ? MD3Theme.Error : MD3Theme.Primary;
             }
             return MD3Theme.OnSurfaceVariant;
         }
@@ -797,6 +825,8 @@ namespace MoonLightQoL.UI
         {
             PolicyInsertResult result = PolicyRegenerator.InsertSelected(scanResult, insertAll);
             lastInsertResult = result;
+            policySnapshotStatusText = string.Empty;
+            policySnapshotStatusError = false;
             if (result.TotalAdded > 0)
             {
                 Messages.Message("MLQ.InsertMessage".Translate(result.TotalAdded).ToString(), MessageTypeDefOf.PositiveEvent, false);
@@ -805,6 +835,85 @@ namespace MoonLightQoL.UI
             {
                 Messages.Message("MLQ.InsertMessageFailed".Translate(result.Errors.Count, result.Errors[0]).ToString(), MessageTypeDefOf.RejectInput, false);
             }
+        }
+
+        private void OnSnapshotAutoClicked()
+        {
+            if (!PolicySnapshotWorkflow.CanStartAutoCapture(out string reason))
+            {
+                SetPolicySnapshotStatus(reason, true);
+                return;
+            }
+            string target = PolicySnapshotWorkflow.LastKnownSaveFileName;
+            Find.WindowStack.Add(new Dialog_MD3Confirm(
+                "MLQ.SnapshotAutoConfirmTitle".Translate(),
+                "MLQ.SnapshotAutoConfirmText".Translate(target).ToString(),
+                "MLQ.DialogConfirm".Translate(),
+                "MLQ.DialogCancel".Translate(),
+                () =>
+                {
+                    if (!PolicySnapshotWorkflow.BeginAutoCapture())
+                    {
+                        Messages.Message("MLQ.SnapshotAutoFailed".Translate(), MessageTypeDefOf.RejectInput, false);
+                    }
+                }));
+        }
+
+        private void OnSnapshotImportClicked()
+        {
+            if (!PolicyRegenerator.CanInsertNow())
+            {
+                SetPolicySnapshotStatus("MLQ.NoActiveSave".Translate(), true);
+                return;
+            }
+            if (!PolicyRegenerator.TryGetNewGameSnapshotInfo(out PolicySnapshotInfo info))
+            {
+                SetPolicySnapshotStatus("MLQ.SnapshotImportMissing".Translate(), true);
+                return;
+            }
+            string currentScenario = Current.Game?.Scenario?.name ?? string.Empty;
+            if (!PolicySnapshotWorkflow.ScenarioNamesMatch(info.ScenarioName, currentScenario))
+            {
+                Find.WindowStack.Add(new Dialog_MD3Confirm(
+                    "MLQ.SnapshotScenarioMismatchTitle".Translate(),
+                    "MLQ.SnapshotScenarioMismatchText".Translate(
+                        PolicySnapshotWorkflow.FormatScenarioName(info.ScenarioName),
+                        PolicySnapshotWorkflow.FormatScenarioName(currentScenario)).ToString(),
+                    "MLQ.DialogConfirm".Translate(),
+                    "MLQ.DialogCancel".Translate(),
+                    ApplyImportedSnapshotFromPanel));
+                return;
+            }
+            if (PolicyRegenerator.HasPolicyBaseline())
+            {
+                Find.WindowStack.Add(new Dialog_MD3Confirm(
+                    "MLQ.SnapshotReplaceConfirmTitle".Translate(),
+                    "MLQ.SnapshotReplaceConfirmText".Translate(info.TotalCount).ToString(),
+                    "MLQ.DialogConfirm".Translate(),
+                    "MLQ.DialogCancel".Translate(),
+                    ApplyImportedSnapshotFromPanel));
+                return;
+            }
+            ApplyImportedSnapshotFromPanel();
+        }
+
+        private void ApplyImportedSnapshotFromPanel()
+        {
+            if (!PolicySnapshotWorkflow.ApplyCachedSnapshot(out int total, out string error))
+            {
+                SetPolicySnapshotStatus(error, true);
+                return;
+            }
+            RescanPolicies();
+            SetPolicySnapshotStatus("MLQ.SnapshotImported".Translate(total), false);
+            Messages.Message("MLQ.SnapshotApplied".Translate(total), MessageTypeDefOf.PositiveEvent, false);
+        }
+
+        private void SetPolicySnapshotStatus(string text, bool error)
+        {
+            lastInsertResult = null;
+            policySnapshotStatusText = text ?? string.Empty;
+            policySnapshotStatusError = error;
         }
     }
 }

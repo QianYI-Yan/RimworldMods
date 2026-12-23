@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.6
+- 版本：0.5.7
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -194,6 +194,12 @@
     - `MoonLightQoLMod` 增加 `settingsDirty`（`MarkSettingsDirty` / `SaveSettings` / `SaveSettingsIfDirty`），面板 `PreClose` 仅在设置确有未保存变更时写盘；功能 / 储物开关仍在点击时立即保存。
     - `_templates/md3-ui-lib/MD3Text.cs` 同步已知高度 `DrawWrappedText` 重载。
   - **v0.5.6 旧存档删除模组方案后可恢复补全**：用户反馈旧存档（无 0.4.0+ 新游戏基线）中原版方案界面删除绮罗种族着装 `Kiiro`（由 Ancot Library `GameComponent_AncotLibrary.StartedNewGame()` 生成并存入 `raceApparelPolicy` 字典）后，面板补全列表消失。根因是旧存档回退路径 `AppendDiscoveredLiveTemplates` 只以当前存活方案列表 `GetLivePolicies()` 为入口，`CollectComponentReferencedPolicies` 虽已从组件字典收集到被删方案引用，却因不在存活列表而被过滤。修复：候选集合扩展为「存活方案（Def 标签匹配/组件引用）」+「组件引用且类型匹配的任意方案（含已从数据库删除者）」，优先用 `*PolicyDef` 匹配来源，其次组件程序集来源，并按既有结构指纹去重。探针（Harmony + HAR + Ancot Library + Kiiro Race + MoonLightQoL）：`ClearBaselineState()` 模拟旧存档后删除 `Kiiro`，`component-dict-count=1 kiiro-hits=1`，删除前后 `ScanAll()` 均列出 `Kiiro <Kiiro Race>`，`errors=0`。
+  - **v0.5.7 自动获取新游戏方案 + 全局快照缓存**：
+    - 需求：旧存档（无基线）删除模组方案后，用户希望能「点一下自动去新游戏捕获真实默认方案，再自动回到原存档」；确认行为：不保存当前未保存进度、用游戏内快速开局（Crashlanded + 随机世界/地图）、失败/超时留在新游戏并提示手动处理、语言必须一致、场景不一致时可选择是否仍导入。
+    - `Policies/PolicyBaseline.cs`：新增 `PolicyNewGameSnapshot`（四类方案 + 来源 + 环境 metadata）与全局快照文件（`Config/MoonLightQoL_NewGameSnapshot_<sha256>.xml`，哈希含游戏版本、语言、运行模组 packageId+ModVersion 及顺序；使用 Scribe + 原子替换，不写存档）；`CompleteNewGameCapture` 成功后自动写快照；新增 `BuildNewGameSnapshot` / `TryGetNewGameSnapshotInfo` / `ImportNewGameSnapshot`，`HasPolicyBaseline` 改 public。
+    - `Policies/PolicySnapshotWorkflow.cs`：记录最后加载/手动保存的存档名（`SavedGameLoaderNow.LoadGameFromSaveFileNow` / `GameDataSaveLoader.SaveGame` Prefix，忽略 `Autosave-*`）；`BeginAutoCapture` 通过 `LongEventHandler.QueueLongEvent` 执行 `Current.Game.Dispose()` + `MemoryUtility.ClearAllMapsAndWorld()` + `Root_Play.SetupForQuickTestPlay()` + `PageUtility.InitGameStart()` 启动临时快速新游戏；新游戏 `StartedNewGame` 后由 `MoonLightQoLGameComponent.GameComponentUpdate` 的 `Tick()` 检测并排队调用 `GameDataSaveLoader.LoadGame(原存档)`；原存档加载完成时 `GameComponentUtility.LoadedGame` Postfix（Priority.Last）校验存档名、读取快照、场景不一致弹 `Dialog_MD3Confirm` 可选允许，然后 `ImportNewGameSnapshot` + `ExportBaseline` 写入当前存档组件（下次保存即持久化）。超时 180s/失败 `Fail()` 留在当前游戏并 `Messages.Message` 提示。自动捕获不会把临时新游戏存盘。
+    - UI：`PanelPoliciesPage` 底部操作栏新增「获取新游戏方案 / 自动捕获」与「导入快照 / 导入」按钮（窄宽度用短标签）；自动按钮需当前游戏来自已保存存档（`CanAutoCaptureNow` 缓存文件存在性检查，避免每帧 IO）；导入检查缓存与场景，已有基线时二次确认替换；状态文本/颜色接入既有状态动画。新增 20 个中英 Keyed 键（93 → 113，两侧一致）。
+    - 探针（Harmony + HAR + Ancot Library + Kiiro Race + MoonLightQoL + Probe）：旧存档清基线并删除 `Kiiro` 后 `old-saved baseline=False kiiroRemoved=True`；面板截图确认两按钮正常；`BeginAutoCapture=True` → `new-game-started scenario=Crashlanded` → `returned-old marker=OLD baseline=True kiiro=True entry=Kiiro<Kiiro Race> snapshots=1 errors=0`；`RESULT autosnapshot ok`。此前原始往返探针亦确认 `Root_Play.SetupForQuickTestPlay + PageUtility.InitGameStart` 可从游戏内启动快速新游戏并用 `GameDataSaveLoader.LoadGame` 返回原存档。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

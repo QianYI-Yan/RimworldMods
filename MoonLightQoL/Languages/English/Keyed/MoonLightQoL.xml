@@ -49,6 +49,27 @@
   <MLQ.InsertMessage>Inserted {0} default policies</MLQ.InsertMessage>
   <MLQ.InsertMessageFailed>{0} insertions failed: {1}</MLQ.InsertMessageFailed>
 
+  <MLQ.SnapshotAuto>Capture new game</MLQ.SnapshotAuto>
+  <MLQ.SnapshotAutoShort>Auto capture</MLQ.SnapshotAutoShort>
+  <MLQ.SnapshotImport>Import snapshot</MLQ.SnapshotImport>
+  <MLQ.SnapshotImportShort>Import</MLQ.SnapshotImportShort>
+  <MLQ.SnapshotAutoTip>Abandon unsaved progress, automatically start a quick new game to capture all default policies, then reload the current save and import the snapshot. The current game must have been loaded from a saved game.</MLQ.SnapshotAutoTip>
+  <MLQ.SnapshotImportTip>Import the new-game default-policy snapshot captured earlier into this save without changing existing policies.</MLQ.SnapshotImportTip>
+  <MLQ.SnapshotNeedPlayingSave>Load a save before capturing new-game policies</MLQ.SnapshotNeedPlayingSave>
+  <MLQ.SnapshotNeedSavedGame>This game was not loaded from a saved file, so it cannot be reloaded automatically. Save the game first.</MLQ.SnapshotNeedSavedGame>
+  <MLQ.SnapshotBusy>Auto new-game capture is already in progress</MLQ.SnapshotBusy>
+  <MLQ.SnapshotAutoConfirmTitle>Capture New-Game Policies</MLQ.SnapshotAutoConfirmTitle>
+  <MLQ.SnapshotAutoConfirmText>Unsaved progress will be discarded. A quick new game will be started to capture all default policies, then save "{0}" will be reloaded and the snapshot imported. Continue?</MLQ.SnapshotAutoConfirmText>
+  <MLQ.SnapshotAutoFailed>Failed to capture new-game policies automatically. You have been left in the current game; please handle it manually (see log).</MLQ.SnapshotAutoFailed>
+  <MLQ.SnapshotScenarioMismatchTitle>Scenario Mismatch</MLQ.SnapshotScenarioMismatchTitle>
+  <MLQ.SnapshotScenarioMismatchText>The new-game snapshot was captured in scenario "{0}", while the current save uses scenario "{1}". Import this snapshot anyway?</MLQ.SnapshotScenarioMismatchText>
+  <MLQ.SnapshotReplaceConfirmTitle>Replace Policy Baseline</MLQ.SnapshotReplaceConfirmTitle>
+  <MLQ.SnapshotReplaceConfirmText>This save already has a policy baseline. Importing the {0}-policy new-game snapshot will replace it (existing policies stay untouched). Continue?</MLQ.SnapshotReplaceConfirmText>
+  <MLQ.SnapshotImportMissing>No new-game policy snapshot is available. Start a new game once with the same mods and language first.</MLQ.SnapshotImportMissing>
+  <MLQ.SnapshotImportFailed>Failed to import the new-game policy snapshot (see log)</MLQ.SnapshotImportFailed>
+  <MLQ.SnapshotImported>Imported new-game snapshot: {0} default policies</MLQ.SnapshotImported>
+  <MLQ.SnapshotApplied>Imported {0} default policies from the new-game snapshot</MLQ.SnapshotApplied>
+
   <MLQ.StorageCardTitle>Storage Filter Initialization</MLQ.StorageCardTitle>
   <MLQ.StorageCardDesc>When enabled, selecting storage buildings (including blueprints and frames) or stockpile zones adds an Initialize Storage Settings entry to the bottom command bar and the storage tab. Settings are restored only when valid default data is resolved; otherwise the current settings are left untouched.</MLQ.StorageCardDesc>
   <MLQ.StorageControlTitle>Storage Command</MLQ.StorageControlTitle>

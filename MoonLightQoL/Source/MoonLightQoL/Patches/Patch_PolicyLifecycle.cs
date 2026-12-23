@@ -66,4 +66,35 @@ namespace MoonLightQoL.Patches
             PolicyRegenerator.NotifyPolicyCreated(__result);
         }
     }
+
+    [HarmonyPatch(typeof(SavedGameLoaderNow), nameof(SavedGameLoaderNow.LoadGameFromSaveFileNow))]
+    public static class Patch_SavedGameLoaderNow_TrackLoadedSave
+    {
+        [HarmonyPrefix]
+        private static void Prefix(string fileName)
+        {
+            PolicySnapshotWorkflow.NotifySaveLoaded(fileName);
+        }
+    }
+
+    [HarmonyPatch(typeof(GameDataSaveLoader), nameof(GameDataSaveLoader.SaveGame))]
+    public static class Patch_GameDataSaveLoader_TrackSavedFile
+    {
+        [HarmonyPrefix]
+        private static void Prefix(string fileName)
+        {
+            PolicySnapshotWorkflow.NotifySaveWritten(fileName);
+        }
+    }
+
+    [HarmonyPatch(typeof(GameComponentUtility), nameof(GameComponentUtility.LoadedGame))]
+    public static class Patch_GameComponentUtility_LoadedGame_ApplySnapshot
+    {
+        [HarmonyPriority(Priority.Last)]
+        [HarmonyPostfix]
+        private static void Postfix()
+        {
+            PolicySnapshotWorkflow.OnGameLoaded();
+        }
+    }
 }

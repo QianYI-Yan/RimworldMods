@@ -1,13 +1,60 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
+using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
 using RimWorld;
 using Verse;
 
 namespace MoonLightQoL.Policies
 {
+    public sealed class PolicySnapshotInfo
+    {
+        public string ScenarioName;
+        public string CapturedAtUtc;
+        public int TotalCount;
+    }
+
+    public sealed class PolicyNewGameSnapshot : IExposable
+    {
+        public int formatVersion = 1;
+        public string environmentHash;
+        public string scenarioName;
+        public string capturedAtUtc;
+        public string gameVersion;
+        public string language;
+        public List<ApparelPolicy> outfits = new List<ApparelPolicy>();
+        public List<FoodPolicy> foods = new List<FoodPolicy>();
+        public List<DrugPolicy> drugs = new List<DrugPolicy>();
+        public List<ReadingPolicy> readings = new List<ReadingPolicy>();
+        public List<string> outfitSources = new List<string>();
+        public List<string> foodSources = new List<string>();
+        public List<string> drugSources = new List<string>();
+        public List<string> readingSources = new List<string>();
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref formatVersion, "formatVersion", 1);
+            Scribe_Values.Look(ref environmentHash, "environmentHash");
+            Scribe_Values.Look(ref scenarioName, "scenarioName");
+            Scribe_Values.Look(ref capturedAtUtc, "capturedAtUtc");
+            Scribe_Values.Look(ref gameVersion, "gameVersion");
+            Scribe_Values.Look(ref language, "language");
+            Scribe_Collections.Look(ref outfits, "outfits", LookMode.Deep);
+            Scribe_Collections.Look(ref foods, "foods", LookMode.Deep);
+            Scribe_Collections.Look(ref drugs, "drugs", LookMode.Deep);
+            Scribe_Collections.Look(ref readings, "readings", LookMode.Deep);
+            Scribe_Collections.Look(ref outfitSources, "outfitSources", LookMode.Value);
+            Scribe_Collections.Look(ref foodSources, "foodSources", LookMode.Value);
+            Scribe_Collections.Look(ref drugSources, "drugSources", LookMode.Value);
+            Scribe_Collections.Look(ref readingSources, "readingSources", LookMode.Value);
+        }
+    }
+
     public static partial class PolicyRegenerator
     {
         private static readonly Dictionary<Type, List<MemberInfo>> componentMemberCache = new Dictionary<Type, List<MemberInfo>>();
@@ -156,6 +203,11 @@ namespace MoonLightQoL.Policies
                 captureOriginSources.Clear();
                 capturePreExistingRefs.Clear();
             }
+            if (hasPolicyBaseline)
+            {
+                SaveNewGameSnapshot();
+            }
+            PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(hasPolicyBaseline);
         }
 
         private static string ResolveBaselineSource(
@@ -408,9 +460,234 @@ namespace MoonLightQoL.Policies
             return result;
         }
 
-        private static bool HasPolicyBaseline()
+        public static bool HasPolicyBaseline()
         {
             return hasPolicyBaseline;
+        }
+
+        private const int NewGameSnapshotFormatVersion = 1;
+
+        public static PolicyNewGameSnapshot BuildNewGameSnapshot()
+        {
+            PolicyNewGameSnapshot snapshot = new PolicyNewGameSnapshot
+            {
+                formatVersion = NewGameSnapshotFormatVersion,
+                environmentHash = ComputeNewGameSnapshotEnvironmentHash(),
+                scenarioName = Current.Game?.Scenario?.name ?? string.Empty,
+                capturedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                gameVersion = VersionControl.CurrentVersionStringWithRev ?? string.Empty,
+                language = LanguageDatabase.activeLanguage?.folderName ?? string.Empty
+            };
+            int nextExportId = -1;
+            ExportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources, ref nextExportId);
+            return snapshot;
+        }
+
+        private static void SaveNewGameSnapshot()
+        {
+            if (!hasPolicyBaseline)
+            {
+                return;
+            }
+            try
+            {
+                PolicyNewGameSnapshot snapshot = BuildNewGameSnapshot();
+                if (CountSnapshotPolicies(snapshot) <= 0)
+                {
+                    return;
+                }
+                string path = GetNewGameSnapshotFilePath(snapshot.environmentHash);
+                WriteNewGameSnapshotFile(snapshot, path);
+                Log.Message("[MoonLightQoL] Saved new-game policy snapshot: " + path);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Failed to save new-game policy snapshot: " + ex.Message);
+            }
+        }
+
+        public static bool TryGetNewGameSnapshotInfo(out PolicySnapshotInfo info)
+        {
+            return TryLoadNewGameSnapshot(out _, out info);
+        }
+
+        public static bool ImportNewGameSnapshot(out int totalImported, out PolicySnapshotInfo info)
+        {
+            totalImported = 0;
+            info = null;
+            if (!TryLoadNewGameSnapshot(out PolicyNewGameSnapshot snapshot, out info))
+            {
+                return false;
+            }
+            baselineTemplates.Clear();
+            hasPolicyBaseline = false;
+            int total = 0;
+            total += ImportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources);
+            total += ImportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources);
+            total += ImportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources);
+            total += ImportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources);
+            if (total <= 0)
+            {
+                baselineTemplates.Clear();
+                return false;
+            }
+            hasPolicyBaseline = true;
+            totalImported = total;
+            return true;
+        }
+
+        private static bool TryLoadNewGameSnapshot(out PolicyNewGameSnapshot snapshot, out PolicySnapshotInfo info)
+        {
+            snapshot = null;
+            info = null;
+            try
+            {
+                string hash = ComputeNewGameSnapshotEnvironmentHash();
+                string path = GetNewGameSnapshotFilePath(hash);
+                if (!File.Exists(path))
+                {
+                    return false;
+                }
+                PolicyNewGameSnapshot loaded = new PolicyNewGameSnapshot();
+                Scribe.loader.InitLoading(path);
+                bool finalized = false;
+                try
+                {
+                    loaded.ExposeData();
+                    Scribe.loader.FinalizeLoading();
+                    finalized = true;
+                }
+                finally
+                {
+                    if (!finalized)
+                    {
+                        try
+                        {
+                            Scribe.ForceStop();
+                        }
+                        catch
+                        {
+                            // ignored
+                        }
+                    }
+                }
+                if (loaded == null || loaded.formatVersion != NewGameSnapshotFormatVersion)
+                {
+                    return false;
+                }
+                if (!string.Equals(loaded.environmentHash, hash, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+                int total = CountSnapshotPolicies(loaded);
+                if (total <= 0)
+                {
+                    return false;
+                }
+                snapshot = loaded;
+                info = new PolicySnapshotInfo
+                {
+                    ScenarioName = loaded.scenarioName ?? string.Empty,
+                    CapturedAtUtc = loaded.capturedAtUtc ?? string.Empty,
+                    TotalCount = total
+                };
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Failed to load new-game policy snapshot: " + ex.Message);
+                return false;
+            }
+        }
+
+        private static void WriteNewGameSnapshotFile(PolicyNewGameSnapshot snapshot, string path)
+        {
+            string tempPath = path + ".tmp";
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+            Scribe.saver.InitSaving(tempPath, "MoonLightQoLNewGameBaseline");
+            bool finalized = false;
+            try
+            {
+                snapshot.ExposeData();
+                Scribe.saver.FinalizeSaving();
+                finalized = true;
+            }
+            finally
+            {
+                if (!finalized)
+                {
+                    try
+                    {
+                        Scribe.ForceStop();
+                    }
+                    catch
+                    {
+                        // ignored
+                    }
+                }
+            }
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+            File.Move(tempPath, path);
+        }
+
+        private static int CountSnapshotPolicies(PolicyNewGameSnapshot snapshot)
+        {
+            if (snapshot == null)
+            {
+                return 0;
+            }
+            return (snapshot.outfits?.Count ?? 0)
+                + (snapshot.foods?.Count ?? 0)
+                + (snapshot.drugs?.Count ?? 0)
+                + (snapshot.readings?.Count ?? 0);
+        }
+
+        private static string ComputeNewGameSnapshotEnvironmentHash()
+        {
+            StringBuilder builder = new StringBuilder();
+            builder.Append("mlq-policy-snapshot-v").Append(NewGameSnapshotFormatVersion).Append('\n');
+            builder.Append(VersionControl.CurrentVersionStringWithRev ?? string.Empty).Append('\n');
+            builder.Append(LanguageDatabase.activeLanguage?.folderName ?? string.Empty).Append('\n');
+            List<ModContentPack> mods = LoadedModManager.RunningModsListForReading;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                ModContentPack mod = mods[i];
+                if (mod == null)
+                {
+                    continue;
+                }
+                builder.Append(mod.PackageId ?? string.Empty).Append('@')
+                    .Append(mod.ModMetaData?.ModVersion ?? string.Empty).Append('\n');
+            }
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(builder.ToString()));
+                StringBuilder hex = new StringBuilder(bytes.Length * 2);
+                for (int i = 0; i < bytes.Length; i++)
+                {
+                    hex.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
+                }
+                return hex.ToString();
+            }
+        }
+
+        private static string GetNewGameSnapshotFilePath(string environmentHash)
+        {
+            return Path.Combine(GenFilePaths.ConfigFolderPath, "MoonLightQoL_NewGameSnapshot_" + environmentHash + ".xml");
         }
 
         private static void ClearLegacyCacheIfGameChanged()

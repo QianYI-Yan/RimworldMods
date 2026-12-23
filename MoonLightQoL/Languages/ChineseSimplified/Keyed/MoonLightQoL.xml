@@ -49,6 +49,27 @@
   <MLQ.InsertMessage>已追加 {0} 项默认方案</MLQ.InsertMessage>
   <MLQ.InsertMessageFailed>{0} 项插入失败：{1}</MLQ.InsertMessageFailed>
 
+  <MLQ.SnapshotAuto>获取新游戏方案</MLQ.SnapshotAuto>
+  <MLQ.SnapshotAutoShort>自动捕获</MLQ.SnapshotAutoShort>
+  <MLQ.SnapshotImport>导入快照</MLQ.SnapshotImport>
+  <MLQ.SnapshotImportShort>导入</MLQ.SnapshotImportShort>
+  <MLQ.SnapshotAutoTip>放弃当前未保存进度，自动快速开始一局新游戏以捕获完整默认方案，完成后自动重新加载当前存档并导入快照。需要当前游戏来自已保存的存档。</MLQ.SnapshotAutoTip>
+  <MLQ.SnapshotImportTip>把之前开新游戏时自动保存的默认方案快照导入当前存档（不会改动现有方案列表）。</MLQ.SnapshotImportTip>
+  <MLQ.SnapshotNeedPlayingSave>请先进入存档再获取新游戏方案</MLQ.SnapshotNeedPlayingSave>
+  <MLQ.SnapshotNeedSavedGame>当前游戏不是从已保存的存档载入，无法自动返回；请先保存当前存档</MLQ.SnapshotNeedSavedGame>
+  <MLQ.SnapshotBusy>正在自动捕获新游戏方案，请稍候</MLQ.SnapshotBusy>
+  <MLQ.SnapshotAutoConfirmTitle>自动获取新游戏方案</MLQ.SnapshotAutoConfirmTitle>
+  <MLQ.SnapshotAutoConfirmText>将放弃当前未保存的进度，自动开始一局快速新游戏以捕获完整默认方案；完成后会自动重新加载存档「{0}」并导入快照。是否继续？</MLQ.SnapshotAutoConfirmText>
+  <MLQ.SnapshotAutoFailed>自动获取新游戏方案失败，已留在当前游戏，请手动处理（详见日志）</MLQ.SnapshotAutoFailed>
+  <MLQ.SnapshotScenarioMismatchTitle>场景不一致</MLQ.SnapshotScenarioMismatchTitle>
+  <MLQ.SnapshotScenarioMismatchText>新游戏快照来自场景「{0}」，当前存档场景为「{1}」。是否仍要导入该快照？</MLQ.SnapshotScenarioMismatchText>
+  <MLQ.SnapshotReplaceConfirmTitle>替换现有方案基线</MLQ.SnapshotReplaceConfirmTitle>
+  <MLQ.SnapshotReplaceConfirmText>当前存档已有方案基线；导入 {0} 项新游戏快照会替换该基线（不会改动现有方案列表）。是否继续？</MLQ.SnapshotReplaceConfirmText>
+  <MLQ.SnapshotImportMissing>没有可用的新游戏方案快照；请先以相同模组与语言开一局新游戏</MLQ.SnapshotImportMissing>
+  <MLQ.SnapshotImportFailed>导入新游戏方案快照失败（详见日志）</MLQ.SnapshotImportFailed>
+  <MLQ.SnapshotImported>已导入新游戏快照：{0} 项默认方案</MLQ.SnapshotImported>
+  <MLQ.SnapshotApplied>已从新游戏快照导入 {0} 项默认方案</MLQ.SnapshotApplied>
+
   <MLQ.StorageCardTitle>储物筛选初始化</MLQ.StorageCardTitle>
   <MLQ.StorageCardDesc>启用后，选中储物建筑（含蓝图 / 框架）或储存区时，底部指令栏及储物标签页会显示「初始化储存设定」按钮。有有效默认数据时才恢复筛选与优先级；无数据时保持原设定不变。</MLQ.StorageCardDesc>
   <MLQ.StorageControlTitle>储存初始化指令</MLQ.StorageControlTitle>

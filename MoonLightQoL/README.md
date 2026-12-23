@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.5.6
+- 模组版本：0.5.7
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -28,6 +28,8 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - 新游戏基线随本模组 `MoonLightQoLGameComponent` 用 Scribe 深拷贝持久化（四类方案 + 来源标签），读档后直接使用；捕获失败不会写入伪造空基线或改动原数据库。
 - 旧存档（无持久基线）才回退：按游戏会话缓存一次全新数据库模板 + 单次组件图扫描（字段 / 属性 / 字典 / 嵌套包装对象）+ 自定义 `*PolicyDef` 标签匹配，并用结构指纹（类别 + 标签 + 筛选 / 用药指纹）去重，避免同名误判；即使模组方案已从原版方案数据库删除，只要其 `GameComponent` 仍持有该方案引用（如 Ancot Library 的种族着装字典），仍会作为补全模板列出。
 - 每次扫描为只读操作；仅使用全新数据库模板兜底时按会话缓存构造结果，避免每次刷新重复触发模组数据库构造 / 生成补丁。
+- 全局新游戏快照：每次真实新游戏（含自动快捷新游戏）捕获完成后，额外把四类基线 + 来源写入本模组 Config 目录下的全局快照文件（文件名按 模组列表 / 版本 / DLC / 游戏版本 / 语言 哈希，不写存档数据）。旧存档可从面板手动导入匹配快照；模组列表 / 版本 / 语言不一致时不复用，场景不一致时会弹出确认是否仍导入。
+- 自动获取新游戏方案：在已保存的存档中点击面板底部「获取新游戏方案」，确认后将放弃当前未保存进度，自动通过游戏内快速开局启动一局临时新游戏（Crashlanded + 随机世界/地图，临时新游戏不存盘），捕获完成后自动重新加载原存档并应用快照；失败或超时则停留在当前游戏并提示手动处理。
 
 操作方式：
 
@@ -177,7 +179,8 @@ MoonLightQoL/
   │     │  └─ Patch_ManyCats_ChunkStackBypass.cs 堆叠 75 白名单 bypass 补强（可选安装）
   │     ├─ Policies/
   │     │  ├─ PolicyRegenerator.cs         方案扫描 / 选择插入 / 命名去重
-  │     │  └─ PolicyBaseline.cs            新游戏生命周期捕获 / 持久基线 / 旧存档回退
+  │     │  ├─ PolicyBaseline.cs            新游戏生命周期捕获 / 持久基线 / 旧存档回退 / 全局快照
+  │     │  └─ PolicySnapshotWorkflow.cs    自动快速新游戏捕获 / 自动返回原存档 / 快照导入
   │     ├─ Storage/
   │     │  └─ StorageResetUtility.cs       储物目标收集 / 默认设定重置 / 指令
   │     └─ Patches/                        11 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、4 项功能开关等）

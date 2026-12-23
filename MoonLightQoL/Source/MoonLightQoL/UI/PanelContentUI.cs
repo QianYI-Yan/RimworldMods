@@ -65,6 +65,8 @@ namespace MoonLightQoL.UI
         private float policyStatusVisibilityAnim;
         private Color policyStatusColor = MD3Theme.OnSurfaceVariant;
         private bool policyStatusColorInitialized;
+        private string policySnapshotStatusText = string.Empty;
+        private bool policySnapshotStatusError;
 
         private void EnsureScanned()
         {
@@ -78,6 +80,8 @@ namespace MoonLightQoL.UI
         {
             scanResult = PolicyRegenerator.ScanAll();
             lastInsertResult = null;
+            policySnapshotStatusText = string.Empty;
+            policySnapshotStatusError = false;
             labelWidthCache.Clear();
             sourceWidthCache.Clear();
         }

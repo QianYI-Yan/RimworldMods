@@ -6,7 +6,7 @@
 
 - 本目录不参与编译（不在 `MoonLightQoL.csproj` 的 `<Compile Include>` 中），也不会被 `build.bat` 部署进游戏（`build.bat` 只复制 `Source` / `About` / `Languages` / `Textures` / `Defs`）。
 - 后续新增死文件先移入本目录并提交 git；需要删除时再单独处理。
-- 整文件级死文件当前为 0：38 个 `.cs` 与 `MoonLightQoL.csproj` 的 38 条 `<Compile Include>` 一一对应，`About` / `Languages` / `Textures` 均有引用，XML 均可解析。
+- 整文件级死文件当前为 0：39 个 `.cs` 与 `MoonLightQoL.csproj` 的 39 条 `<Compile Include>` 一一对应，`About` / `Languages` / `Textures` 均有引用，XML 均可解析。
 
 ## 当前归档
 
