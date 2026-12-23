@@ -469,26 +469,21 @@ namespace MoonLightQoL.Policies
             ApplySnapshotAndNotify(true);
         }
 
-        public static bool ApplyCachedSnapshot(out int total, out string error)
+        public static bool ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error)
         {
-            total = 0;
+            result = null;
             error = null;
-            if (!PolicyRegenerator.ImportNewGameSnapshot(out total, out _))
+            if (!PolicyRegenerator.MergeNewGameSnapshot(out result, out _))
             {
                 error = "MLQ.SnapshotImportFailed".Translate();
                 return false;
-            }
-            MoonLightQoLGameComponent component = Current.Game?.GetComponent<MoonLightQoLGameComponent>();
-            if (component != null)
-            {
-                PolicyRegenerator.ExportBaseline(component);
             }
             return true;
         }
 
         private static void ApplySnapshotAndNotify(bool showMessage)
         {
-            if (!ApplyCachedSnapshot(out int total, out string error))
+            if (!ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error))
             {
                 if (showMessage)
                 {
@@ -496,10 +491,22 @@ namespace MoonLightQoL.Policies
                 }
                 return;
             }
-            Log.Message("[MoonLightQoL] Imported new-game policy snapshot: " + total + " policies");
-            if (showMessage)
+            if (result.AddedCount > 0)
             {
-                Messages.Message("MLQ.SnapshotApplied".Translate(total), MessageTypeDefOf.PositiveEvent, false);
+                Log.Message("[MoonLightQoL] Merged new-game policy snapshot: added " + result.AddedCount
+                    + ", skipped " + result.SkippedCount + " existing policies");
+                if (showMessage)
+                {
+                    Messages.Message("MLQ.SnapshotApplied".Translate(result.AddedCount, result.SkippedCount), MessageTypeDefOf.PositiveEvent, false);
+                }
+            }
+            else
+            {
+                Log.Message("[MoonLightQoL] New-game policy snapshot has no differences; baseline unchanged (" + result.SnapshotTotal + " policies)");
+                if (showMessage)
+                {
+                    Messages.Message("MLQ.SnapshotNoDifference".Translate(result.SnapshotTotal), MessageTypeDefOf.NeutralEvent, false);
+                }
             }
         }
 

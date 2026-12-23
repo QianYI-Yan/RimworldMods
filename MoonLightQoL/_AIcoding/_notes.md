@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.10
+- 版本：0.5.11
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -223,6 +223,20 @@
     - `PanelPoliciesPage`：「插入全部方案」按钮改为 `OnInsertAllClicked()`，弹出 `Dialog_MD3Confirm`（标题「插入全部方案？」、显示当前列表总数、说明追加到对应类型底部并追加「（default）」/ Windows 资源管理器重名编号、已有方案不改动），确认后才 `DoInsert(true)`；「插入所选方案」保持直接插入。
     - 文案澄清：`MLQ.SnapshotReplaceConfirmTitle/Text` 改为「替换现有方案补全基线」，明确基线只是本面板「重新生成默认方案」的候选模板，替换不会改动现有着装/食物/用药/阅读方案、殖民者分配或意识形态。`MLQ.SnapshotImportTip` 追加 `{0}` 参数显示 `GenFilePaths.ConfigFolderPath` 实际路径（文件名 `MoonLightQoL_NewGameSnapshot_<环境哈希>.xml`；Windows 实际为 `%USERPROFILE%\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Config\`；本机确认存在 4 个环境哈希快照文件）。
     - 新增中英 2 键（`MLQ.InsertAllConfirmTitle/Text`，120 → 122，键集一致无重复）；About / README 同步至 0.5.10。
+  - **v0.5.11 快照差异合并（不整批替换现有基线/默认数据）**：
+    - 用户反馈导入快照不应直接替换新游戏获取到的基线或默认数据，而应先对比差异、确认有无差异，仅补充差异项；截图对比：旧存档原有 30 项（27/28 项默认模板 + 2 项存档旧数据绮罗）被导入后整批变成 29 项「新获取」。
+    - `PolicyBaseline.cs`：移除整批替换的 `ImportNewGameSnapshot`；新增 `PolicySnapshotMergeResult` 与 `PreviewNewGameSnapshotMerge` / `MergeNewGameSnapshot`。用既有 `ComputePolicySignature`（类别 + 标签 + 筛选/用药指纹）逐项比对快照与当前生效模板：已有基线时当前集 = 基线 + `AppendDiscoveredLiveTemplates`；无基线时 = `GenerateLegacyTemplates`（数据库默认模板 + 可发现旧方案）。已存在同指纹项跳过（`SkippedCount`），仅把有差异的新方案（`Origin = ImportedSnapshot`）追加到基线末尾；既有条目（默认模板 / 存档旧数据 / 存档基线 / 旧版基线等）及来源保持不变。无差异（`AddedCount == 0`）时完全不修改基线或组件字段；有差异时以新字典整体提交后 `ExportBaseline`，避免半途污染。
+    - 逐项来源持久化：`MoonLightQoLGameComponent` 新增 `baselineOutfitOriginKinds` / `baselineFoodOriginKinds` / `baselineDrugOriginKinds` / `baselineReadingOriginKinds`（Scribe 列表，与方案下标对齐，存 `(int)PolicyOrigin`）。`ExportBaselineCategory` 写出来源；`ImportBaselineCategory` 优先按项读取来源，缺失时回退旧全局 `baselineOriginKind` / `baselineFromImportedSnapshot` / Legacy 逻辑，兼容旧存档；统一来源仍写出旧全局字段。`RefreshBaselineOriginFlags` / `TryGetUniformBaselineOrigin` 统一维护全局兼容标记（混合来源写 kind=0/bool=false）。
+    - `PolicySnapshotWorkflow.cs`：`ApplyCachedSnapshot` 改返回 `PolicySnapshotMergeResult`；自动捕获返回后 `ApplySnapshotAndNotify` 合并差异，`AddedCount > 0` 提示补充数量与保留数量，`AddedCount == 0` 仅提示无差异不修改基线。
+    - `PanelPoliciesPage.cs`：手动「导入快照」先 `PreviewNewGameSnapshotMerge`；无差异直接状态/消息提示「没有差异」不改动；有差异弹 `Dialog_MD3Confirm`（标题「导入快照差异」，正文显示快照总数 / 已存在跳过数 / 新增差异数，并说明不替换/删除现有数据；场景不一致附加提示行），确认后 `ApplyCachedSnapshot` 只追加差异项并 `RescanPolicies`；移除原「替换现有基线」确认弹窗。
+    - 本地化：移除 `SnapshotScenarioMismatchTitle/Text`、`SnapshotReplaceConfirmTitle/Text`、`SnapshotImported`；新增 `SnapshotMergeConfirmTitle/Text`、`SnapshotScenarioWarning`、`SnapshotNoDifference`、`SnapshotMergeResult`；改写 `SnapshotAutoTip`、`SnapshotImportTip`、`SnapshotAutoConfirmText`、`SnapshotApplied`；中英各 122 键一致无重复。About / README 同步至 0.5.11。
+    - **探针验证（1.7.5041，Harmony + MoonLightQoL + Probe，`errors=0`）**：
+      - `no-diff`：新游戏基线 `total=27,savebaseline=27`；`BuildNewGameSnapshot` 写沙箱全局快照；`Preview=0/27/27`、`Merge=0/27/27`，前后摘要完全不变。
+      - `legacy-merge`：`ClearBaselineState` 后 `total=27,default=27`；快照加 1 个差异着装 → `Preview=1/27/28`、`Merge=1/27/28`、合并后 `total=28,default=27,imported=1`（默认模板全保留、只追加 1 项）；组件 `baselineOutfitOriginKinds=7`（default=6、imported=1）。
+      - `reload`：清静态基线后 `ImportBaseline(component)` 恢复 `total=28,default=27,imported=1`（混合来源逐项持久化成功）。
+      - `incremental`：再加快照差异 1 项 → `Preview=1/28/29`、`Merge=1/28/29`、结果 `total=29,default=27,imported=2`；重复同快照 `Merge=0/29/29` 不变。
+      - `RESULT merge0511 ok errors=0 noDiff=True legacy=True reload=True incremental=True repeat=True final='total=29,default=27,imported=2,...'`。
+      - Probe（Harmony + HAR + Ancot Library + Kiiro Race + MoonLightQoL + Probe）：quicktest 新游戏基线 `total=28,savebaseline=28`；`ClearBaselineState` 后旧存档数据 `total=28,default=27,oldsave=1`（绮罗旧方案）；快照加 1 个差异着装 → `Preview=1/28/29`、`Merge=1/28/29`、合并后 `total=29,default=27,oldsave=1,imported=1`（默认模板与旧存档绮罗均保留并各自标记）；组件 `baselineOutfitOriginKinds=8`（default=6、imported=1，另含旧方案来源）；`reload` 后摘要一致；再增量合并 1 项 → `total=30,default=27,oldsave=1,imported=2`；重复同快照 `Merge=0/30/30`；`RESULT merge0511 ok errors=0`。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

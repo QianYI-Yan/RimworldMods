@@ -877,47 +877,65 @@ namespace MoonLightQoL.UI
                 SetPolicySnapshotStatus("MLQ.NoActiveSave".Translate(), true);
                 return;
             }
-            if (!PolicyRegenerator.TryGetNewGameSnapshotInfo(out PolicySnapshotInfo info))
+            if (!PolicyRegenerator.PreviewNewGameSnapshotMerge(out PolicySnapshotMergeResult diff, out PolicySnapshotInfo info))
             {
-                SetPolicySnapshotStatus("MLQ.SnapshotImportMissing".Translate(), true);
+                if (!PolicyRegenerator.TryGetNewGameSnapshotInfo(out _))
+                {
+                    SetPolicySnapshotStatus("MLQ.SnapshotImportMissing".Translate(), true);
+                }
+                else
+                {
+                    SetPolicySnapshotStatus("MLQ.SnapshotImportFailed".Translate(), true);
+                }
+                return;
+            }
+            if (diff.AddedCount <= 0)
+            {
+                string noDiff = "MLQ.SnapshotNoDifference".Translate(diff.SnapshotTotal);
+                SetPolicySnapshotStatus(noDiff, false);
+                Messages.Message(noDiff, MessageTypeDefOf.NeutralEvent, false);
                 return;
             }
             string currentScenario = Current.Game?.Scenario?.name ?? string.Empty;
+            string warning = string.Empty;
             if (!PolicySnapshotWorkflow.ScenarioNamesMatch(info.ScenarioName, currentScenario))
             {
-                Find.WindowStack.Add(new Dialog_MD3Confirm(
-                    "MLQ.SnapshotScenarioMismatchTitle".Translate(),
-                    "MLQ.SnapshotScenarioMismatchText".Translate(
-                        PolicySnapshotWorkflow.FormatScenarioName(info.ScenarioName),
-                        PolicySnapshotWorkflow.FormatScenarioName(currentScenario)).ToString(),
-                    "MLQ.DialogConfirm".Translate(),
-                    "MLQ.DialogCancel".Translate(),
-                    ApplyImportedSnapshotFromPanel));
-                return;
+                warning = "\n" + "MLQ.SnapshotScenarioWarning".Translate(
+                    PolicySnapshotWorkflow.FormatScenarioName(info.ScenarioName),
+                    PolicySnapshotWorkflow.FormatScenarioName(currentScenario)).ToString();
             }
-            if (PolicyRegenerator.HasPolicyBaseline())
-            {
-                Find.WindowStack.Add(new Dialog_MD3Confirm(
-                    "MLQ.SnapshotReplaceConfirmTitle".Translate(),
-                    "MLQ.SnapshotReplaceConfirmText".Translate(info.TotalCount).ToString(),
-                    "MLQ.DialogConfirm".Translate(),
-                    "MLQ.DialogCancel".Translate(),
-                    ApplyImportedSnapshotFromPanel));
-                return;
-            }
-            ApplyImportedSnapshotFromPanel();
+            string confirmText = "MLQ.SnapshotMergeConfirmText".Translate(
+                diff.SnapshotTotal,
+                diff.SkippedCount,
+                diff.AddedCount).ToString() + warning;
+            Find.WindowStack.Add(new Dialog_MD3Confirm(
+                "MLQ.SnapshotMergeConfirmTitle".Translate(),
+                confirmText,
+                "MLQ.DialogConfirm".Translate(),
+                "MLQ.DialogCancel".Translate(),
+                ApplyImportedSnapshotFromPanel));
         }
 
         private void ApplyImportedSnapshotFromPanel()
         {
-            if (!PolicySnapshotWorkflow.ApplyCachedSnapshot(out int total, out string error))
+            if (!PolicySnapshotWorkflow.ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error))
             {
                 SetPolicySnapshotStatus(error, true);
                 return;
             }
             RescanPolicies();
-            SetPolicySnapshotStatus("MLQ.SnapshotImported".Translate(total), false);
-            Messages.Message("MLQ.SnapshotApplied".Translate(total), MessageTypeDefOf.PositiveEvent, false);
+            if (result.AddedCount > 0)
+            {
+                string status = "MLQ.SnapshotMergeResult".Translate(result.AddedCount, result.SkippedCount);
+                SetPolicySnapshotStatus(status, false);
+                Messages.Message(status, MessageTypeDefOf.PositiveEvent, false);
+            }
+            else
+            {
+                string status = "MLQ.SnapshotNoDifference".Translate(result.SnapshotTotal);
+                SetPolicySnapshotStatus(status, false);
+                Messages.Message(status, MessageTypeDefOf.NeutralEvent, false);
+            }
         }
 
         private void SetPolicySnapshotStatus(string text, bool error)

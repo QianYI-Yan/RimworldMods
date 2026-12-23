@@ -19,6 +19,24 @@ namespace MoonLightQoL.Policies
         public int TotalCount;
     }
 
+    public sealed class PolicySnapshotMergeResult
+    {
+        public int SnapshotTotal;
+        public int AddedCount;
+        public int SkippedCount;
+        public readonly Dictionary<PolicyCategory, int> AddedByCategory = new Dictionary<PolicyCategory, int>();
+        public readonly Dictionary<PolicyCategory, int> SkippedByCategory = new Dictionary<PolicyCategory, int>();
+
+        public PolicySnapshotMergeResult()
+        {
+            foreach (PolicyCategory category in PolicyRegenerator.OrderedCategories)
+            {
+                AddedByCategory[category] = 0;
+                SkippedByCategory[category] = 0;
+            }
+        }
+    }
+
     public sealed class PolicyNewGameSnapshot : IExposable
     {
         public int formatVersion = 1;
@@ -351,25 +369,32 @@ namespace MoonLightQoL.Policies
             component.baselineFoodSources.Clear();
             component.baselineDrugSources.Clear();
             component.baselineReadingSources.Clear();
-            component.baselineFromImportedSnapshot = hasPolicyBaseline && baselineFromImportedSnapshot;
-            component.baselineOriginKind = hasPolicyBaseline
-                ? (baselineFromImportedSnapshot ? 2 : (baselineOriginLegacy ? 0 : 1))
+            component.baselineOutfitOriginKinds.Clear();
+            component.baselineFoodOriginKinds.Clear();
+            component.baselineDrugOriginKinds.Clear();
+            component.baselineReadingOriginKinds.Clear();
+            PolicyOrigin origin = PolicyOrigin.DefaultTemplate;
+            bool uniformOrigin = hasPolicyBaseline && TryGetUniformBaselineOrigin(out origin);
+            component.baselineFromImportedSnapshot = uniformOrigin && origin == PolicyOrigin.ImportedSnapshot;
+            component.baselineOriginKind = uniformOrigin
+                ? (origin == PolicyOrigin.ImportedSnapshot ? 2 : (origin == PolicyOrigin.SaveBaseline ? 1 : 0))
                 : 0;
             if (!hasPolicyBaseline)
             {
                 return;
             }
             int nextExportId = -1;
-            ExportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, component.baselineOutfitOriginKinds, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, component.baselineFoodOriginKinds, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, component.baselineDrugOriginKinds, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, component.baselineReadingOriginKinds, ref nextExportId);
         }
 
         private static void ExportBaselineCategory(
             PolicyCategory category,
             System.Collections.IList target,
             List<string> sources,
+            List<int> originKinds,
             ref int nextExportId)
         {
             if (!baselineTemplates.TryGetValue(category, out List<PolicyTemplateSource> entries) || entries == null)
@@ -392,7 +417,47 @@ namespace MoonLightQoL.Policies
                 copy.id = nextExportId--;
                 target.Add(copy);
                 sources.Add(string.IsNullOrEmpty(entry.SourceLabel) ? "MLQ.SourceUnknown".Translate() : entry.SourceLabel);
+                originKinds?.Add((int)entry.Origin);
             }
+        }
+
+        private static bool TryGetUniformBaselineOrigin(out PolicyOrigin origin)
+        {
+            origin = PolicyOrigin.DefaultTemplate;
+            bool hasAny = false;
+            foreach (PolicyCategory category in OrderedCategories)
+            {
+                if (!baselineTemplates.TryGetValue(category, out List<PolicyTemplateSource> entries) || entries == null)
+                {
+                    continue;
+                }
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    PolicyTemplateSource entry = entries[i];
+                    if (entry == null || entry.Template == null)
+                    {
+                        continue;
+                    }
+                    if (!hasAny)
+                    {
+                        origin = entry.Origin;
+                        hasAny = true;
+                    }
+                    else if (entry.Origin != origin)
+                    {
+                        return false;
+                    }
+                }
+            }
+            return hasAny;
+        }
+
+        private static void RefreshBaselineOriginFlags()
+        {
+            PolicyOrigin origin = PolicyOrigin.DefaultTemplate;
+            bool uniformOrigin = hasPolicyBaseline && TryGetUniformBaselineOrigin(out origin);
+            baselineFromImportedSnapshot = uniformOrigin && origin == PolicyOrigin.ImportedSnapshot;
+            baselineOriginLegacy = uniformOrigin && origin == PolicyOrigin.LegacyBaseline;
         }
 
         public static void ImportBaseline(MoonLightQoLGameComponent component)
@@ -423,16 +488,20 @@ namespace MoonLightQoL.Policies
                 origin = PolicyOrigin.LegacyBaseline;
             }
             int total = 0;
-            total += ImportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, origin);
-            total += ImportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, origin);
-            total += ImportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, origin);
-            total += ImportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, origin);
+            total += ImportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, component.baselineOutfitOriginKinds, origin);
+            total += ImportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, component.baselineFoodOriginKinds, origin);
+            total += ImportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, component.baselineDrugOriginKinds, origin);
+            total += ImportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, component.baselineReadingOriginKinds, origin);
             hasPolicyBaseline = total > 0 && policyCaptureActive == false;
-            baselineFromImportedSnapshot = hasPolicyBaseline && origin == PolicyOrigin.ImportedSnapshot;
-            baselineOriginLegacy = hasPolicyBaseline && origin == PolicyOrigin.LegacyBaseline;
+            RefreshBaselineOriginFlags();
         }
 
-        private static int ImportBaselineCategory(PolicyCategory category, System.Collections.IList policies, List<string> sources, PolicyOrigin origin)
+        private static int ImportBaselineCategory(
+            PolicyCategory category,
+            System.Collections.IList policies,
+            List<string> sources,
+            List<int> originKinds,
+            PolicyOrigin fallbackOrigin)
         {
             if (policies == null)
             {
@@ -455,11 +524,20 @@ namespace MoonLightQoL.Policies
                 {
                     source = "MLQ.SourceUnknown".Translate();
                 }
+                PolicyOrigin entryOrigin = fallbackOrigin;
+                if (originKinds != null && i < originKinds.Count)
+                {
+                    int kind = originKinds[i];
+                    if (kind >= (int)PolicyOrigin.DefaultTemplate && kind <= (int)PolicyOrigin.LegacyBaseline)
+                    {
+                        entryOrigin = (PolicyOrigin)kind;
+                    }
+                }
                 entries.Add(new PolicyTemplateSource
                 {
                     Template = policy,
                     SourceLabel = source,
-                    Origin = origin
+                    Origin = entryOrigin
                 });
             }
             if (entries.Count > 0)
@@ -513,10 +591,10 @@ namespace MoonLightQoL.Policies
                 language = LanguageDatabase.activeLanguage?.folderName ?? string.Empty
             };
             int nextExportId = -1;
-            ExportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources, null, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources, null, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources, null, ref nextExportId);
+            ExportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources, null, ref nextExportId);
             return snapshot;
         }
 
@@ -548,33 +626,258 @@ namespace MoonLightQoL.Policies
             return TryLoadNewGameSnapshot(out _, out info);
         }
 
-        public static bool ImportNewGameSnapshot(out int totalImported, out PolicySnapshotInfo info)
+        private sealed class SnapshotMergePlan
         {
-            totalImported = 0;
-            info = null;
+            public PolicySnapshotMergeResult Result;
+            public readonly Dictionary<PolicyCategory, List<PolicyTemplateSource>> CurrentTemplates =
+                new Dictionary<PolicyCategory, List<PolicyTemplateSource>>();
+            public readonly Dictionary<PolicyCategory, List<PolicyTemplateSource>> AddedTemplates =
+                new Dictionary<PolicyCategory, List<PolicyTemplateSource>>();
+        }
+
+        public static bool PreviewNewGameSnapshotMerge(out PolicySnapshotMergeResult result, out PolicySnapshotInfo info)
+        {
+            result = null;
             if (!TryLoadNewGameSnapshot(out PolicyNewGameSnapshot snapshot, out info))
             {
                 return false;
             }
-            baselineTemplates.Clear();
-            hasPolicyBaseline = false;
-            baselineFromImportedSnapshot = false;
-            baselineOriginLegacy = false;
-            int total = 0;
-            total += ImportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources, PolicyOrigin.ImportedSnapshot);
-            total += ImportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources, PolicyOrigin.ImportedSnapshot);
-            total += ImportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources, PolicyOrigin.ImportedSnapshot);
-            total += ImportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources, PolicyOrigin.ImportedSnapshot);
-            if (total <= 0)
+            result = BuildSnapshotMergePlan(snapshot).Result;
+            return true;
+        }
+
+        public static bool MergeNewGameSnapshot(out PolicySnapshotMergeResult result, out PolicySnapshotInfo info)
+        {
+            result = null;
+            if (!TryLoadNewGameSnapshot(out PolicyNewGameSnapshot snapshot, out info))
             {
-                baselineTemplates.Clear();
                 return false;
             }
+            SnapshotMergePlan plan = BuildSnapshotMergePlan(snapshot);
+            result = plan.Result;
+            if (result.AddedCount <= 0)
+            {
+                return true;
+            }
+            Dictionary<PolicyCategory, List<PolicyTemplateSource>> mergedBaseline =
+                new Dictionary<PolicyCategory, List<PolicyTemplateSource>>();
+            int total = 0;
+            foreach (PolicyCategory category in OrderedCategories)
+            {
+                List<PolicyTemplateSource> merged = new List<PolicyTemplateSource>();
+                if (plan.CurrentTemplates.TryGetValue(category, out List<PolicyTemplateSource> existing) && existing != null)
+                {
+                    for (int i = 0; i < existing.Count; i++)
+                    {
+                        PolicyTemplateSource entry = existing[i];
+                        if (entry != null && entry.Template != null)
+                        {
+                            merged.Add(entry);
+                        }
+                    }
+                }
+                if (plan.AddedTemplates.TryGetValue(category, out List<PolicyTemplateSource> additions) && additions != null)
+                {
+                    for (int i = 0; i < additions.Count; i++)
+                    {
+                        PolicyTemplateSource entry = additions[i];
+                        if (entry != null && entry.Template != null)
+                        {
+                            merged.Add(entry);
+                        }
+                    }
+                }
+                mergedBaseline[category] = merged;
+                total += merged.Count;
+            }
+            if (total <= 0)
+            {
+                return false;
+            }
+            baselineTemplates.Clear();
+            foreach (KeyValuePair<PolicyCategory, List<PolicyTemplateSource>> pair in mergedBaseline)
+            {
+                if (pair.Value != null && pair.Value.Count > 0)
+                {
+                    baselineTemplates[pair.Key] = pair.Value;
+                }
+            }
             hasPolicyBaseline = true;
-            baselineFromImportedSnapshot = true;
-            baselineOriginLegacy = false;
-            totalImported = total;
+            RefreshBaselineOriginFlags();
+            MoonLightQoLGameComponent component = Current.Game?.GetComponent<MoonLightQoLGameComponent>();
+            if (component != null)
+            {
+                ExportBaseline(component);
+            }
             return true;
+        }
+
+        private static SnapshotMergePlan BuildSnapshotMergePlan(PolicyNewGameSnapshot snapshot)
+        {
+            SnapshotMergePlan plan = new SnapshotMergePlan
+            {
+                Result = new PolicySnapshotMergeResult
+                {
+                    SnapshotTotal = CountSnapshotPolicies(snapshot)
+                }
+            };
+            List<CustomPolicyDefInfo> customPolicyDefs = CollectCustomPolicyDefs();
+            Dictionary<Policy, string> componentPolicies = CollectComponentReferencedPolicies();
+            bool useBaseline = HasPolicyBaseline();
+            foreach (PolicyCategory category in OrderedCategories)
+            {
+                List<PolicyTemplateSource> current = new List<PolicyTemplateSource>();
+                try
+                {
+                    if (useBaseline)
+                    {
+                        current = GetBaselineTemplates(category);
+                        try
+                        {
+                            AppendDiscoveredLiveTemplates(category, customPolicyDefs, componentPolicies, current);
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Warning("[MoonLightQoL] Failed to discover extra live policies while comparing snapshot for " + category + ": " + ex.Message);
+                        }
+                    }
+                    else
+                    {
+                        current = GenerateLegacyTemplates(category, customPolicyDefs, componentPolicies);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning("[MoonLightQoL] Failed to enumerate current policy templates while comparing snapshot for " + category + ": " + ex.Message);
+                    current = new List<PolicyTemplateSource>();
+                }
+                List<PolicyTemplateSource> currentClones = CloneTemplateSources(category, current);
+                plan.CurrentTemplates[category] = currentClones;
+                HashSet<string> signatures = new HashSet<string>(StringComparer.Ordinal);
+                for (int i = 0; i < currentClones.Count; i++)
+                {
+                    string signature = ComputePolicySignature(category, currentClones[i].Template);
+                    if (!string.IsNullOrEmpty(signature))
+                    {
+                        signatures.Add(signature);
+                    }
+                }
+                List<PolicyTemplateSource> snapshotEntries = BuildSnapshotEntries(category, snapshot);
+                List<PolicyTemplateSource> additions = new List<PolicyTemplateSource>();
+                for (int i = 0; i < snapshotEntries.Count; i++)
+                {
+                    PolicyTemplateSource entry = snapshotEntries[i];
+                    string signature = ComputePolicySignature(category, entry.Template);
+                    bool exists = !string.IsNullOrEmpty(signature) && !signatures.Add(signature);
+                    if (exists)
+                    {
+                        plan.Result.SkippedCount++;
+                        plan.Result.SkippedByCategory[category] = plan.Result.SkippedByCategory[category] + 1;
+                    }
+                    else
+                    {
+                        additions.Add(entry);
+                        plan.Result.AddedCount++;
+                        plan.Result.AddedByCategory[category] = plan.Result.AddedByCategory[category] + 1;
+                    }
+                }
+                plan.AddedTemplates[category] = additions;
+            }
+            return plan;
+        }
+
+        private static List<PolicyTemplateSource> CloneTemplateSources(PolicyCategory category, List<PolicyTemplateSource> sources)
+        {
+            List<PolicyTemplateSource> result = new List<PolicyTemplateSource>();
+            if (sources == null)
+            {
+                return result;
+            }
+            for (int i = 0; i < sources.Count; i++)
+            {
+                PolicyTemplateSource entry = sources[i];
+                if (entry == null || entry.Template == null)
+                {
+                    continue;
+                }
+                Policy copy = TryCloneTemplate(category, entry.Template);
+                if (copy == null)
+                {
+                    continue;
+                }
+                result.Add(new PolicyTemplateSource
+                {
+                    Template = copy,
+                    SourceLabel = entry.SourceLabel,
+                    Origin = entry.Origin
+                });
+            }
+            return result;
+        }
+
+        private static List<PolicyTemplateSource> BuildSnapshotEntries(PolicyCategory category, PolicyNewGameSnapshot snapshot)
+        {
+            List<PolicyTemplateSource> entries = new List<PolicyTemplateSource>();
+            if (snapshot == null)
+            {
+                return entries;
+            }
+            switch (category)
+            {
+                case PolicyCategory.Apparel:
+                    AddSnapshotPolicyEntries(category, snapshot.outfits, snapshot.outfitSources, entries);
+                    break;
+                case PolicyCategory.Food:
+                    AddSnapshotPolicyEntries(category, snapshot.foods, snapshot.foodSources, entries);
+                    break;
+                case PolicyCategory.Drug:
+                    AddSnapshotPolicyEntries(category, snapshot.drugs, snapshot.drugSources, entries);
+                    break;
+                case PolicyCategory.Reading:
+                    AddSnapshotPolicyEntries(category, snapshot.readings, snapshot.readingSources, entries);
+                    break;
+            }
+            return entries;
+        }
+
+        private static void AddSnapshotPolicyEntries(
+            PolicyCategory category,
+            System.Collections.IList policies,
+            List<string> sources,
+            List<PolicyTemplateSource> target)
+        {
+            if (policies == null)
+            {
+                return;
+            }
+            for (int i = 0; i < policies.Count; i++)
+            {
+                Policy policy = policies[i] as Policy;
+                if (policy == null)
+                {
+                    continue;
+                }
+                Policy copy = TryCloneTemplate(category, policy);
+                if (copy == null)
+                {
+                    continue;
+                }
+                string source = sources != null && i < sources.Count ? sources[i] : null;
+                if (string.IsNullOrEmpty(source))
+                {
+                    source = ResolveSourceLabel(category, policy);
+                }
+                if (string.IsNullOrEmpty(source))
+                {
+                    source = "MLQ.SourceUnknown".Translate();
+                }
+                target.Add(new PolicyTemplateSource
+                {
+                    Template = copy,
+                    SourceLabel = source,
+                    Origin = PolicyOrigin.ImportedSnapshot
+                });
+            }
         }
 
         private static bool TryLoadNewGameSnapshot(out PolicyNewGameSnapshot snapshot, out PolicySnapshotInfo info)

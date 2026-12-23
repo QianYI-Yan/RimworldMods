@@ -16,6 +16,10 @@ namespace MoonLightQoL
         public List<string> baselineFoodSources = new List<string>();
         public List<string> baselineDrugSources = new List<string>();
         public List<string> baselineReadingSources = new List<string>();
+        public List<int> baselineOutfitOriginKinds = new List<int>();
+        public List<int> baselineFoodOriginKinds = new List<int>();
+        public List<int> baselineDrugOriginKinds = new List<int>();
+        public List<int> baselineReadingOriginKinds = new List<int>();
         public bool baselineFromImportedSnapshot;
         public int baselineOriginKind;
         public List<int> trackedZoneIds = new List<int>();
@@ -43,6 +47,10 @@ namespace MoonLightQoL
             Scribe_Collections.Look(ref baselineFoodSources, "mlqBaselineFoodSources", LookMode.Value);
             Scribe_Collections.Look(ref baselineDrugSources, "mlqBaselineDrugSources", LookMode.Value);
             Scribe_Collections.Look(ref baselineReadingSources, "mlqBaselineReadingSources", LookMode.Value);
+            Scribe_Collections.Look(ref baselineOutfitOriginKinds, "mlqBaselineOutfitOriginKinds", LookMode.Value);
+            Scribe_Collections.Look(ref baselineFoodOriginKinds, "mlqBaselineFoodOriginKinds", LookMode.Value);
+            Scribe_Collections.Look(ref baselineDrugOriginKinds, "mlqBaselineDrugOriginKinds", LookMode.Value);
+            Scribe_Collections.Look(ref baselineReadingOriginKinds, "mlqBaselineReadingOriginKinds", LookMode.Value);
             Scribe_Values.Look(ref baselineFromImportedSnapshot, "mlqBaselineFromImportedSnapshot", false);
             Scribe_Values.Look(ref baselineOriginKind, "mlqBaselineOriginKind", 0);
             Scribe_Collections.Look(ref trackedZoneIds, "mlqTrackedZoneIds", LookMode.Value);
@@ -58,6 +66,10 @@ namespace MoonLightQoL
                 if (baselineFoodSources == null) baselineFoodSources = new List<string>();
                 if (baselineDrugSources == null) baselineDrugSources = new List<string>();
                 if (baselineReadingSources == null) baselineReadingSources = new List<string>();
+                if (baselineOutfitOriginKinds == null) baselineOutfitOriginKinds = new List<int>();
+                if (baselineFoodOriginKinds == null) baselineFoodOriginKinds = new List<int>();
+                if (baselineDrugOriginKinds == null) baselineDrugOriginKinds = new List<int>();
+                if (baselineReadingOriginKinds == null) baselineReadingOriginKinds = new List<int>();
                 if (trackedZoneIds == null) trackedZoneIds = new List<int>();
                 if (trackedZonePresets == null) trackedZonePresets = new List<int>();
                 PolicyRegenerator.ImportBaseline(this);

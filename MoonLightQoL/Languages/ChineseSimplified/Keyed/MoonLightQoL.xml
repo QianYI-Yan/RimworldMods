@@ -60,22 +60,22 @@
   <MLQ.SnapshotAutoShort>自动捕获</MLQ.SnapshotAutoShort>
   <MLQ.SnapshotImport>导入快照</MLQ.SnapshotImport>
   <MLQ.SnapshotImportShort>导入</MLQ.SnapshotImportShort>
-  <MLQ.SnapshotAutoTip>放弃当前未保存进度，按当前存档场景与玩家主意识形态自动快速开始一局新游戏以捕获完整默认方案，完成后自动重新加载当前存档并导入快照。需要当前游戏来自已保存的存档；若启动回退或场景不一致，将取消导入并保持原基线不变。</MLQ.SnapshotAutoTip>
-  <MLQ.SnapshotImportTip>把之前开新游戏时自动保存的全局默认方案快照导入当前存档（不会改动现有方案列表）。全局快照保存在游戏配置目录：{0}（文件名 MoonLightQoL_NewGameSnapshot_&lt;环境哈希&gt;.xml）。</MLQ.SnapshotImportTip>
+  <MLQ.SnapshotAutoTip>放弃当前未保存进度，按当前存档场景与玩家主意识形态自动快速开始一局新游戏以捕获完整默认方案，完成后自动重新加载当前存档，并把它与当前已有方案数据对比，仅补充有差异的新方案（不会替换现有的默认模板、存档旧方案或基线）。需要当前游戏来自已保存的存档；若启动回退或场景不一致，将取消导入并保持原基线不变。</MLQ.SnapshotAutoTip>
+  <MLQ.SnapshotImportTip>把之前开新游戏时自动保存的全局默认方案快照与当前存档的默认方案数据对比，只把快照中有差异的新方案追加进去；已有的基线、默认模板与存档旧方案不会被替换或删除（也不会改动现有方案列表）。全局快照保存在游戏配置目录：{0}（文件名 MoonLightQoL_NewGameSnapshot_&lt;环境哈希&gt;.xml）。</MLQ.SnapshotImportTip>
   <MLQ.SnapshotNeedPlayingSave>请先进入存档再获取新游戏方案</MLQ.SnapshotNeedPlayingSave>
   <MLQ.SnapshotNeedSavedGame>当前游戏不是从已保存的存档载入，无法自动返回；请先保存当前存档</MLQ.SnapshotNeedSavedGame>
   <MLQ.SnapshotBusy>正在自动捕获新游戏方案，请稍候</MLQ.SnapshotBusy>
   <MLQ.SnapshotAutoConfirmTitle>自动获取新游戏方案</MLQ.SnapshotAutoConfirmTitle>
-  <MLQ.SnapshotAutoConfirmText>将放弃当前未保存的进度，按当前存档场景与玩家主意识形态自动开始一局快速新游戏以捕获完整默认方案；完成后会自动重新加载存档「{0}」并导入快照（若启动回退或场景不一致则取消导入并保持原基线）。是否继续？</MLQ.SnapshotAutoConfirmText>
+  <MLQ.SnapshotAutoConfirmText>将放弃当前未保存的进度，按当前存档场景与玩家主意识形态自动开始一局快速新游戏以捕获完整默认方案；完成后会自动重新加载存档「{0}」，与当前已有方案数据对比并仅追加差异项（不会替换现有的基线、默认模板或旧存档方案；若启动回退或场景不一致则取消导入并保持原基线）。是否继续？</MLQ.SnapshotAutoConfirmText>
   <MLQ.SnapshotAutoFailed>自动获取新游戏方案失败，已留在当前游戏，请手动处理（详见日志）</MLQ.SnapshotAutoFailed>
-  <MLQ.SnapshotScenarioMismatchTitle>场景不一致</MLQ.SnapshotScenarioMismatchTitle>
-  <MLQ.SnapshotScenarioMismatchText>新游戏快照来自场景「{0}」，当前存档场景为「{1}」。是否仍要导入该快照？</MLQ.SnapshotScenarioMismatchText>
-  <MLQ.SnapshotReplaceConfirmTitle>替换现有方案补全基线</MLQ.SnapshotReplaceConfirmTitle>
-  <MLQ.SnapshotReplaceConfirmText>当前存档已有一份默认方案补全模板（基线），仅用于本面板「重新生成默认方案」的候选列表。导入这份包含 {0} 项方案的新游戏快照会替换这份补全模板；不会修改你现有的着装 / 食物 / 用药 / 阅读方案、殖民者分配或意识形态。是否继续？</MLQ.SnapshotReplaceConfirmText>
+  <MLQ.SnapshotMergeConfirmTitle>导入快照差异</MLQ.SnapshotMergeConfirmTitle>
+  <MLQ.SnapshotMergeConfirmText>已对比全局快照与当前存档的默认方案数据：快照共 {0} 项，其中 {1} 项已存在（跳过），{2} 项为新增差异。确认后仅追加这 {2} 项差异方案，不会替换或删除现有的基线、默认模板、存档旧方案或当前方案列表。</MLQ.SnapshotMergeConfirmText>
+  <MLQ.SnapshotScenarioWarning>注意：新游戏快照来自场景「{0}」，当前存档场景为「{1}」。</MLQ.SnapshotScenarioWarning>
   <MLQ.SnapshotImportMissing>没有可用的新游戏方案快照；请先以相同模组与语言开一局新游戏</MLQ.SnapshotImportMissing>
   <MLQ.SnapshotImportFailed>导入新游戏方案快照失败（详见日志）</MLQ.SnapshotImportFailed>
-  <MLQ.SnapshotImported>已导入新游戏快照：{0} 项默认方案</MLQ.SnapshotImported>
-  <MLQ.SnapshotApplied>已从新游戏快照导入 {0} 项默认方案</MLQ.SnapshotApplied>
+  <MLQ.SnapshotNoDifference>快照与当前已有方案数据没有差异（{0} 项均已存在），未修改任何数据</MLQ.SnapshotNoDifference>
+  <MLQ.SnapshotMergeResult>已对比并合并快照差异：新增 {0} 项，跳过 {1} 项已有方案（未替换现有数据）</MLQ.SnapshotMergeResult>
+  <MLQ.SnapshotApplied>已从新游戏快照补充 {0} 项差异方案；{1} 项已有方案保持不变（未替换现有数据）</MLQ.SnapshotApplied>
   <MLQ.SnapshotAutoFallbackCanceled>自动捕获使用了回退场景，未导入快照；原方案基线保持不变</MLQ.SnapshotAutoFallbackCanceled>
   <MLQ.SnapshotAutoMismatchCanceled>新游戏快照场景「{0}」与当前存档场景「{1}」不一致，已取消导入并保持原方案基线不变</MLQ.SnapshotAutoMismatchCanceled>
 
