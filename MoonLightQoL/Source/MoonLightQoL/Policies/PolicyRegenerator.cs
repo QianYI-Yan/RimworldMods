@@ -670,46 +670,46 @@ namespace MoonLightQoL.Policies
                 return;
             }
             List<Policy> livePolicies = GetLivePolicies(category);
-            if (livePolicies.Count == 0)
+            var candidates = new List<Policy>();
+            var sources = new Dictionary<Policy, string>();
+            for (int i = 0; i < livePolicies.Count; i++)
             {
-                return;
-            }
-
-            Dictionary<Policy, string> discovered = new Dictionary<Policy, string>();
-            if (customPolicyDefs != null && customPolicyDefs.Count > 0)
-            {
-                for (int i = 0; i < livePolicies.Count; i++)
+                Policy live = livePolicies[i];
+                if (live == null || sources.ContainsKey(live))
                 {
-                    Policy live = livePolicies[i];
-                    if (live == null || string.IsNullOrWhiteSpace(live.label))
-                    {
-                        continue;
-                    }
-                    string label = live.label.Trim();
-                    for (int j = 0; j < customPolicyDefs.Count; j++)
-                    {
-                        CustomPolicyDefInfo defInfo = customPolicyDefs[j];
-                        if (defInfo != null && string.Equals(label, defInfo.Label, StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (!discovered.ContainsKey(live))
-                            {
-                                discovered[live] = defInfo.SourceLabel;
-                            }
-                            break;
-                        }
-                    }
+                    continue;
                 }
+                string source = ResolveCustomPolicyDefSource(live, customPolicyDefs);
+                if (string.IsNullOrEmpty(source) && componentPolicies != null
+                    && componentPolicies.TryGetValue(live, out string componentSource))
+                {
+                    source = componentSource;
+                }
+                if (string.IsNullOrEmpty(source))
+                {
+                    continue;
+                }
+                sources[live] = source;
+                candidates.Add(live);
             }
             if (componentPolicies != null)
             {
-                for (int i = 0; i < livePolicies.Count; i++)
+                // 旧存档没有新游戏基线时，模组方案可能已从数据库删除但仍被其 GameComponent 持有
+                // （例如 Ancot Library 的 raceApparelPolicy 字典），这些引用同样可恢复为补全模板。
+                foreach (KeyValuePair<Policy, string> pair in componentPolicies)
                 {
-                    Policy live = livePolicies[i];
-                    if (live != null && !discovered.ContainsKey(live)
-                        && componentPolicies.TryGetValue(live, out string source))
+                    Policy policy = pair.Key;
+                    if (policy == null || !IsPolicyOfCategory(category, policy) || sources.ContainsKey(policy))
                     {
-                        discovered[live] = source;
+                        continue;
                     }
+                    string source = ResolveCustomPolicyDefSource(policy, customPolicyDefs);
+                    if (string.IsNullOrEmpty(source))
+                    {
+                        source = pair.Value;
+                    }
+                    sources[policy] = source;
+                    candidates.Add(policy);
                 }
             }
 
@@ -727,19 +727,19 @@ namespace MoonLightQoL.Policies
                 }
             }
 
-            for (int i = 0; i < livePolicies.Count; i++)
+            for (int i = 0; i < candidates.Count; i++)
             {
-                Policy live = livePolicies[i];
-                if (live == null || !discovered.TryGetValue(live, out string source))
+                Policy candidate = candidates[i];
+                if (!sources.TryGetValue(candidate, out string source))
                 {
                     continue;
                 }
-                string signature = ComputePolicySignature(category, live);
+                string signature = ComputePolicySignature(category, candidate);
                 if (!string.IsNullOrEmpty(signature) && !knownSignatures.Add(signature))
                 {
                     continue;
                 }
-                Policy templateCopy = TryCloneTemplate(category, live);
+                Policy templateCopy = TryCloneTemplate(category, candidate);
                 if (templateCopy == null)
                 {
                     continue;
@@ -749,6 +749,23 @@ namespace MoonLightQoL.Policies
                     Template = templateCopy,
                     SourceLabel = string.IsNullOrEmpty(source) ? "MLQ.SourceUnknown".Translate() : source
                 });
+            }
+        }
+
+        private static bool IsPolicyOfCategory(PolicyCategory category, Policy policy)
+        {
+            switch (category)
+            {
+                case PolicyCategory.Apparel:
+                    return policy is ApparelPolicy;
+                case PolicyCategory.Food:
+                    return policy is FoodPolicy;
+                case PolicyCategory.Drug:
+                    return policy is DrugPolicy;
+                case PolicyCategory.Reading:
+                    return policy is ReadingPolicy;
+                default:
+                    return false;
             }
         }
 

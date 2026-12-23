@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.5.5
+- 版本：0.5.6
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -193,6 +193,7 @@
     - ManyCats 延迟写盘：新增 `SetMainValueDeferred` / `SetMaintenanceValueDeferred`（自动发现文本 / 数值字段使用），`FlushPendingSaves` 支持 main + maintenance 双脏标记与 0.4s 静默防抖（失败仍 1s 重试），延迟 main 副作用在 flush 时统一调用 `RunMainSideEffects`；`FlushManyCatsPendingSavesIfReady` 移到 `DrawPanelContent` 末尾，切换页签后仍可刷新。
     - `MoonLightQoLMod` 增加 `settingsDirty`（`MarkSettingsDirty` / `SaveSettings` / `SaveSettingsIfDirty`），面板 `PreClose` 仅在设置确有未保存变更时写盘；功能 / 储物开关仍在点击时立即保存。
     - `_templates/md3-ui-lib/MD3Text.cs` 同步已知高度 `DrawWrappedText` 重载。
+  - **v0.5.6 旧存档删除模组方案后可恢复补全**：用户反馈旧存档（无 0.4.0+ 新游戏基线）中原版方案界面删除绮罗种族着装 `Kiiro`（由 Ancot Library `GameComponent_AncotLibrary.StartedNewGame()` 生成并存入 `raceApparelPolicy` 字典）后，面板补全列表消失。根因是旧存档回退路径 `AppendDiscoveredLiveTemplates` 只以当前存活方案列表 `GetLivePolicies()` 为入口，`CollectComponentReferencedPolicies` 虽已从组件字典收集到被删方案引用，却因不在存活列表而被过滤。修复：候选集合扩展为「存活方案（Def 标签匹配/组件引用）」+「组件引用且类型匹配的任意方案（含已从数据库删除者）」，优先用 `*PolicyDef` 匹配来源，其次组件程序集来源，并按既有结构指纹去重。探针（Harmony + HAR + Ancot Library + Kiiro Race + MoonLightQoL）：`ClearBaselineState()` 模拟旧存档后删除 `Kiiro`，`component-dict-count=1 kiiro-hits=1`，删除前后 `ScanAll()` 均列出 `Kiiro <Kiiro Race>`，`errors=0`。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件
