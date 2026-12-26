@@ -130,7 +130,7 @@ namespace MoonLightQoL.UI
             for (int i = 0; i < ManyCatsTabKeys.Length; i++)
             {
                 Rect tabRect = new Rect(tabRow.x + i * (tabWidth + tabGap), tabRow.y, tabWidth, tabRow.height);
-                if (DrawButton(tabRect, ManyCatsText(ManyCatsTabKeys[i], true), i == manyCatsTabIndex, true, 77100 + i))
+                if (DrawManyCatsTab(tabRect, ManyCatsText(ManyCatsTabKeys[i], true), i == manyCatsTabIndex, 77100 + i))
                 {
                     if (manyCatsTabIndex != i)
                     {
@@ -147,6 +147,47 @@ namespace MoonLightQoL.UI
             {
                 DrawManyCatsContent(scrollRect);
             }
+        }
+
+        private static bool DrawManyCatsTab(Rect rect, string label, bool selected, int animId)
+        {
+            float active = UiAnim.State(animId, selected, 18f);
+            bool hovered = Mouse.IsOver(rect);
+            float hover = UiAnim.State(animId + 500, hovered && !selected, 22f);
+            if (MD3Theme.IsFluent)
+            {
+                // WinUI 3 Pivot / TabView：浅层 SurfaceContainerHigh 背景 + 底部 2.5px 居中圆角 Accent 指示条 + 纯白文字。
+                const float radius = 4f;
+                Color bg = Color.Lerp(MD3Theme.SurfaceContainerLow, MD3Theme.SurfaceContainerHigh, active);
+                MD3Widgets.DrawRoundedRect(rect, bg, radius);
+                if (hover > 0.005f)
+                {
+                    MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover * (1f - active)), radius);
+                }
+                if (active > 0.005f)
+                {
+                    float barWidth = Mathf.Min(rect.width * 0.55f, Mathf.Max(22f, rect.width - 28f));
+                    const float barHeight = 2.5f;
+                    Rect bar = new Rect(rect.center.x - barWidth * 0.5f, rect.yMax - barHeight, barWidth, barHeight);
+                    MD3Widgets.DrawRoundedRect(bar, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1.25f);
+                }
+                Color textColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSurface, active);
+                MD3Text.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+            }
+            else
+            {
+                // Material Design 3 Filled Tonal 页签：PrimaryContainer 背景 + OnPrimaryContainer 文字，圆角 10f。
+                const float radius = 10f;
+                Color bg = Color.Lerp(MD3Theme.SurfaceContainerHigh, MD3Theme.PrimaryContainer, active);
+                MD3Widgets.DrawRoundedRect(rect, bg, radius);
+                if (hover > 0.005f)
+                {
+                    MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover * (1f - active)), radius);
+                }
+                Color textColor = Color.Lerp(MD3Theme.OnSurface, MD3Theme.OnPrimaryContainer, active);
+                MD3Text.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+            }
+            return Widgets.ButtonInvisible(rect);
         }
 
         private float DrawManyCatsSearchRow(float x, float y, float width)

@@ -277,14 +277,14 @@ namespace MoonLightQoL.Theme
             }
         }
 
-        // ── Shape Scale（MD3：卡片 12 / 弹窗 16 / 按钮胶囊 / 输入 8；Fluent：窗口 8 / 卡片 8 / 按钮与输入 4）──
+        // ── Shape Scale（MD3：卡片 12 / 弹窗 16 / 按钮 8~10 紧凑圆角 / 输入 8；Fluent：窗口 8 / 卡片 8 / 按钮与输入 4）──
         public static float WindowCornerRadius => IsFluent ? 8f : 12f;
         public static float CardCornerRadius => IsFluent ? 8f : 12f;
         public static float DialogCornerRadius => IsFluent ? 8f : 16f;
         public static float InputCornerRadius => IsFluent ? 4f : 8f;
         public static float ControlCornerRadius => IsFluent ? 4f : 8f;
         public static float NavItemCornerRadius => IsFluent ? 4f : 12f;
-        public static float ButtonCornerRadius(float height) => IsFluent ? 4f : Mathf.Max(0f, height * 0.5f);
+        public static float ButtonCornerRadius(float height) => IsFluent ? 4f : (height <= 26f ? 8f : 10f);
 
         // ── 尺寸 ───────────────────────────────────────
         public const float HeaderCornerRadius = 10f;   // 物品组标题圆角

@@ -19,7 +19,8 @@ namespace MoonLightQoL.UI
                 ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
                 : (enabled ? 1f : 0f);
             Color baseColor = Color.Lerp(Theme.MD3Theme.SurfaceContainer, Theme.MD3Theme.SurfaceContainerHigh, enabledT);
-            if (Theme.MD3Theme.IsFluent)
+            bool fluent = Theme.MD3Theme.IsFluent;
+            if (fluent)
             {
                 MD3Widgets.DrawRoundedRectOutline(rect, Theme.MD3Theme.OutlineVariant, radius, 1f, baseColor);
             }
@@ -38,7 +39,19 @@ namespace MoonLightQoL.UI
             if (stateAlpha > 0.005f && rect.width > 1f && rect.height > 1f)
             {
                 Color content = Theme.MD3Theme.OnSurface;
-                MD3Widgets.DrawRoundedRect(rect, Theme.MD3Theme.WithAlpha(content, content.a * stateAlpha), radius);
+                Color stateColor = Theme.MD3Theme.WithAlpha(content, content.a * stateAlpha);
+                if (fluent)
+                {
+                    MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), stateColor, Mathf.Max(0f, radius - 1f));
+                }
+                else
+                {
+                    MD3Widgets.DrawRoundedRect(rect, stateColor, radius);
+                }
+            }
+            if (fluent)
+            {
+                MD3Widgets.DrawFluentTopHighlight(rect, radius);
             }
             DrawLabel(
                 rect,

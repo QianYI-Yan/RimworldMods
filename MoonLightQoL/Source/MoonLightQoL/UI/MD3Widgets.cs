@@ -285,7 +285,8 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private static void DrawFluentTopHighlight(Rect rect, float radius)
+        /// <summary>Fluent 控件顶部 1px 极淡高光线（WinUI 3 微亮描边质感）。</summary>
+        public static void DrawFluentTopHighlight(Rect rect, float radius)
         {
             if (rect.width <= 10f || rect.height <= 3f)
             {
@@ -630,7 +631,8 @@ namespace MoonLightQoL.UI
         }
 
         /// <summary>
-        /// 按钮：MD3 为胶囊圆角 + 主色/深色填充；Fluent 为 4f 圆角 + Accent/卡片填充 + 1px 微亮描边。
+        /// 按钮：MD3 为 8~10 紧凑圆角 + 主色/深色填充；Fluent 为 4f 圆角 + Accent/卡片填充
+        /// + 1px OutlineVariant 细描边与顶部 1px 高光线（WinUI 3 质感）。
         /// 状态层按 M3 规范使用内容色 Hover 8% / Pressed 12%（强调按钮用 OnPrimary，次要用 OnSurface）。
         /// 返回是否被点击。
         /// </summary>
@@ -645,7 +647,9 @@ namespace MoonLightQoL.UI
             Color baseColor = emphasized
                 ? Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, enabledT)
                 : Theme.MD3Theme.SurfaceContainerHigh;
-            if (Theme.MD3Theme.IsFluent)
+            bool fluent = Theme.MD3Theme.IsFluent;
+            bool fluentOutline = fluent && !emphasized;
+            if (fluentOutline)
             {
                 DrawRoundedRectOutline(rect, Theme.MD3Theme.OutlineVariant, radius, 1f, baseColor);
             }
@@ -667,7 +671,19 @@ namespace MoonLightQoL.UI
             {
                 Color contentColor = emphasized ? Theme.MD3Theme.OnPrimary : Theme.MD3Theme.OnSurface;
                 Color stateColor = Theme.MD3Theme.WithAlpha(contentColor, contentColor.a * stateAlpha);
-                DrawRoundedRect(rect, stateColor, radius);
+                if (fluentOutline)
+                {
+                    // 描边按钮状态层内缩 1px，保留 1px 细描边可见。
+                    DrawRoundedRect(rect.ContractedBy(1f), stateColor, Mathf.Max(0f, radius - 1f));
+                }
+                else
+                {
+                    DrawRoundedRect(rect, stateColor, radius);
+                }
+            }
+            if (fluent)
+            {
+                DrawFluentTopHighlight(rect, radius);
             }
 
             Color textColor = emphasized

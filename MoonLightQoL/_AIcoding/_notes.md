@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.6.0
+- 版本：0.6.1
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -252,6 +252,12 @@
     - **拼音搜索适配**：新增 `UI/PinyinSearchBridge.cs`（已加入 `.csproj`）：`AppDomain` 查找 `PinYinSearchFast.SearchHelper.TrySearch(string, string)` 并用 `Delegate.CreateDelegate` 缓存 `Func<string,string,bool>`，普通 `IndexOf(OrdinalIgnoreCase)` 未命中时调用；异常时清空委托退化为普通搜索，未安装 Mod 时零依赖零报错。
     - **本地化**：中英各新增 10 键（`UiStyleMD3/Fluent/MD3Short/FluentShort/ToggleTip`、`ManyCatsSearchHint/Clear/ClearTip/Matches/Empty`），122 → 132 键，键名与占位符 100% 对齐；About / README / AssemblyInfo 同步 0.6.0。
     - 验证：`dotnet build MoonLightQoL\Source\MoonLightQoL\MoonLightQoL.csproj -c Release` 0 警告 0 错误；本地化 XML 解析与键集校验通过；本轮未启动游戏实机验证（仅构建与静态校验）。
+  - **v0.6.1 按钮圆角收敛 + Fluent/MD3 结构差异 + 图标补齐**：
+    - **按钮圆角**：`MD3Theme.ButtonCornerRadius` MD3 分支由全胶囊 `height * 0.5f` 改为 `height <= 26f ? 8f : 10f`（Fluent 保持 `4f`）；`MD3Button`、`DrawMiniButton`、标题栏风格切换按钮、页签 / 导航均统一走该常量（页签单独使用 `DrawManyCatsTab` 的 `10f` / `4f`）。
+    - **页签结构区分**：`PanelManyCatsPage.DrawManyCatsTab` 新增：MD3 选中态为 Filled Tonal（`PrimaryContainer` 背景 + `OnPrimaryContainer` 文字，圆角 10f）；Fluent 选中态为 WinUI 3 Pivot / TabView（浅层 `SurfaceContainerHigh` 背景 + 底部 2.5px 居中圆角 `Primary` 指示条 + `OnSurface` 纯白文字），未选中时带 hover 8% 状态层。
+    - **Fluent 按钮质感**：`MD3Button` 与 `DrawMiniButton` 在 Fluent 下次要按钮为 1px `OutlineVariant` 细描边 + 顶部 1px `CardHighlight` 高光线（状态层内缩 1px 保留描边），强调按钮 Accent 填充 + 顶部 1px 微亮边；`DrawFluentTopHighlight` 改为 public 供 `MD3Text` 复用。
+    - **图标资源**：`About/ModIcon.png`（128×128，复用 `Textures/UI/Commands/MLQ_OpenPanelIcon.png`）；`About/Preview.png`（640×360 16:9，System.Drawing 合成：深色渐变背景 + 左侧圆角微光描边主图标 + 右侧 `MoonLight QoL` 标题与核心特性副标题 + `RIMWORLD 1.7` 胶囊）；`About.xml` 增加 `<modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>`；`MoonLightQoLMod.DoSettingsWindowContents` 标题左侧绘制 28×28 主图标（`ContentFinder` 缓存，缺失时回退无图标）。
+    - 版本：About / README / AssemblyInfo（0.6.1.0）/ notes 同步 0.6.1；`dotnet build ... -c Release` 0 警告 0 错误，`ModIcon.png` 128×128、`Preview.png` 640×360 校验通过。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件
@@ -262,5 +268,5 @@
 - ManyCats：`Source/MoonLightQoL/ManyCats/ManyCatsBridge.cs`（核心/主设置）、`ManyCatsBridge.Maintenance.cs`（Maintenance 设置读写）、`ManyCatsBridge.Actions.cs`（颜色列表/一键全开/对话框/副作用刷新）、`ManyCatsAutoDiscovery.cs`、`Patch_ManyCats_ChunkStackBypass.cs`
 - 补丁：`Source/MoonLightQoL/Patches/`（`Patch_PolicyLifecycle.cs`、`Patch_ZoneStockpile_RecordPreset.cs`、`Patch_ITabStorage_ResetButton.cs`、`Patch_PlaySettings_OpenPanelButton.cs`、`Patch_RenamePolicy.cs`、`Patch_StorageSettingsClipboard_ResetGizmo.cs`、`Patch_Game_Dispose_ClearCache.cs`、`Patch_DisablePseudoTranslation.cs`、`Patch_SkipUploadDelay.cs`、`Patch_ForceWorkshopUpload.cs`、`Patch_SpaceOnlyPause.cs`）
 - 界面：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`、`PanelContentUI.cs`（外壳/导航/共享 helper）、`PanelPoliciesPage.cs`、`PanelStoragePage.cs`、`PanelFeaturesPage.cs`、`PanelManyCatsPage.cs`（页外壳/布局）、`PanelManyCatsRows.cs`（行测量/绘制）、`PanelManyCatsCatalog.cs`（设置目录/自动发现追加）、`Dialog_MD3Confirm.cs`（MD3 二次确认对话框）、`MD3Text.cs`（文本/按钮/换行辅助）、`PanelGlyphs.cs`、`PanelCursors.cs`、`UiAnim.cs`、`MD3Widgets.cs`、`Theme/MD3Theme.cs`
-- 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Textures/UI/Commands/MLQ_OpenPanelIcon.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
+- 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Textures/UI/Commands/MLQ_OpenPanelIcon.png`、`About/ModIcon.png`、`About/Preview.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
 - 构建：`build.bat`、`Source/MoonLightQoL/MoonLightQoL.csproj`

@@ -16,6 +16,8 @@ namespace MoonLightQoL
         public static MoonLightQoLMod Instance;
         public static MoonLightQoLSettings Settings;
         private static bool lastPseudoTranslationSetting;
+        private static Texture2D settingsPanelIcon;
+        private static bool settingsPanelIconLoaded;
         private bool settingsDirty;
 
         public MoonLightQoLMod(ModContentPack content) : base(content)
@@ -44,7 +46,22 @@ namespace MoonLightQoL
             float width = Mathf.Max(80f, card.width - padding * 2f);
             float y = card.y + padding;
 
-            DrawText(new Rect(x, y, width, 30f), "MLQ.SettingsOpenPanelTitle".Translate(), MD3Theme.OnSurface, GameFont.Medium);
+            Texture2D icon = ResolveSettingsPanelIcon();
+            float titleX = x;
+            if (icon != null)
+            {
+                Rect iconRect = new Rect(x, y + 1f, 28f, 28f);
+                Color oldColor = GUI.color;
+                GUI.color = Color.white;
+                GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
+                GUI.color = oldColor;
+                titleX += 36f;
+            }
+            DrawText(
+                new Rect(titleX, y, Mathf.Max(40f, width - (titleX - x)), 30f),
+                "MLQ.SettingsOpenPanelTitle".Translate(),
+                MD3Theme.OnSurface,
+                GameFont.Medium);
             y += 36f;
 
             string desc = "MLQ.SettingsOpenPanelDesc".Translate();
@@ -67,6 +84,16 @@ namespace MoonLightQoL
         public void MarkSettingsDirty()
         {
             settingsDirty = true;
+        }
+
+        private static Texture2D ResolveSettingsPanelIcon()
+        {
+            if (!settingsPanelIconLoaded)
+            {
+                settingsPanelIconLoaded = true;
+                settingsPanelIcon = ContentFinder<Texture2D>.Get("UI/Commands/MLQ_OpenPanelIcon", false);
+            }
+            return settingsPanelIcon;
         }
 
         public void SaveSettings()

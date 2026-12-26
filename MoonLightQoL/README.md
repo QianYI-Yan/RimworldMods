@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.6.0
+- 模组版本：0.6.1
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -92,8 +92,8 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
 - **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换胶囊与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。
 - **双界面风格（标题栏一键切换，写入 ModSettings）**：
-  - **Material Design 3**（默认）：完整 Surface 5 级色阶（`SurfaceContainerLowest` / `Low` / `Container` / `High` / `Highest`）+ `OutlineVariant` 1px 极细描边；`FromHex` / `Custom*Hex` 按输入字符串缓存解析结果，消除每帧字符串解析；Hover 状态层为内容色 `OnSurface @ 8%`、Pressed `@ 12%`（主色按钮使用 `OnPrimary @ 8% / 12%`）；圆角尺度统一为卡片 `12f`、弹窗 `16f`、按钮胶囊（`height * 0.5f`）、输入框 `8f`；`MD3TextField` 未聚焦 `Outline` 1px / 聚焦 `Primary` 2px / 错误统一 `Error` Token。
-  - **Fluent Design 2（WinUI 3 Dark / Mica）**：Mica 基底 `#202020`、层表面 `#272727`、卡片 `#2C2C2C` / Hover `#323232`、Fluent Blue `#60CDFF`（`OnAccent #000000`）、主文字 `#FFFFFF`、次级 `#CFCFCF`、禁用 `#7A7A7A`、`OutlineVariant = rgba(255,255,255,0.08)` 1px 微亮描边与卡片顶部极淡高光线；圆角窗口 `8f` / 卡片 `8f` / 按钮与输入框 `4f`；左侧导航选中项为浅层背景 + 左侧 3px 圆角 Accent 指示条；`ToggleSwitch` 关闭态为空心描边胶囊 + 中性圆点、开启态为 Accent 填充 + 深色圆点；`TextField` 为 1px 细描边 + 聚焦时底部 2px Accent 强调底线；`Slider` 为细轨道 + 双环 Thumb（外环浅色中性、内芯 Accent）。全部通过 `MD3Theme` / `MD3Widgets` 内部分支绘制，现有页面自动适配。
+  - **Material Design 3**（默认）：完整 Surface 5 级色阶（`SurfaceContainerLowest` / `Low` / `Container` / `High` / `Highest`）+ `OutlineVariant` 1px 极细描边；`FromHex` / `Custom*Hex` 按输入字符串缓存解析结果，消除每帧字符串解析；Hover 状态层为内容色 `OnSurface @ 8%`、Pressed `@ 12%`（主色按钮使用 `OnPrimary @ 8% / 12%`）；圆角尺度统一为卡片 `12f`、弹窗 `16f`、按钮紧凑圆角（高度 `<= 26f` 用 `8f`，更高用 `10f`，不再全胶囊）、输入框 `8f`；ManyCats 页签选中态采用 M3 **Filled Tonal**（`PrimaryContainer` 背景 + `OnPrimaryContainer` 文字，圆角 `10f`），与高强调主操作按钮（`Primary` + `OnPrimary`）拉开层次；`MD3TextField` 未聚焦 `Outline` 1px / 聚焦 `Primary` 2px / 错误统一 `Error` Token。
+  - **Fluent Design 2（WinUI 3 Dark / Mica）**：Mica 基底 `#202020`、层表面 `#272727`、卡片 `#2C2C2C` / Hover `#323232`、Fluent Blue `#60CDFF`（`OnAccent #000000`）、主文字 `#FFFFFF`、次级 `#CFCFCF`、禁用 `#7A7A7A`、`OutlineVariant = rgba(255,255,255,0.08)` 1px 微亮描边与卡片顶部极淡高光线；圆角窗口 `8f` / 卡片 `8f` / 按钮与输入框 `4f`；左侧导航选中项为浅层背景 + 左侧 3px 圆角 Accent 指示条；ManyCats 页签采用 WinUI 3 **Pivot / TabView** 风格（浅层 `SurfaceContainerHigh` 背景 + 底部 2.5px 居中圆角 Accent 指示条 + 纯白文字）；次要按钮为 1px `OutlineVariant` 细描边 + 顶部 1px 高光线（状态层内缩保留描边），强调按钮为 Accent 填充 + 顶部 1px 微亮边；`ToggleSwitch` 关闭态为空心描边胶囊 + 中性圆点、开启态为 Accent 填充 + 深色圆点；`TextField` 为 1px 细描边 + 聚焦时底部 2px Accent 强调底线；`Slider` 为细轨道 + 双环 Thumb（外环浅色中性、内芯 Accent）。全部通过 `MD3Theme` / `MD3Widgets` 内部分支绘制，现有页面自动适配。
 - **类 Windows 非模态行为**：
   - 位于 `WindowLayer.GameUI` 且 `absorbInputAroundWindow = false`、`forcePause = false`、`preventCameraMotion = false`：面板打开时不暂停游戏、不阻挡其他窗口与地图交互。
   - 点击其他窗口时按 `WindowStack` 规则由被点击窗口置前，本面板自动让位；再次点击本面板则重新置前；其他 `Dialog` / 浮窗层级窗口始终可正常交互。
@@ -112,7 +112,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化 MD3 二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动 MD3 设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明常显在控件下方（与功能开关页一致），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - 界面状态变化均带动画：侧栏宽度 / 标签淡入淡出、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面切换滑入淡入、条目选中与悬停、按钮 / 标题栏按钮悬停、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条拖动高亮与显隐过渡、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
 - **内容样式**：全部使用 `Theme/MD3Theme.cs` Token 与自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），按当前风格（MD3 / Fluent）自动切换色板、圆角与控件形态，无硬编码界面配色；动画统一按未缩放时间推进，游戏暂停时仍然流畅。
-- 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口；所有详细设置与功能仍集中在自由面板中。
+- 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
 
 ## 通用兼容策略
 
@@ -139,7 +139,9 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 ```
 MoonLightQoL/
   ├─ About/
-  │  └─ About.xml                         模组元数据与描述
+  │  ├─ About.xml                         模组元数据与描述（含 modIconPath）
+  │  ├─ ModIcon.png                       128×128 模组列表 / 设置菜单图标
+  │  └─ Preview.png                       640×360 模组详情 / 创意工坊预览图
   ├─ Assemblies/
   │  └─ MoonLightQoL.dll                  构建产物
   ├─ Languages/
