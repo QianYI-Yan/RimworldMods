@@ -1,6 +1,6 @@
 using System;
-using YourMod.UiKit.Styles.Fluent2;
 using YourMod.UiKit.Styles.Material3;
+using YourMod.UiKit.Styles.Win10;
 using UnityEngine;
 
 namespace YourMod.UiKit.Core
@@ -11,11 +11,12 @@ namespace YourMod.UiKit.Core
     /// </summary>
     public static class UiTheme
     {
-        public const float ScrollbarWidth = 5f;
-
         public static UiStyleKind CurrentStyle { get; private set; } = UiStyleKind.Material3;
         public static UiThemeTokens Tokens { get; private set; }
         public static IUiStyleRenderer Renderer { get; private set; }
+
+        /// <summary>全局透明度乘数（用于弹窗淡入 / 淡出等整体过渡；默认 1）。</summary>
+        public static float GlobalAlpha = 1f;
 
         public static event Action<UiStyleKind> StyleChanged;
 
@@ -26,11 +27,11 @@ namespace YourMod.UiKit.Core
 
         public static void SetStyle(UiStyleKind style)
         {
-            if (style == UiStyleKind.Fluent2)
+            if (style == UiStyleKind.Win10)
             {
-                Tokens = Fluent2Theme.CreateTokens();
-                Renderer = Fluent2Renderer.Instance;
-                CurrentStyle = UiStyleKind.Fluent2;
+                Tokens = Win10Theme.CreateTokens();
+                Renderer = Win10Renderer.Instance;
+                CurrentStyle = UiStyleKind.Win10;
             }
             else
             {
@@ -43,12 +44,14 @@ namespace YourMod.UiKit.Core
 
         public static void ToggleStyle()
         {
-            SetStyle(CurrentStyle == UiStyleKind.Fluent2 ? UiStyleKind.Material3 : UiStyleKind.Fluent2);
+            SetStyle(CurrentStyle == UiStyleKind.Win10 ? UiStyleKind.Material3 : UiStyleKind.Win10);
         }
 
         // ── 业务层常用 Token 快捷访问（转发到 Tokens）──────────
         public static Color Primary => Tokens.Primary;
         public static Color OnPrimary => Tokens.OnPrimary;
+        public static Color AccentFill => Tokens.AccentFill;
+        public static Color AccentFillPressed => Tokens.AccentFillPressed;
         public static Color PrimaryContainer => Tokens.PrimaryContainer;
         public static Color OnPrimaryContainer => Tokens.OnPrimaryContainer;
         public static Color SecondaryContainer => Tokens.SecondaryContainer;
@@ -93,6 +96,15 @@ namespace YourMod.UiKit.Core
         public static float ControlCornerRadius => Tokens.ControlCornerRadius;
         public static float NavItemCornerRadius => Tokens.NavItemCornerRadius;
         public static float MainContentPadding => Tokens.MainContentPadding;
+        public static float TitleBarHeight => Tokens.TitleBarHeight;
+        public static float CaptionButtonWidth => Tokens.CaptionButtonWidth;
+        public static float CaptionButtonHeight => Tokens.CaptionButtonHeight;
+        public static float CaptionButtonRightMargin => Tokens.CaptionButtonRightMargin;
+        public static bool CaptionButtonsFlushTop => Tokens.CaptionButtonsFlushTop;
+        public static float BodyPadding => Tokens.BodyPadding;
+        public static float NavContentGap => Tokens.NavContentGap;
+        public static float LeftInset => Tokens.LeftInset;
+        public static float ToggleReserveWidth => Tokens.ToggleReserveWidth;
 
         public static float ButtonCornerRadius(float height)
         {
@@ -102,6 +114,15 @@ namespace YourMod.UiKit.Core
         public static Color WithAlpha(Color color, float alpha)
         {
             color.a = alpha;
+            return color;
+        }
+
+        public static Color ApplyAlpha(Color color)
+        {
+            if (GlobalAlpha < 0.999f)
+            {
+                color.a *= Mathf.Clamp01(GlobalAlpha);
+            }
             return color;
         }
     }

@@ -1,0 +1,498 @@
+using System.Collections.Generic;
+using YourMod.UiKit.Core;
+using UnityEngine;
+using Verse;
+
+namespace YourMod.UiKit.Styles.Win10
+{
+    /// <summary>
+    /// Windows 10 Dark（UWP / Fluent 1）专属渲染器：
+    /// 全直角几何、纯平 #1F1F1F 导航 + #0C0C0C/#121212 内容平面、1px 分割线、
+    /// 3×24px 贴边 Accent 竖条、Pivot 2px 下划线页签、44×20 胶囊开关、2px 轨道 + 8×24 竖条手柄滑块、
+    /// 2px 全边框 TextBox 与 #333333 + Reveal 2px 高亮边按钮。
+    /// </summary>
+    public sealed class Win10Renderer : IUiStyleRenderer
+    {
+        public static readonly Win10Renderer Instance = new Win10Renderer();
+
+        private int draggingSliderId = -1;
+        private readonly Dictionary<int, float> switchAnimationProgress = new Dictionary<int, float>();
+
+        private static UiThemeTokens T => UiTheme.Tokens;
+
+        private static Color Transparent => new Color(0f, 0f, 0f, 0f);
+
+        private static float Round(float value)
+        {
+            return Mathf.Round(value);
+        }
+
+        // ── 外壳 / 层级 ───────────────────────────────────────
+        public void DrawMainContentBackdrop(Rect mainRect)
+        {
+            UiDrawPrimitives.DrawRoundedRect(mainRect, T.Surface, 0f);
+            float dividerX = Round(mainRect.x);
+            float dividerY = Round(mainRect.y);
+            float dividerHeight = Mathf.Max(1f, Round(mainRect.height));
+            float dividerWidth = Mathf.Max(1f, Round(mainRect.width));
+            // 主内容纯平面：仅以 1px rgba(255,255,255,0.08) 分割线与标题栏 / 左侧全高导航分隔。
+            Widgets.DrawRectFast(new Rect(dividerX, dividerY, 1f, dividerHeight), T.OutlineVariant);
+            Widgets.DrawRectFast(new Rect(dividerX, dividerY, dividerWidth, 1f), T.OutlineVariant);
+        }
+
+        public void DrawNavigationBackdrop(Rect navRect)
+        {
+            // 左侧导航栏全高纯平 #1F1F1F（无外框、无圆角）。
+            UiDrawPrimitives.DrawRoundedRect(navRect, T.NavigationSurface, 0f);
+        }
+
+        public void DrawTitleBarBackground(Rect titleBar, float radius, bool titleOnly)
+        {
+            UiDrawPrimitives.DrawRoundedRect(titleBar, T.TitleBarSurface, 0f);
+        }
+
+        public void DrawTitleBarDivider(Rect innerCard, float y)
+        {
+            // Win10：标题栏与左侧导航同为 #1F1F1F 全高纯平无缝衔接，分割线由 DrawMainContentBackdrop 仅在主内容区绘制。
+        }
+
+        public void DrawStyleToggleButton(Rect rect, string label, float hover, float pressed)
+        {
+            Rect r = UiDrawPrimitives.SnapRect(rect);
+            Color fill = Color.Lerp(T.ControlFill, Color.black, pressed * 0.22f);
+            UiDrawPrimitives.DrawRoundedRectNoSnap(r, fill, 0f);
+            UiDrawPrimitives.DrawRoundedRectOutline(r, new Color(1f, 1f, 1f, 0.16f), 0f, 1f, Transparent);
+            if (hover > 0.005f)
+            {
+                UiDrawPrimitives.DrawRoundedRectOutline(r, new Color(1f, 1f, 1f, 0.45f * hover), 0f, 2f, Transparent);
+            }
+            UiText.DrawLabel(r, label, Color.Lerp(T.OnSurface, T.OnSurfaceVariant, pressed * 0.35f), TextAnchor.MiddleCenter, GameFont.Small);
+        }
+
+        // ── 卡片 / 容器 ───────────────────────────────────────
+        public void DrawCard(Rect rect, Color surfaceColor, float radius)
+        {
+            Rect r = UiDrawPrimitives.SnapRect(rect);
+            UiDrawPrimitives.DrawRoundedRectOutline(r, T.OutlineVariant, 0f, 1f, surfaceColor);
+        }
+
+        public void DrawSurfaceTile(Rect rect, Color surfaceColor, float radius)
+        {
+            Rect r = UiDrawPrimitives.SnapRect(rect);
+            UiDrawPrimitives.DrawRoundedRectOutline(r, T.OutlineVariant, 0f, 1f, surfaceColor);
+        }
+
+        public void DrawInteractiveHover(Rect rect, float radius, float hover, float pressed)
+        {
+            if (hover <= 0.004f && pressed <= 0.004f)
+            {
+                return;
+            }
+            Rect r = UiDrawPrimitives.SnapRect(rect);
+            float fillAlpha = 0.06f * hover + 0.03f * pressed;
+            if (fillAlpha > 0.002f)
+            {
+                UiDrawPrimitives.DrawRoundedRectNoSnap(r, new Color(1f, 1f, 1f, fillAlpha), 0f);
+            }
+            float borderAlpha = 0.24f * hover + 0.10f * pressed;
+            if (borderAlpha > 0.002f)
+            {
+                UiDrawPrimitives.DrawRoundedRectOutline(r, new Color(1f, 1f, 1f, borderAlpha), 0f, 1f, Transparent);
+            }
+        }
+
+        // ── 导航 / 页签 ───────────────────────────────────────
+        public void DrawNavIndicator(Rect navRect, Rect itemRect, float expandT, float alpha)
+        {
+            Rect bg = UiDrawPrimitives.SnapRect(new Rect(navRect.x, itemRect.y, navRect.width, itemRect.height));
+            Color bgColor = T.SelectionFill;
+            bgColor.a *= alpha;
+            UiDrawPrimitives.DrawRoundedRectNoSnap(bg, bgColor, 0f);
+
+            float barWidth = T.NavAccentBarWidth;
+            float barHeight = T.NavAccentBarHeight;
+            Rect accentBar = new Rect(
+                Round(navRect.x),
+                Round(itemRect.center.y - barHeight * 0.5f),
+                barWidth,
+                barHeight);
+            UiDrawPrimitives.DrawRoundedRect(accentBar, UiThemeTokens.WithAlpha(T.Primary, T.Primary.a * alpha), 0f);
+        }
+
+        public void DrawNavItem(Rect itemRect, float expandT, float active, float hover, Texture2D glyph, string expandedLabel, string compactLabel, string badge)
+        {
+            Rect hoverRect = UiDrawPrimitives.SnapRect(itemRect);
+            if (hover > 0.005f && active < 0.995f)
+            {
+                Color hoverFill = T.HoverStateLayer;
+                hoverFill.a *= hover * (1f - active);
+                UiDrawPrimitives.DrawRoundedRectNoSnap(hoverRect, hoverFill, 0f);
+                UiDrawPrimitives.DrawRoundedRectOutline(
+                    hoverRect,
+                    new Color(1f, 1f, 1f, 0.20f * hover * (1f - active)),
+                    0f,
+                    1f,
+                    Transparent);
+            }
+
+            Color iconColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, active);
+            Color labelColor = iconColor;
+            float compactIconX = itemRect.center.x - 12f;
+            float expandedIconX = itemRect.x + 8f;
+            float iconX = Mathf.Lerp(compactIconX, expandedIconX, expandT);
+            float iconY = Mathf.Lerp(itemRect.y + 12f, itemRect.y + (itemRect.height - 24f) * 0.5f, expandT);
+            Rect iconRect = new Rect(Round(iconX), Round(iconY), 24f, 24f);
+            UiDrawPrimitives.DrawGlyph(iconRect, glyph, iconColor);
+
+            float expandedAlpha = Mathf.Clamp01((expandT - 0.35f) / 0.65f);
+            float compactAlpha = Mathf.Clamp01(1f - expandT * 1.8f);
+            if (expandedAlpha > 0.01f)
+            {
+                float badgeWidth = string.IsNullOrEmpty(badge) ? 0f : 36f;
+                UiText.DrawLabelVerticallyCentered(
+                    new Rect(itemRect.x + 42f, itemRect.y, Mathf.Max(20f, itemRect.width - 42f - badgeWidth - 8f), itemRect.height),
+                    expandedLabel,
+                    UiAnim.WithAlphaMul(labelColor, expandedAlpha),
+                    TextAnchor.MiddleLeft,
+                    GameFont.Small);
+                if (!string.IsNullOrEmpty(badge))
+                {
+                    UiText.DrawLabelVerticallyCentered(
+                        new Rect(itemRect.xMax - 10f - badgeWidth, itemRect.y, badgeWidth, itemRect.height),
+                        badge,
+                        UiAnim.WithAlphaMul(T.OnSurfaceVariant, expandedAlpha),
+                        TextAnchor.MiddleRight,
+                        GameFont.Small);
+                }
+            }
+            if (compactAlpha > 0.01f)
+            {
+                UiText.DrawLabelVerticallyCentered(
+                    new Rect(itemRect.x, itemRect.y + 40f, itemRect.width, 22f),
+                    compactLabel,
+                    UiAnim.WithAlphaMul(labelColor, compactAlpha),
+                    TextAnchor.MiddleCenter,
+                    GameFont.Tiny);
+            }
+        }
+
+        public float TabGap => 4f;
+
+        public void DrawTabStripBackground(Rect tabRow)
+        {
+            // Win10 Pivot：无分段底槽、无边框页签头。
+        }
+
+        public bool DrawTab(Rect rect, string label, bool selected, int animId)
+        {
+            float active = UiAnim.State(animId, selected, 18f);
+            bool hovered = Mouse.IsOver(rect);
+            float hover = UiAnim.State(animId + 500, hovered && !selected, 22f);
+            if (hover > 0.005f && active < 0.995f)
+            {
+                UiDrawPrimitives.DrawRoundedRect(rect, new Color(1f, 1f, 1f, 0.05f * hover * (1f - active)), 0f);
+            }
+            Color textColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, active);
+            UiText.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+            return Widgets.ButtonInvisible(rect);
+        }
+
+        public float GetTabIndicatorWidth(Rect tabRect, string label)
+        {
+            float labelWidth = UiText.MeasureTextWidth(label, GameFont.Small);
+            return Mathf.Clamp(labelWidth + 16f, 24f, Mathf.Max(24f, tabRect.width - 8f));
+        }
+
+        public void DrawTabIndicator(Rect tabRow, float centerX, float width, float alpha)
+        {
+            float w = Mathf.Max(1f, Round(width));
+            Rect bar = new Rect(Round(centerX - w * 0.5f), Round(tabRow.yMax - 2f), w, 2f);
+            UiDrawPrimitives.DrawRoundedRect(bar, UiThemeTokens.WithAlpha(T.Primary, T.Primary.a * alpha), 0f);
+        }
+
+        // ── 指标卡 ────────────────────────────────────────────
+        public void DrawMetricCard(Rect card, bool isTotal)
+        {
+            Color bg = isTotal ? T.SurfaceContainerHigh : T.SurfaceContainer;
+            Rect r = UiDrawPrimitives.SnapRect(card);
+            UiDrawPrimitives.DrawRoundedRectOutline(r, T.OutlineVariant, 0f, 1f, bg);
+        }
+
+        public Color MetricLabelColor(bool isTotal)
+        {
+            return isTotal ? T.Primary : T.OnSurfaceVariant;
+        }
+
+        public Color MetricValueColor(bool isTotal)
+        {
+            return isTotal ? T.Primary : T.OnSurface;
+        }
+
+        // ── 按钮 ──────────────────────────────────────────────
+        public bool DrawButton(Rect rect, string label, bool emphasized, int animationId, bool enabled)
+        {
+            return DrawWin10Button(rect, label, emphasized, animationId, enabled);
+        }
+
+        public bool DrawMiniButton(Rect rect, string label, bool enabled, int animationId)
+        {
+            return DrawWin10Button(rect, label, false, animationId, enabled);
+        }
+
+        private bool DrawWin10Button(Rect rect, string label, bool emphasized, int animationId, bool enabled)
+        {
+            const int enabledAnimOffset = 50000;
+            const int pressedAnimOffset = 60000;
+            float enabledT = animationId >= 0
+                ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
+                : (enabled ? 1f : 0f);
+            bool hovered = enabled && Mouse.IsOver(rect);
+            bool pressedInput = hovered && Input.GetMouseButton(0);
+            float hover = animationId >= 0
+                ? UiAnim.State(animationId, hovered, 22f)
+                : (hovered ? 1f : 0f);
+            float pressed = animationId >= 0
+                ? UiAnim.State(animationId + pressedAnimOffset, pressedInput, 32f)
+                : (pressedInput ? 1f : 0f);
+
+            Color baseFill = emphasized ? T.AccentFill : T.ControlFill;
+            if (pressed > 0.001f)
+            {
+                baseFill = Color.Lerp(baseFill, emphasized ? T.AccentFillPressed : Color.black, pressed * 0.85f);
+            }
+            Color fill = Color.Lerp(T.SurfaceContainer, baseFill, enabledT);
+            Rect r = UiDrawPrimitives.SnapRect(rect);
+            UiDrawPrimitives.DrawRoundedRectNoSnap(r, fill, 0f);
+            if (!emphasized)
+            {
+                UiDrawPrimitives.DrawRoundedRectOutline(
+                    r,
+                    UiThemeTokens.WithAlpha(T.ControlStroke, 0.45f * enabledT),
+                    0f,
+                    1f,
+                    Transparent);
+            }
+            if (hover > 0.005f)
+            {
+                Color reveal = new Color(1f, 1f, 1f, 0.45f * hover * enabledT);
+                UiDrawPrimitives.DrawRoundedRectOutline(r, reveal, 0f, 2f, Transparent);
+            }
+            Color textColor = Color.Lerp(T.DisabledText, emphasized ? T.OnPrimary : T.OnSurface, enabledT);
+            UiText.DrawLabel(r, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+            return enabled && Widgets.ButtonInvisible(rect);
+        }
+
+        // ── 开关 / 滑块 ───────────────────────────────────────
+        public bool DrawToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop, string onLabel, string offLabel)
+        {
+            // Windows 10 ToggleSwitch：44×20 圆角胶囊轮廓（关态 2px 描边，开态 Accent 实心）+ 10px 圆形滑块；
+            // 空间充足时在开关右侧显示本地化「开 / 关」。
+            float target = value ? 1f : 0f;
+            float animated = switchAnimationProgress.TryGetValue(switchId, out float current) ? current : target;
+            if (UiAnim.IsRepaint)
+            {
+                animated = UiAnim.Toward01(animated, target, 18f, UiAnim.Dt);
+                if (Mathf.Abs(animated - target) < 0.001f)
+                {
+                    animated = target;
+                }
+                switchAnimationProgress[switchId] = animated;
+            }
+            float hoverT = UiAnim.State(switchId + 7300, Mouse.IsOver(rect), 22f);
+
+            const float trackWidth = 44f;
+            const float trackHeight = 20f;
+            Rect track = new Rect(rect.x, Round(rect.y + (rect.height - trackHeight) * 0.5f), trackWidth, trackHeight);
+            Rect snappedTrack = UiDrawPrimitives.SnapRect(track);
+            float radius = trackHeight * 0.5f;
+            Color trackFill = Color.Lerp(T.SurfaceContainerLow, T.AccentFill, animated);
+            if (animated < 0.995f)
+            {
+                Color outline = Color.Lerp(T.OnSurface, T.AccentFill, animated);
+                float outlineAlpha = Mathf.Lerp(0.72f + 0.12f * hoverT, 0f, animated);
+                UiDrawPrimitives.DrawRoundedRectOutline(
+                    snappedTrack,
+                    UiThemeTokens.WithAlpha(outline, outlineAlpha),
+                    UiDrawPrimitives.SnapRadius(radius, snappedTrack),
+                    2f,
+                    trackFill);
+            }
+            else
+            {
+                UiDrawPrimitives.DrawRoundedRectNoSnap(snappedTrack, trackFill, UiDrawPrimitives.SnapRadius(radius, snappedTrack));
+            }
+
+            const float knobSize = 10f;
+            float knobCenterX = Mathf.Lerp(track.x + 5f + knobSize * 0.5f, track.xMax - 5f - knobSize * 0.5f, animated);
+            Rect knob = new Rect(Round(knobCenterX - knobSize * 0.5f), Round(track.center.y - knobSize * 0.5f), knobSize, knobSize);
+            Rect snappedKnob = UiDrawPrimitives.SnapRect(knob);
+            Color knobColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, Mathf.Max(animated, hoverT * 0.55f));
+            UiDrawPrimitives.DrawRoundedRectNoSnap(snappedKnob, knobColor, UiDrawPrimitives.SnapRadius(knobSize * 0.5f, snappedKnob));
+
+            string stateLabel = value ? onLabel : offLabel;
+            if (!string.IsNullOrEmpty(stateLabel))
+            {
+                float labelWidth = UiText.MeasureTextWidth(stateLabel, GameFont.Small);
+                float labelX = track.xMax + 8f;
+                if (labelX + labelWidth <= rect.xMax + 0.5f)
+                {
+                    UiText.DrawLabel(
+                        new Rect(Round(labelX), rect.y, Mathf.Ceil(labelWidth), rect.height),
+                        stateLabel,
+                        T.OnSurface,
+                        TextAnchor.MiddleLeft,
+                        GameFont.Small);
+                }
+            }
+
+            if (Widgets.ButtonInvisible(rect))
+            {
+                return !value;
+            }
+            return value;
+        }
+
+        public float DrawSlider(Rect rect, float value, float min, float max, int sliderId)
+        {
+            // Windows 10 Slider：2px 利落横轨 + 8×24 竖条手柄（hover 提亮为纯白）。
+            float t = Mathf.InverseLerp(min, max, value);
+            const float handleWidth = 8f;
+            const float handleHeight = 24f;
+            float trackLeft = rect.x + handleWidth * 0.5f;
+            float trackWidth = Mathf.Max(1f, rect.width - handleWidth);
+            float centerY = rect.y + rect.height * 0.5f;
+            bool hovered = Mouse.IsOver(rect);
+            bool dragging = draggingSliderId == sliderId;
+            float hoverT = UiAnim.State(sliderId + 7500, hovered || dragging, 22f);
+            UiAnim.State(sliderId + 7600, dragging, 28f);
+
+            float trackY = Round(centerY - 1f);
+            Rect trackRect = new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(trackWidth)), 2f);
+            UiDrawPrimitives.DrawRoundedRect(trackRect, new Color(1f, 1f, 1f, 0.28f + 0.10f * hoverT), 0f);
+            float handleCenter = trackLeft + trackWidth * t;
+            float activeWidth = handleCenter - trackLeft;
+            if (activeWidth > 0.5f)
+            {
+                UiDrawPrimitives.DrawRoundedRect(new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(activeWidth)), 2f), T.AccentFill, 0f);
+            }
+            Color handleColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, hoverT);
+            Rect handleRect = new Rect(Round(handleCenter - handleWidth * 0.5f), Round(centerY - handleHeight * 0.5f), handleWidth, handleHeight);
+            UiDrawPrimitives.DrawRoundedRect(handleRect, handleColor, 0f);
+
+            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool consumed = false;
+            if (mouseDown)
+            {
+                draggingSliderId = sliderId;
+            }
+            if (draggingSliderId == sliderId)
+            {
+                if (mouseDown || Event.current.type == EventType.MouseDrag)
+                {
+                    float localT = Mathf.Clamp01((Event.current.mousePosition.x - trackLeft) / trackWidth);
+                    value = Mathf.Lerp(min, max, localT);
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                {
+                    draggingSliderId = -1;
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
+                {
+                    draggingSliderId = -1;
+                }
+            }
+            return value;
+        }
+
+        public int DrawSegmentSlider(Rect rect, int value, int segmentCount, int sliderId)
+        {
+            int count = Mathf.Max(2, segmentCount);
+            float centerY = rect.y + rect.height * 0.5f;
+            float padX = 10f;
+            Rect trackRect = new Rect(Round(rect.x + padX), Round(centerY - 1f), Mathf.Max(1f, Round(rect.width - padX * 2f)), 2f);
+            float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
+
+            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool consumed = false;
+            if (mouseDown)
+            {
+                draggingSliderId = sliderId;
+            }
+            if (draggingSliderId == sliderId)
+            {
+                if (mouseDown || Event.current.type == EventType.MouseDrag)
+                {
+                    float localX = Mathf.Clamp(Event.current.mousePosition.x - trackRect.x, 0f, trackRect.width);
+                    value = Mathf.Clamp(Mathf.RoundToInt(localX / step), 0, count - 1);
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                {
+                    draggingSliderId = -1;
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
+                {
+                    draggingSliderId = -1;
+                }
+            }
+
+            UiDrawPrimitives.DrawRoundedRect(trackRect, new Color(1f, 1f, 1f, 0.28f), 0f);
+            if (value > 0)
+            {
+                UiDrawPrimitives.DrawRoundedRect(
+                    new Rect(trackRect.x, trackRect.y, Mathf.Max(1f, Round(step * value)), trackRect.height),
+                    T.AccentFill,
+                    0f);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                bool selected = i == value;
+                float x = Round(trackRect.x + step * i);
+                Rect tick = new Rect(x - (selected ? 4f : 1f), Round(centerY - (selected ? 10f : 6f)), selected ? 8f : 2f, selected ? 20f : 12f);
+                UiDrawPrimitives.DrawRoundedRect(tick, selected ? T.OnSurface : T.OnSurfaceVariant, 0f);
+            }
+            return value;
+        }
+
+        // ── 输入框 ────────────────────────────────────────────
+        public void DrawTextFieldFrame(Rect rect, bool focused, bool valid)
+        {
+            // Windows 10 TextBox：直角 2px 全边框（静息 rgba(255,255,255,0.40)、hover #FFFFFF、focus Accent），底色 #141414。
+            Rect r = UiDrawPrimitives.SnapRect(rect);
+            Color background = new Color32(20, 20, 20, 255);
+            Color border;
+            if (!valid)
+            {
+                border = T.Error;
+            }
+            else if (focused)
+            {
+                border = T.AccentFill;
+            }
+            else if (Mouse.IsOver(rect))
+            {
+                border = T.ControlStrongStroke;
+            }
+            else
+            {
+                border = T.ControlStroke;
+            }
+            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
+        }
+
+        public void DrawNumberFieldFrame(Rect rect)
+        {
+            Rect r = UiDrawPrimitives.SnapRect(rect);
+            Color background = new Color32(20, 20, 20, 255);
+            Color border = Mouse.IsOver(rect) ? T.ControlStrongStroke : T.ControlStroke;
+            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
+        }
+    }
+}

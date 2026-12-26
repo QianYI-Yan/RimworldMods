@@ -22,5 +22,6 @@
 
 ## 参考实现
 
-- `NotificationsONWindowsNOW/build.bat`：双项目（桥梁 + 模组）+ 黑名单源码部署
+- `MoonLightQoL/build.bat`：RimWorld 1.7（`net10.0`）单项目 + 黑名单源码部署（零外部 exe）
+- `NotificationsONWindowsNOW/build.bat`：RimWorld 1.6（`net472`）双项目（桥梁 + 模组）+ 黑名单源码部署
 - `ModernExpandMenu/build.bat`：单项目 + 清理 bin/obj（黑名单思路的早期版本，可对照）

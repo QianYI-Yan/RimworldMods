@@ -74,12 +74,34 @@ namespace YourMod.UiKit.Styles.Material3
             UiDrawPrimitives.DrawRoundedRect(rect, surfaceColor, radius);
         }
 
+        public void DrawInteractiveHover(Rect rect, float radius, float hover, float pressed)
+        {
+            float strength = Mathf.Max(hover, pressed);
+            if (strength <= 0.005f)
+            {
+                return;
+            }
+            Color layer = Color.Lerp(T.HoverStateLayer, T.PressedStateLayer, pressed);
+            layer.a *= strength;
+            UiDrawPrimitives.DrawRoundedRect(rect, layer, Mathf.Min(radius, T.CardCornerRadius));
+        }
+
         // ── 导航 / 页签 ───────────────────────────────────────
+        public void DrawNavIndicator(Rect navRect, Rect itemRect, float expandT, float alpha)
+        {
+            Rect compactPill = new Rect(itemRect.center.x - 28f, itemRect.y + 6f, 56f, 32f);
+            Rect expandedPill = new Rect(itemRect.x, itemRect.y, itemRect.width, itemRect.height);
+            Rect indicatorRect = UiDrawPrimitives.LerpRect(compactPill, expandedPill, expandT);
+            float radius = Mathf.Lerp(16f, 12f, expandT);
+            Color activeBg = T.SecondaryContainer;
+            activeBg.a *= alpha;
+            UiDrawPrimitives.DrawRoundedRect(indicatorRect, activeBg, radius);
+        }
+
         public void DrawNavItem(Rect itemRect, float expandT, float active, float hover, Texture2D glyph, string expandedLabel, string compactLabel, string badge)
         {
-            // MD3 Navigation Drawer / Rail：
-            // 展开态 = SecondaryContainer 圆角指示器包裹整行；
-            // 折叠（Compact）态 = 指示器只包裹图标本身（56×32 胶囊），文字居中显示在胶囊下方。
+            // MD3 Navigation Drawer / Rail：选中指示器由 DrawNavIndicator 统一绘制（支持跨项平滑滑动）；
+            // 本方法只负责 hover 叠层、图标与文字，图标左基准与全局左基准 16f 对齐。
             Rect compactPill = new Rect(itemRect.center.x - 28f, itemRect.y + 6f, 56f, 32f);
             Rect expandedPill = new Rect(itemRect.x, itemRect.y, itemRect.width, itemRect.height);
             Rect indicatorRect = UiDrawPrimitives.LerpRect(compactPill, expandedPill, expandT);
@@ -91,17 +113,11 @@ namespace YourMod.UiKit.Styles.Material3
                 hoverColor.a *= hover * (1f - active);
                 UiDrawPrimitives.DrawRoundedRect(indicatorRect, hoverColor, radius);
             }
-            if (active > 0.005f)
-            {
-                Color activeBg = T.SecondaryContainer;
-                activeBg.a *= active;
-                UiDrawPrimitives.DrawRoundedRect(indicatorRect, activeBg, radius);
-            }
 
             Color iconColor = Color.Lerp(T.OnSurfaceVariant, T.OnSecondaryContainer, active);
             Color labelColor = Color.Lerp(T.OnSurfaceVariant, T.OnSecondaryContainer, active);
 
-            float iconX = Mathf.Lerp(compactPill.center.x - 12f, itemRect.x + 14f, expandT);
+            float iconX = Mathf.Lerp(compactPill.center.x - 12f, itemRect.x + 8f, expandT);
             float iconY = Mathf.Lerp(compactPill.y + 4f, itemRect.y + (itemRect.height - 24f) * 0.5f, expandT);
             UiDrawPrimitives.DrawGlyph(new Rect(iconX, iconY, 24f, 24f), glyph, iconColor);
 
@@ -111,7 +127,7 @@ namespace YourMod.UiKit.Styles.Material3
             {
                 float badgeWidth = string.IsNullOrEmpty(badge) ? 0f : 36f;
                 UiText.DrawLabelVerticallyCentered(
-                    new Rect(itemRect.x + 48f, itemRect.y, Mathf.Max(20f, itemRect.width - 48f - badgeWidth - 8f), itemRect.height),
+                    new Rect(itemRect.x + 42f, itemRect.y, Mathf.Max(20f, itemRect.width - 42f - badgeWidth - 8f), itemRect.height),
                     expandedLabel,
                     UiAnim.WithAlphaMul(labelColor, expandedAlpha),
                     TextAnchor.MiddleLeft,
@@ -148,12 +164,10 @@ namespace YourMod.UiKit.Styles.Material3
 
         public bool DrawTab(Rect rect, string label, bool selected, int animId)
         {
-            // MD3 Primary Tabs：底色透明（底部分割线由 DrawTabStripBackground 绘制）；选中文字 Primary +
-            // 紧贴分割线上方 3px 高、顶部圆角的 Primary 激活指示条；未选中文字 OnSurfaceVariant。
+            // MD3 Primary Tabs：底色透明；激活指示条由 DrawTabIndicator 统一滑动绘制。
             float active = UiAnim.State(animId, selected, 18f);
             bool hovered = Mouse.IsOver(rect);
             float hover = UiAnim.State(animId + 500, hovered && !selected, 22f);
-            float labelWidth = UiText.MeasureTextWidth(label, GameFont.Small);
             const float radius = 8f;
             if (hover > 0.005f && active < 0.995f)
             {
@@ -162,14 +176,19 @@ namespace YourMod.UiKit.Styles.Material3
             }
             Color textColor = Color.Lerp(T.OnSurfaceVariant, T.Primary, active);
             UiText.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
-            if (active > 0.005f)
-            {
-                float barWidth = Mathf.Clamp(labelWidth + 12f, 28f, Mathf.Max(28f, rect.width - 8f));
-                const float barHeight = 3f;
-                Rect bar = new Rect(rect.center.x - barWidth * 0.5f, rect.yMax - barHeight - 1f, barWidth, barHeight);
-                UiDrawPrimitives.DrawRoundedRect(bar, UiThemeTokens.WithAlpha(T.Primary, active), 1.5f);
-            }
             return Widgets.ButtonInvisible(rect);
+        }
+
+        public float GetTabIndicatorWidth(Rect tabRect, string label)
+        {
+            float labelWidth = UiText.MeasureTextWidth(label, GameFont.Small);
+            return Mathf.Clamp(labelWidth + 12f, 28f, Mathf.Max(28f, tabRect.width - 8f));
+        }
+
+        public void DrawTabIndicator(Rect tabRow, float centerX, float width, float alpha)
+        {
+            Rect bar = new Rect(centerX - width * 0.5f, tabRow.yMax - 4f, Mathf.Max(1f, width), 3f);
+            UiDrawPrimitives.DrawRoundedRect(bar, UiThemeTokens.WithAlpha(T.Primary, T.Primary.a * alpha), 1.5f);
         }
 
         // ── 指标卡 ────────────────────────────────────────────
@@ -261,7 +280,7 @@ namespace YourMod.UiKit.Styles.Material3
         }
 
         // ── 开关 / 滑块 ───────────────────────────────────────
-        public bool DrawToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop)
+        public bool DrawToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop, string onLabel, string offLabel)
         {
             // MD3 Switch —— 48×28 饱满轨道；关闭态 SurfaceContainerHighest + 2px Outline 描边 + 14px Outline 圆点；
             //                开启态 Primary 填充（无描边）+ 22px OnPrimary 圆点 + 圆点内 Primary 勾选图标，圆点平滑缩放。

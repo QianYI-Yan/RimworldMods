@@ -99,7 +99,7 @@ namespace YourMod.UiKit.Core
         public static void DrawVerticalFade(Rect rect, Color color, bool opaqueAtBottom)
         {
             Color oldColor = GUI.color;
-            GUI.color = color;
+            GUI.color = UiTheme.ApplyAlpha(color);
             GUI.DrawTexture(rect, opaqueAtBottom ? fadeBottomTexture : fadeTopTexture);
             GUI.color = oldColor;
         }
@@ -159,7 +159,7 @@ namespace YourMod.UiKit.Core
                 return;
             }
             Color oldColor = GUI.color;
-            GUI.color = color;
+            GUI.color = UiTheme.ApplyAlpha(color);
             GUI.DrawTexture(rect, glyph, ScaleMode.ScaleToFit, true);
             GUI.color = oldColor;
         }
@@ -273,6 +273,7 @@ namespace YourMod.UiKit.Core
             {
                 return;
             }
+            color = UiTheme.ApplyAlpha(color);
 
             Color oldColor = GUI.color;
             // 无圆角或连圆角都放不下时退化为实心矩形
@@ -348,6 +349,14 @@ namespace YourMod.UiKit.Core
             {
                 draggingScrollbarId = -1;
             }
+            float restWidth = Mathf.Max(1f, UiTheme.Tokens.ScrollbarRestWidth);
+            float hoverWidth = Mathf.Max(restWidth, UiTheme.Tokens.ScrollbarHoverWidth);
+            float probeWidth = Mathf.Max(hoverWidth, 10f);
+            Rect hoverZone = new Rect(viewRect.xMax - probeWidth - 4f, viewRect.y, probeWidth + 4f, viewRect.height);
+            bool hovered = shouldShow && Mouse.IsOver(hoverZone);
+            int expandAnimId = 80000 + scrollbarId;
+            float expand = UiAnim.State(expandAnimId, shouldShow && (hovered || draggingScrollbarId == scrollbarId), 22f);
+            float barWidth = Mathf.Lerp(restWidth, hoverWidth, expand);
             float trackTop = viewRect.y + cornerInset;
             float trackHeight = Mathf.Max(1f, viewRect.height - cornerInset * 2f);
             float safeContentHeight = Mathf.Max(1f, contentHeight);
@@ -355,8 +364,8 @@ namespace YourMod.UiKit.Core
             float maxScroll = Mathf.Max(1f, contentHeight - viewRect.height);
             float scrollableTrack = Mathf.Max(1f, trackHeight - thumbHeight);
             float thumbOffset = scrollableTrack * Mathf.Clamp01(scrollPosition.y / maxScroll);
-            var trackRect = new Rect(viewRect.xMax - UiTheme.ScrollbarWidth - 3f, trackTop, UiTheme.ScrollbarWidth, trackHeight);
-            var thumbRect = new Rect(trackRect.x, trackRect.y + thumbOffset, UiTheme.ScrollbarWidth, thumbHeight);
+            var trackRect = new Rect(viewRect.xMax - barWidth - 3f, trackTop, barWidth, trackHeight);
+            var thumbRect = new Rect(trackRect.x, trackRect.y + thumbOffset, barWidth, thumbHeight);
 
             // 按下滑块开始拖动；只在实际拖动时更新位置，避免松手在窗口外后状态残留导致下一次点击跳转
             if (shouldShow && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
@@ -385,10 +394,12 @@ namespace YourMod.UiKit.Core
                 }
             }
 
-            // 绘制（拖动颜色与显隐均平滑过渡）
-            DrawRoundedRect(trackRect, UiAnim.WithAlphaMul(UiTheme.ScrollbarTrack, visibility), UiTheme.ScrollbarWidth / 2f);
+            // 绘制（拖动颜色、显隐与 hover / 拖动展开均平滑过渡）
+            float alphaScale = visibility * Mathf.Lerp(0.75f, 1f, expand);
+            float radius = Mathf.Min(UiTheme.Tokens.ScrollbarRadius, barWidth * 0.5f);
+            DrawRoundedRect(trackRect, UiAnim.WithAlphaMul(UiTheme.ScrollbarTrack, alphaScale), radius);
             Color thumbColor = Color.Lerp(UiTheme.ScrollbarThumb, UiTheme.ScrollbarThumbDragging, drag);
-            DrawRoundedRect(thumbRect, UiAnim.WithAlphaMul(thumbColor, visibility), UiTheme.ScrollbarWidth / 2f);
+            DrawRoundedRect(thumbRect, UiAnim.WithAlphaMul(thumbColor, alphaScale), radius);
         }
 
         // 无边框透明文本输入样式（仅文字，背景与描边环由风格渲染器自绘；文字/光标颜色跟随主题，每帧更新）

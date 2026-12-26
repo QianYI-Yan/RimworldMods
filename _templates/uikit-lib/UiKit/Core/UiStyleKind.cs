@@ -4,6 +4,6 @@ namespace YourMod.UiKit.Core
     public enum UiStyleKind
     {
         Material3 = 0,
-        Fluent2 = 1
+        Win10 = 1
     }
 }

@@ -165,7 +165,7 @@ namespace YourMod.UiKit.Core
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             bool oldWrap = Text.WordWrap;
-            GUI.color = color;
+            GUI.color = UiTheme.ApplyAlpha(color);
             Text.Font = font;
             Text.Anchor = anchor;
             Text.WordWrap = wrap;
