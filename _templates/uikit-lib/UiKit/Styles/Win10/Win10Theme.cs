@@ -15,8 +15,9 @@ namespace YourMod.UiKit.Styles.Win10
         private static readonly Color NavSurface = new Color32(31, 31, 31, 255);                     // #1F1F1F 导航全高纯平
         private static readonly Color AccentText = new Color32(76, 194, 255, 255);                   // #4CC2FF 深色文本 / 线条高亮
         private static readonly Color AccentFill = new Color32(0, 120, 215, 255);                    // #0078D7 Windows 10 Accent
+        private static readonly Color AccentFillHover = new Color32(26, 136, 224, 255);              // #1A88E0 Hover 提亮
         private static readonly Color AccentFillPressed = new Color32(0, 90, 158, 255);              // #005A9E 按下
-        private static readonly Color OnPrimary = new Color32(0, 0, 0, 255);
+        private static readonly Color OnPrimary = new Color32(255, 255, 255, 255);                   // UWP Accent Button 纯白文字
         private static readonly Color OnSurface = new Color32(255, 255, 255, 255);
         private static readonly Color OnSurfaceVariant = new Color32(197, 197, 197, 255);            // #C5C5C5
         private static readonly Color DisabledText = new Color32(122, 122, 122, 255);                // #7A7A7A
@@ -44,6 +45,7 @@ namespace YourMod.UiKit.Styles.Win10
                 Primary = AccentText,
                 OnPrimary = OnPrimary,
                 AccentFill = AccentFill,
+                AccentFillHover = AccentFillHover,
                 AccentFillPressed = AccentFillPressed,
                 PrimaryContainer = SurfaceHighest,
                 OnPrimaryContainer = OnSurface,

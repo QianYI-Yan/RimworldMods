@@ -85,12 +85,18 @@ namespace YourMod.UiKit.Styles.Material3
         }
 
         // ── 导航 / 页签 ───────────────────────────────────────
+        private static float NavIndicatorRadius(Rect itemRect, float expandT)
+        {
+            // 折叠 Rail 胶囊（32 高 → 16 半径）与展开 Drawer 选中指示器（52 高 → 26 半径）都是完整 Full Pill。
+            return Mathf.Lerp(16f, itemRect.height * 0.5f, expandT);
+        }
+
         public void DrawNavIndicator(Rect navRect, Rect itemRect, float expandT, float alpha)
         {
             Rect compactPill = new Rect(itemRect.center.x - 28f, itemRect.y + 6f, 56f, 32f);
             Rect expandedPill = new Rect(itemRect.x, itemRect.y, itemRect.width, itemRect.height);
             Rect indicatorRect = UiDrawPrimitives.LerpRect(compactPill, expandedPill, expandT);
-            float radius = Mathf.Lerp(16f, 12f, expandT);
+            float radius = NavIndicatorRadius(itemRect, expandT);
             Color activeBg = T.SecondaryContainer;
             activeBg.a *= alpha;
             UiDrawPrimitives.DrawRoundedRect(indicatorRect, activeBg, radius);
@@ -103,7 +109,7 @@ namespace YourMod.UiKit.Styles.Material3
             Rect compactPill = new Rect(itemRect.center.x - 28f, itemRect.y + 6f, 56f, 32f);
             Rect expandedPill = new Rect(itemRect.x, itemRect.y, itemRect.width, itemRect.height);
             Rect indicatorRect = UiDrawPrimitives.LerpRect(compactPill, expandedPill, expandT);
-            float radius = Mathf.Lerp(16f, 12f, expandT);
+            float radius = NavIndicatorRadius(itemRect, expandT);
 
             if (hover > 0.005f && active < 0.995f)
             {
@@ -280,12 +286,17 @@ namespace YourMod.UiKit.Styles.Material3
         // ── 开关 / 滑块 ───────────────────────────────────────
         public bool DrawToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop, string onLabel, string offLabel)
         {
-            // MD3 Switch —— 48×28 饱满轨道；关闭态 SurfaceContainerHighest + 2px Outline 描边 + 14px Outline 圆点；
-            //                开启态 Primary 填充（无描边）+ 22px OnPrimary 圆点 + 圆点内 Primary 勾选图标，圆点平滑缩放。
+            // MD3 Switch —— 52×32 轨道：关态 SurfaceContainerHighest + 2px Outline + 16px 圆点；
+            //                开态 Primary 填充（无描边）+ 24px OnPrimary 圆点 + 勾选图标；
+            //                手柄带悬停 State Layer 光环与按压微放大。
             float animated = UiAnim.Bool(switchId, value, 18f);
+            bool hovered = Mouse.IsOver(rect);
+            bool pressedInput = hovered && Input.GetMouseButton(0);
+            float hoverT = UiAnim.State(switchId + 7300, hovered, 22f);
+            float pressedT = UiAnim.State(switchId + 7310, pressedInput, 32f);
 
-            const float trackWidth = 48f;
-            const float trackHeight = 28f;
+            const float trackWidth = 52f;
+            const float trackHeight = 32f;
             var track = new Rect(rect.x, rect.y + (rect.height - trackHeight) / 2f, trackWidth, trackHeight);
             Rect snappedTrack = UiDrawPrimitives.SnapRect(track);
             float snappedRadius = UiDrawPrimitives.SnapRadius(trackHeight / 2f, snappedTrack);
@@ -307,15 +318,28 @@ namespace YourMod.UiKit.Styles.Material3
                 UiDrawPrimitives.DrawRoundedRectNoSnap(snappedTrack, trackFill, snappedRadius);
             }
 
-            float knobSize = Mathf.Lerp(14f, 22f, animated);
-            float knobCenterX = Mathf.Lerp(track.x + 6f + knobSize * 0.5f, track.xMax - 3f - knobSize * 0.5f, animated);
-            var knob = new Rect(knobCenterX - knobSize * 0.5f, track.center.y - knobSize * 0.5f, knobSize, knobSize);
+            float baseKnobSize = Mathf.Lerp(16f, 24f, animated);
+            float knobSize = baseKnobSize + pressedT * 4f;
+            float knobCenterX = Mathf.Lerp(snappedTrack.x + 16f, snappedTrack.xMax - 16f, animated);
+            float knobCenterY = snappedTrack.center.y;
+
+            float haloAlpha = Mathf.Max(hoverT * 0.10f, pressedT * 0.14f);
+            if (haloAlpha > 0.004f)
+            {
+                const float haloSize = 40f;
+                Rect haloRect = new Rect(knobCenterX - haloSize * 0.5f, knobCenterY - haloSize * 0.5f, haloSize, haloSize);
+                Color haloColor = Color.Lerp(T.OnSurfaceVariant, T.Primary, animated);
+                haloColor = UiThemeTokens.WithAlpha(haloColor, haloColor.a * haloAlpha);
+                UiDrawPrimitives.DrawRoundedRect(haloRect, haloColor, haloSize * 0.5f);
+            }
+
+            var knob = new Rect(knobCenterX - knobSize * 0.5f, knobCenterY - knobSize * 0.5f, knobSize, knobSize);
             Rect snappedKnob = UiDrawPrimitives.SnapRect(knob);
             Color knobColor = Color.Lerp(T.Outline, T.OnPrimary, animated);
             UiDrawPrimitives.DrawRoundedRectNoSnap(snappedKnob, knobColor, UiDrawPrimitives.SnapRadius(knobSize / 2f, snappedKnob));
             if (animated > 0.35f && UiDrawPrimitives.CheckGlyph != null)
             {
-                float glyphSize = Mathf.Min(14f, knobSize - 4f);
+                float glyphSize = Mathf.Min(16f, knobSize - 6f);
                 float glyphAlpha = Mathf.Clamp01((animated - 0.35f) / 0.5f);
                 Rect glyphRect = new Rect(
                     snappedKnob.center.x - glyphSize * 0.5f,

@@ -12,8 +12,9 @@ namespace YourMod.UiKit.Styles.Material3
     public static class Material3Theme
     {
         // ── MD3 默认色板 ──────────────────────────────────────
-        public static readonly Color DefaultPrimary = new Color32(0, 168, 255, 255);
-        public static readonly Color DefaultOnPrimary = new Color32(0, 20, 33, 255);
+        // M3 Dark Theme：Primary 采用 Tone 80 柔和去饱和浅蓝（配 Tone 20 深色 OnPrimary），避免高饱和刺眼。
+        public static readonly Color DefaultPrimary = new Color32(156, 202, 255, 255);       // #9CCAFF tone 80
+        public static readonly Color DefaultOnPrimary = new Color32(0, 50, 88, 255);          // #003258 tone 20
         public static readonly Color DefaultPrimaryContainer = new Color32(0, 74, 110, 255);
         public static readonly Color DefaultOnPrimaryContainer = new Color32(205, 238, 255, 255);
         public static readonly Color DefaultSecondaryContainer = new Color32(38, 72, 92, 255);
@@ -167,6 +168,8 @@ namespace YourMod.UiKit.Styles.Material3
 
             Color windowBorder = Color.Lerp(surface, outline, 0.55f);
             windowBorder.a = 1f;
+            Color tooltipShadow = shadow;
+            tooltipShadow.a = 0.32f;
 
             Color hover = UiThemeTokens.WithAlpha(onSurface, 0.08f);
             return new UiThemeTokens
@@ -174,6 +177,7 @@ namespace YourMod.UiKit.Styles.Material3
                 Primary = primary,
                 OnPrimary = onPrimary,
                 AccentFill = primary,
+                AccentFillHover = Color.Lerp(primary, Color.white, 0.12f),
                 AccentFillPressed = primary,
                 PrimaryContainer = primaryContainer,
                 OnPrimaryContainer = onPrimaryContainer,
@@ -214,10 +218,10 @@ namespace YourMod.UiKit.Styles.Material3
 
                 WindowCornerRadius = 12f,
                 CardCornerRadius = 12f,
-                DialogCornerRadius = 16f,
+                DialogCornerRadius = 28f,
                 InputCornerRadius = 6f,
                 ControlCornerRadius = 8f,
-                NavItemCornerRadius = 12f,
+                NavItemCornerRadius = 26f,
                 ButtonCornerRadiusSmall = 8f,
                 ButtonCornerRadiusLarge = 10f,
 
@@ -236,18 +240,18 @@ namespace YourMod.UiKit.Styles.Material3
                 LeftInset = 16f,
                 NavItemHorizontalInset = 8f,
                 InfoBadgeCornerRadius = 10f,
-                ToggleReserveWidth = 52f,
+                ToggleReserveWidth = 56f,
 
                 ScrollbarRestWidth = 5f,
                 ScrollbarHoverWidth = 5f,
                 ScrollbarRadius = 2.5f,
 
-                TooltipBackground = surfaceContainerHighCache.Get(CustomSurfaceContainerHighHex, DefaultSurfaceContainerHigh),
-                TooltipBorder = UiThemeTokens.WithAlpha(Color.white, 0f),
+                TooltipBackground = surfaceContainerHighestCache.Get(CustomSurfaceContainerHighestHex, DefaultSurfaceContainerHighest),
+                TooltipBorder = UiThemeTokens.WithAlpha(outline, 0.65f),
                 TooltipText = onSurface,
-                TooltipShadow = shadow,
+                TooltipShadow = tooltipShadow,
                 TooltipCornerRadius = 8f,
-                TooltipBorderThickness = 0f,
+                TooltipBorderThickness = 1f,
                 TooltipMaxWidth = 380f,
                 TooltipPadding = 10f,
 

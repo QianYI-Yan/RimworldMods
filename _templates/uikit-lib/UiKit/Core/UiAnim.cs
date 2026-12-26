@@ -207,6 +207,16 @@ namespace YourMod.UiKit.Core
             };
         }
 
+        /// <summary>直接写入托管 Rect 状态（布局吸附 / 过渡起点）。</summary>
+        public static void SetRect(int id, UnityEngine.Rect value)
+        {
+            rectTracks[id] = new RectTrack
+            {
+                Value = value,
+                LastFrame = currentFrame
+            };
+        }
+
         private static float StepFloat(int id, float target, float speed, bool clamp01)
         {
             bool exists = floatTracks.TryGetValue(id, out FloatTrack track);

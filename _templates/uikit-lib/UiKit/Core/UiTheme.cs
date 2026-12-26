@@ -51,6 +51,7 @@ namespace YourMod.UiKit.Core
         public static Color Primary => Tokens.Primary;
         public static Color OnPrimary => Tokens.OnPrimary;
         public static Color AccentFill => Tokens.AccentFill;
+        public static Color AccentFillHover => Tokens.AccentFillHover;
         public static Color AccentFillPressed => Tokens.AccentFillPressed;
         public static Color PrimaryContainer => Tokens.PrimaryContainer;
         public static Color OnPrimaryContainer => Tokens.OnPrimaryContainer;

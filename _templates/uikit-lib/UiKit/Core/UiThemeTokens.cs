@@ -12,6 +12,7 @@ namespace YourMod.UiKit.Core
         public Color Primary;
         public Color OnPrimary;
         public Color AccentFill;
+        public Color AccentFillHover;
         public Color AccentFillPressed;
         public Color PrimaryContainer;
         public Color OnPrimaryContainer;
