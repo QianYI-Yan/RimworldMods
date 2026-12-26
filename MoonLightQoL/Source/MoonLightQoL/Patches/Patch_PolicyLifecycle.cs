@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using HarmonyLib;
 using MoonLightQoL.Policies;
 using RimWorld;
@@ -92,10 +93,85 @@ namespace MoonLightQoL.Patches
     [HarmonyPatch(typeof(GameDataSaveLoader), nameof(GameDataSaveLoader.SaveGame))]
     public static class Patch_GameDataSaveLoader_TrackSavedFile
     {
-        [HarmonyPostfix]
-        private static void Postfix(string fileName)
+        private sealed class SaveFileProbe
         {
+            public bool Exists;
+            public long Length;
+            public long LastWriteUtcTicks;
+        }
+
+        [HarmonyPrefix]
+        private static void Prefix(string fileName, out SaveFileProbe __state)
+        {
+            __state = Capture(fileName);
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(string fileName, SaveFileProbe __state)
+        {
+            if (string.IsNullOrEmpty(fileName))
+            {
+                return;
+            }
+            // GameDataSaveLoader.SaveGame 内部会捕获写盘异常并正常返回，
+            // 仅目标文件存在无法区分本次写入成功与旧文件残留；用写前签名确认本次确实落盘更新。
+            if (!IsConfirmedWritten(fileName, __state))
+            {
+                Log.Warning("[MoonLightQoL] Save of '" + fileName + "' could not be confirmed on disk; keeping previous active save target for auto policy capture.");
+                return;
+            }
             PolicySnapshotWorkflow.NotifySaveWritten(fileName);
+        }
+
+        private static SaveFileProbe Capture(string fileName)
+        {
+            SaveFileProbe probe = new SaveFileProbe();
+            if (string.IsNullOrEmpty(fileName))
+            {
+                return probe;
+            }
+            try
+            {
+                string path = GenFilePaths.FilePathForSavedGame(fileName);
+                if (File.Exists(path))
+                {
+                    FileInfo info = new FileInfo(path);
+                    probe.Exists = true;
+                    probe.Length = info.Length;
+                    probe.LastWriteUtcTicks = info.LastWriteTimeUtc.Ticks;
+                }
+            }
+            catch
+            {
+                // 无法读取写前签名时按“未确认”处理，避免使用不可信的目标存档。
+            }
+            return probe;
+        }
+
+        private static bool IsConfirmedWritten(string fileName, SaveFileProbe before)
+        {
+            try
+            {
+                string path = GenFilePaths.FilePathForSavedGame(fileName);
+                if (!File.Exists(path))
+                {
+                    return false;
+                }
+                FileInfo info = new FileInfo(path);
+                if (info.Length <= 0)
+                {
+                    return false;
+                }
+                if (before == null || !before.Exists)
+                {
+                    return true;
+                }
+                return info.LastWriteTimeUtc.Ticks != before.LastWriteUtcTicks || info.Length != before.Length;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 

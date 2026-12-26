@@ -37,13 +37,6 @@ namespace MoonLightQoL.Policies
         public PolicyOrigin Origin;
         public Policy Template;
         public bool Selected;
-        public float SelectionAnim;
-        public float HoverAnim;
-        public float LayoutX;
-        public float LayoutY;
-        public float LayoutWidth;
-        public float LayoutHeight;
-        public bool LayoutInitialized;
         public string LabelTruncated;
         public int LabelTruncatedWidth = -1;
         public string SourceLabelTruncated;
@@ -55,8 +48,6 @@ namespace MoonLightQoL.Policies
         public PolicyCategory Category;
         public readonly List<PolicyPreviewEntry> Entries = new List<PolicyPreviewEntry>();
         public string Error;
-        public float LayoutHeightAnim;
-        public bool LayoutHeightInitialized;
 
         public int Count => Entries.Count;
     }
@@ -1326,24 +1317,18 @@ namespace MoonLightQoL.Policies
                         ReadingPolicy readingLive = live as ReadingPolicy;
                         if (readingLive == null)
                         {
+                            Log.Warning("[MoonLightQoL] Refused to snapshot ReadingPolicy '" + label + "': policy type mismatch.");
+                            return null;
+                        }
+                        // 显式空筛选与缺失 filter 不同：任一必要 filter 为 null 属不完整模板，
+                        // 直接拒绝克隆，绝不以构造默认值（全部允许）补全而放宽筛选。
+                        if (readingLive.defFilter == null || readingLive.effectFilter == null)
+                        {
+                            Log.Warning("[MoonLightQoL] Refused to snapshot ReadingPolicy '" + label + "': missing defFilter or effectFilter.");
                             return null;
                         }
                         ReadingPolicy template = new ReadingPolicy(0, label);
-                        if (readingLive.defFilter != null && readingLive.effectFilter != null)
-                        {
-                            template.CopyFrom(readingLive);
-                        }
-                        else
-                        {
-                            if (readingLive.defFilter != null)
-                            {
-                                template.defFilter.CopyAllowancesFrom(readingLive.defFilter);
-                            }
-                            if (readingLive.effectFilter != null)
-                            {
-                                template.effectFilter.CopyAllowancesFrom(readingLive.effectFilter);
-                            }
-                        }
+                        template.CopyFrom(readingLive);
                         return template;
                     }
                     default:

@@ -340,7 +340,9 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             float trackWidth = Mathf.Max(1f, rect.width - trackInset * 2f);
             float centerY = rect.y + rect.height / 2f;
 
-            // 交互：先处理点击 / 拖拽，再按目标值绘制动画；直接拖拽时重置动画状态实现零延迟直跟。
+            // 交互：先记录原始事件类型（Use() 会把 type 改为 Used），再处理点击 / 拖拽；
+            // 直接拖拽时重置动画状态实现零延迟直跟，点击轨道则平滑过渡。
+            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
             bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
             if (mouseDown)
@@ -370,7 +372,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
 
             float targetT = Mathf.Clamp01(Mathf.InverseLerp(min, max, value));
             int animId = sliderId + 7700;
-            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
+            if (isMouseDrag && draggingSliderId == sliderId)
             {
                 UiAnim.ResetState(animId);
             }
@@ -418,6 +420,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
 
             // 交互：点击轨道任意位置吸附到最近档位（含拖动跟随）
+            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
             bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
             if (mouseDown)
@@ -446,7 +449,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             }
 
             int animId = sliderId + 7800;
-            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
+            if (isMouseDrag && draggingSliderId == sliderId)
             {
                 UiAnim.ResetState(animId);
             }

@@ -234,6 +234,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
                 BodyPadding = 14f,
                 NavContentGap = 14f,
                 LeftInset = 16f,
+                NavItemHorizontalInset = 8f,
                 InfoBadgeCornerRadius = 10f,
                 ToggleReserveWidth = 52f,
 

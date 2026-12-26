@@ -118,10 +118,14 @@ namespace MoonLightQoL
             {
                 return;
             }
-            if (Find.WindowStack.WindowOfType<MoonLightQoLPanel>() == null)
+            MoonLightQoLPanel existing = Find.WindowStack.WindowOfType<MoonLightQoLPanel>();
+            if (existing != null)
             {
-                Find.WindowStack.Add(new MoonLightQoLPanel());
+                // 保留拖拽 / 键盘自由移动；重复点击入口时仅把已完全移出或可见面积过小的窗口拉回屏幕并置前。
+                existing.EnsureReachableFromEntry();
+                return;
             }
+            Find.WindowStack.Add(new MoonLightQoLPanel());
         }
 
         public static void ApplyUiStyleFromSettings()

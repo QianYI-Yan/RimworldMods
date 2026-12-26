@@ -81,8 +81,12 @@ namespace MoonLightQoL.Patches
             Rect buttonRect = new Rect(Mathf.Max(174f, size.x - 126f), 10f, 96f, 26f);
             if (UiWidgets.Button(buttonRect, "MLQ.StorageResetTabButton".Translate(), false, 7301, true))
             {
-                bool applied = StorageResetUtility.ResetFromOwner(parent);
-                if (applied)
+                bool applied = StorageResetUtility.ResetFromOwner(parent, out bool rollbackFailed);
+                if (rollbackFailed)
+                {
+                    Messages.Message("MLQ.StorageResetRollbackFailed".Translate(1).ToString(), MessageTypeDefOf.RejectInput, false);
+                }
+                else if (applied)
                 {
                     SoundDefOf.Tick_High.PlayOneShotOnCamera();
                     Messages.Message("MLQ.StorageResetDone".Translate(1).ToString(), MessageTypeDefOf.NeutralEvent, false);

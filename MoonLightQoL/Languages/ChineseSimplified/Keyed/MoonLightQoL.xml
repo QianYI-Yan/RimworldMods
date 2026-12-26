@@ -82,7 +82,7 @@
   <MLQ.SnapshotNeedSavedGame>当前游戏不是从已保存的存档载入，无法自动返回；请先保存当前存档</MLQ.SnapshotNeedSavedGame>
   <MLQ.SnapshotBusy>正在自动捕获新游戏方案，请稍候</MLQ.SnapshotBusy>
   <MLQ.SnapshotAutoConfirmTitle>自动获取新游戏方案</MLQ.SnapshotAutoConfirmTitle>
-  <MLQ.SnapshotAutoConfirmText>将放弃当前未保存的进度，按当前存档场景与玩家主意识形态自动开始一局快速新游戏以捕获完整默认方案；完成后会自动重新加载存档「{0}」，与当前已有方案数据对比并仅追加差异项（不会替换现有的基线、默认模板或旧存档方案；若启动回退或场景不一致则取消导入并保持原基线）。是否继续？</MLQ.SnapshotAutoConfirmText>
+  <MLQ.SnapshotAutoConfirmText>将放弃当前未保存的进度，按当前存档场景与玩家主意识形态自动开始一局快速新游戏以捕获完整默认方案；完成后会自动重新加载存档「{0}」，与当前已有方案数据对比并仅追加差异项（不会替换现有的基线、默认模板或旧存档方案；若启动回退或场景不一致则取消导入并保持原基线；若未能复用原主意识形态将明确告警）。是否继续？</MLQ.SnapshotAutoConfirmText>
   <MLQ.SnapshotAutoFailed>自动获取新游戏方案失败，已留在当前游戏，请手动处理（详见日志）</MLQ.SnapshotAutoFailed>
   <MLQ.SnapshotMergeConfirmTitle>导入快照差异</MLQ.SnapshotMergeConfirmTitle>
   <MLQ.SnapshotMergeConfirmText>已对比全局快照与当前存档的默认方案数据：快照共 {0} 项，其中 {1} 项已存在（跳过），{2} 项为新增差异。确认后仅追加这 {2} 项差异方案，不会替换或删除现有的基线、默认模板、存档旧方案或当前方案列表。</MLQ.SnapshotMergeConfirmText>
@@ -94,10 +94,12 @@
   <MLQ.SnapshotApplied>已从新游戏快照补充 {0} 项差异方案；{1} 项已有方案保持不变（未替换现有数据）</MLQ.SnapshotApplied>
   <MLQ.SnapshotAutoFallbackCanceled>自动捕获使用了回退场景，未导入快照；原方案基线保持不变</MLQ.SnapshotAutoFallbackCanceled>
   <MLQ.SnapshotAutoMismatchCanceled>新游戏快照场景「{0}」与当前存档场景「{1}」不一致，已取消导入并保持原方案基线不变</MLQ.SnapshotAutoMismatchCanceled>
+  <MLQ.SnapshotAutoStaleCapture>自动捕获结果文件不是本次捕获生成的快照（可能已被其他捕获覆盖）；已拒绝导入历史快照，原方案基线保持不变</MLQ.SnapshotAutoStaleCapture>
+  <MLQ.SnapshotAutoIdeoDegraded>警告：自动捕获未能复用原存档主意识形态（已改用临时新游戏的生成意识形态），快照已按差异导入，但意识形态可能不一致（详见日志）</MLQ.SnapshotAutoIdeoDegraded>
 
   <MLQ.StorageCardTitle>储物筛选初始化</MLQ.StorageCardTitle>
   <MLQ.StorageCardDesc>选中储物建筑或储存区时，提供一键初始化为默认储存设定的入口。</MLQ.StorageCardDesc>
-  <MLQ.StorageDetailTip>启用后，选中储物建筑（含蓝图 / 框架）、ThingComp 储物组件或储存区时，底部指令栏与储物标签页会显示「初始化储存设定」按钮。只有解析到有效默认数据时才替换当前筛选与优先级（显式空筛选保持为空）；无有效数据、预设未记录或共享组默认不明确时保持原设定不变（no-op）并提示。联动储物组按组重置一次。</MLQ.StorageDetailTip>
+  <MLQ.StorageDetailTip>启用后，选中储物建筑（含蓝图 / 框架）、ThingComp 储物组件或储存区时，底部指令栏与储物标签页会显示「初始化储存设定」按钮。只有解析到有效默认数据时才替换当前筛选与优先级（显式空筛选保持为空）；原版储物组件按真实新建默认解析，未确认默认逻辑的第三方组件会跳过并提示；无有效数据、预设未记录或共享组默认不明确时保持原设定不变（no-op）并提示。写入异常会自动回滚并校验，回滚失败单独告警。联动储物组按组重置一次。</MLQ.StorageDetailTip>
   <MLQ.StorageControlTitle>储存初始化指令</MLQ.StorageControlTitle>
   <MLQ.StorageInfoTitle>使用说明</MLQ.StorageInfoTitle>
   <MLQ.StorageInfoBody>• 选中储物建筑或储存区后，可在指令栏或储物页一键初始化。\n• 仅在解析到有效默认设定时写入；无数据时保持原设定不变。\n• 联动储物组按组重置一次；显式空筛选保持为空。</MLQ.StorageInfoBody>
@@ -112,6 +114,8 @@
   <MLQ.StorageResetSkipped>已跳过 {0} 个未获取到有效默认数据的目标，原设定保持不变</MLQ.StorageResetSkipped>
   <MLQ.StorageSkipNoDefaultData>未获取到有效的默认储存设定</MLQ.StorageSkipNoDefaultData>
   <MLQ.StorageSkipUnknownZonePreset>未记录该储存区的构造预设</MLQ.StorageSkipUnknownZonePreset>
+  <MLQ.StorageSkipUnverifiedCompDefault>未确认该储物组件的默认设定，未做修改</MLQ.StorageSkipUnverifiedCompDefault>
+  <MLQ.StorageResetRollbackFailed>{0} 个目标写入失败且回滚未成功，储存设定可能已被部分修改（详见日志）</MLQ.StorageResetRollbackFailed>
 
   <MLQ.NavFeatures>功能开关</MLQ.NavFeatures>
   <MLQ.NavFeaturesShort>功能</MLQ.NavFeaturesShort>

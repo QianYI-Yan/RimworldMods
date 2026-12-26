@@ -1301,12 +1301,43 @@ namespace MoonLightQoL.UI
             windowAnimTargetRect = target;
             windowAnimStartTime = Time.realtimeSinceStartup;
             windowAnimDuration = Mathf.Max(0.01f, duration);
-            windowAnimating = true;
             windowAnimKind = kind;
+            if (!UiAnim.Enabled)
+            {
+                windowAnimating = false;
+                windowRect = target;
+                CompleteWindowAnimation(kind);
+                return;
+            }
+            windowAnimating = true;
+        }
+
+        private void CompleteWindowAnimation(WindowAnimKind finishedKind)
+        {
+            windowAnimating = false;
+            windowRect = windowAnimTargetRect;
+            windowAnimKind = WindowAnimKind.None;
+            if (finishedKind == WindowAnimKind.Close)
+            {
+                return;
+            }
+            if (!maximized && !minimized)
+            {
+                normalRect = windowAnimTargetRect;
+                lastNormalRect = windowAnimTargetRect;
+            }
         }
 
         private void UpdateWindowAnimation()
         {
+            if (!UiAnim.Enabled)
+            {
+                WindowAnimKind skippedKind = windowAnimKind;
+                windowAnimating = false;
+                windowRect = windowAnimTargetRect;
+                CompleteWindowAnimation(skippedKind);
+                return;
+            }
             float elapsed = Time.realtimeSinceStartup - windowAnimStartTime;
             float t = Mathf.Clamp01(elapsed / windowAnimDuration);
             float eased = UiAnim.EaseOutCubic(t);
@@ -1317,19 +1348,8 @@ namespace MoonLightQoL.UI
                 Mathf.Lerp(windowAnimStartRect.height, windowAnimTargetRect.height, eased));
             if (t >= 1f)
             {
-                windowAnimating = false;
-                windowRect = windowAnimTargetRect;
                 WindowAnimKind finishedKind = windowAnimKind;
-                windowAnimKind = WindowAnimKind.None;
-                if (finishedKind == WindowAnimKind.Close)
-                {
-                    return;
-                }
-                if (!maximized && !minimized)
-                {
-                    normalRect = windowAnimTargetRect;
-                    lastNormalRect = windowAnimTargetRect;
-                }
+                CompleteWindowAnimation(finishedKind);
             }
         }
 
@@ -1383,6 +1403,49 @@ namespace MoonLightQoL.UI
             float width = Mathf.Max(80f, rect.width * scale);
             float height = Mathf.Max(40f, rect.height * scale);
             return new Rect(rect.center.x - width * 0.5f, rect.center.y - height * 0.5f, width, height);
+        }
+
+        internal void EnsureReachableFromEntry()
+        {
+            if (closing || preClosed)
+            {
+                return;
+            }
+            if (!maximized)
+            {
+                Rect safe = EnsureReachableRect(windowRect);
+                if (safe != windowRect)
+                {
+                    windowAnimating = false;
+                    windowAnimKind = WindowAnimKind.None;
+                    draggingWindow = false;
+                    resizing = false;
+                    resizeEdges = ResizeEdges.None;
+                    pendingMaximizedDrag = false;
+                    keyboardMode = WindowKeyboardMode.None;
+                    windowRect = safe;
+                    if (minimized)
+                    {
+                        if (rectBeforeMinimize != Rect.zero)
+                        {
+                            rectBeforeMinimize.x = safe.x;
+                            rectBeforeMinimize.y = safe.y;
+                        }
+                        if (normalRect != Rect.zero)
+                        {
+                            normalRect.x = safe.x;
+                            normalRect.y = safe.y;
+                            lastNormalRect = normalRect;
+                        }
+                    }
+                    else
+                    {
+                        normalRect = safe;
+                        lastNormalRect = safe;
+                    }
+                }
+            }
+            Find.WindowStack?.Notify_ManuallySetFocus(this);
         }
 
         /// <summary>仅用于打开 / 分辨率变化恢复：保证标题栏至少有可抓取区域留在当前屏幕内。</summary>

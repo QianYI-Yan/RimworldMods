@@ -16,6 +16,7 @@ namespace MoonLightQoL.Policies
     {
         public string ScenarioName;
         public string CapturedAtUtc;
+        public string CaptureId;
         public int TotalCount;
     }
 
@@ -43,6 +44,7 @@ namespace MoonLightQoL.Policies
         public string environmentHash;
         public string scenarioName;
         public string capturedAtUtc;
+        public string captureId;
         public string gameVersion;
         public string language;
         public List<ApparelPolicy> outfits = new List<ApparelPolicy>();
@@ -60,6 +62,7 @@ namespace MoonLightQoL.Policies
             Scribe_Values.Look(ref environmentHash, "environmentHash");
             Scribe_Values.Look(ref scenarioName, "scenarioName");
             Scribe_Values.Look(ref capturedAtUtc, "capturedAtUtc");
+            Scribe_Values.Look(ref captureId, "captureId");
             Scribe_Values.Look(ref gameVersion, "gameVersion");
             Scribe_Values.Look(ref language, "language");
             Scribe_Collections.Look(ref outfits, "outfits", LookMode.Deep);
@@ -235,11 +238,17 @@ namespace MoonLightQoL.Policies
                 captureOriginSources.Clear();
                 capturePreExistingRefs.Clear();
             }
+            bool snapshotSaved = true;
+            string snapshotError = null;
             if (hasPolicyBaseline && PolicySnapshotWorkflow.ShouldSaveNewGameSnapshot())
             {
-                SaveNewGameSnapshot();
+                snapshotSaved = SaveNewGameSnapshot(PolicySnapshotWorkflow.EnsureCaptureId(), out snapshotError);
+                if (!snapshotSaved)
+                {
+                    Log.Warning("[MoonLightQoL] New-game policy snapshot capture failed; treating this capture as failed: " + snapshotError);
+                }
             }
-            PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(hasPolicyBaseline);
+            PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(hasPolicyBaseline && snapshotSaved, snapshotError);
         }
 
         private static string ResolveBaselineSource(
@@ -368,6 +377,45 @@ namespace MoonLightQoL.Policies
             {
                 return;
             }
+            if (!hasPolicyBaseline)
+            {
+                ClearComponentBaseline(component);
+                component.baselineFromImportedSnapshot = false;
+                component.baselineOriginKind = 0;
+                return;
+            }
+            int nextExportId = -1;
+            // 先在临时列表构建全部四类模板并核对三表数量一致；任一条克隆失败都保留原有完整基线，绝不写出残缺数据。
+            if (!TryBuildBaselineCategory(PolicyCategory.Apparel, out List<ApparelPolicy> outfits, out List<string> outfitSources, out List<int> outfitOriginKinds, ref nextExportId, out string error)
+                || !TryBuildBaselineCategory(PolicyCategory.Food, out List<FoodPolicy> foods, out List<string> foodSources, out List<int> foodOriginKinds, ref nextExportId, out error)
+                || !TryBuildBaselineCategory(PolicyCategory.Drug, out List<DrugPolicy> drugs, out List<string> drugSources, out List<int> drugOriginKinds, ref nextExportId, out error)
+                || !TryBuildBaselineCategory(PolicyCategory.Reading, out List<ReadingPolicy> readings, out List<string> readingSources, out List<int> readingOriginKinds, ref nextExportId, out error))
+            {
+                Log.Warning("[MoonLightQoL] Failed to export policy baseline; keeping existing baseline data untouched: " + error);
+                return;
+            }
+            ReplaceList(component.baselineOutfits, outfits);
+            ReplaceList(component.baselineFoods, foods);
+            ReplaceList(component.baselineDrugs, drugs);
+            ReplaceList(component.baselineReadings, readings);
+            ReplaceList(component.baselineOutfitSources, outfitSources);
+            ReplaceList(component.baselineFoodSources, foodSources);
+            ReplaceList(component.baselineDrugSources, drugSources);
+            ReplaceList(component.baselineReadingSources, readingSources);
+            ReplaceList(component.baselineOutfitOriginKinds, outfitOriginKinds);
+            ReplaceList(component.baselineFoodOriginKinds, foodOriginKinds);
+            ReplaceList(component.baselineDrugOriginKinds, drugOriginKinds);
+            ReplaceList(component.baselineReadingOriginKinds, readingOriginKinds);
+            PolicyOrigin origin = PolicyOrigin.DefaultTemplate;
+            bool uniformOrigin = TryGetUniformBaselineOrigin(out origin);
+            component.baselineFromImportedSnapshot = uniformOrigin && origin == PolicyOrigin.ImportedSnapshot;
+            component.baselineOriginKind = uniformOrigin
+                ? (origin == PolicyOrigin.ImportedSnapshot ? 2 : (origin == PolicyOrigin.SaveBaseline ? 1 : 0))
+                : 0;
+        }
+
+        private static void ClearComponentBaseline(MoonLightQoLGameComponent component)
+        {
             component.baselineOutfits.Clear();
             component.baselineFoods.Clear();
             component.baselineDrugs.Clear();
@@ -380,33 +428,36 @@ namespace MoonLightQoL.Policies
             component.baselineFoodOriginKinds.Clear();
             component.baselineDrugOriginKinds.Clear();
             component.baselineReadingOriginKinds.Clear();
-            PolicyOrigin origin = PolicyOrigin.DefaultTemplate;
-            bool uniformOrigin = hasPolicyBaseline && TryGetUniformBaselineOrigin(out origin);
-            component.baselineFromImportedSnapshot = uniformOrigin && origin == PolicyOrigin.ImportedSnapshot;
-            component.baselineOriginKind = uniformOrigin
-                ? (origin == PolicyOrigin.ImportedSnapshot ? 2 : (origin == PolicyOrigin.SaveBaseline ? 1 : 0))
-                : 0;
-            if (!hasPolicyBaseline)
+        }
+
+        private static void ReplaceList<T>(List<T> target, List<T> source)
+        {
+            if (target == null)
             {
                 return;
             }
-            int nextExportId = -1;
-            ExportBaselineCategory(PolicyCategory.Apparel, component.baselineOutfits, component.baselineOutfitSources, component.baselineOutfitOriginKinds, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Food, component.baselineFoods, component.baselineFoodSources, component.baselineFoodOriginKinds, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Drug, component.baselineDrugs, component.baselineDrugSources, component.baselineDrugOriginKinds, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Reading, component.baselineReadings, component.baselineReadingSources, component.baselineReadingOriginKinds, ref nextExportId);
+            target.Clear();
+            if (source != null)
+            {
+                target.AddRange(source);
+            }
         }
 
-        private static void ExportBaselineCategory(
+        private static bool TryBuildBaselineCategory<T>(
             PolicyCategory category,
-            System.Collections.IList target,
-            List<string> sources,
-            List<int> originKinds,
-            ref int nextExportId)
+            out List<T> policies,
+            out List<string> sources,
+            out List<int> originKinds,
+            ref int nextExportId,
+            out string error) where T : Policy
         {
+            policies = new List<T>();
+            sources = new List<string>();
+            originKinds = new List<int>();
+            error = null;
             if (!baselineTemplates.TryGetValue(category, out List<PolicyTemplateSource> entries) || entries == null)
             {
-                return;
+                return true;
             }
             for (int i = 0; i < entries.Count; i++)
             {
@@ -415,14 +466,15 @@ namespace MoonLightQoL.Policies
                 {
                     continue;
                 }
-                Policy copy = TryCloneTemplate(category, entry.Template);
-                if (copy == null)
+                Policy copyPolicy = TryCloneTemplate(category, entry.Template);
+                if (!(copyPolicy is T copy))
                 {
-                    continue;
+                    error = "failed to clone baseline template for category " + category + " (entry " + i + ")";
+                    return false;
                 }
                 // 持久化副本使用唯一负 id，避免同名副本或现存方案在 Scribe 读档注册 LoadID 时冲突。
                 copy.id = nextExportId--;
-                target.Add(copy);
+                policies.Add(copy);
                 string sourceLabel = entry.SourceLabel;
                 if (string.IsNullOrEmpty(sourceLabel))
                 {
@@ -433,8 +485,14 @@ namespace MoonLightQoL.Policies
                     sourceLabel = "MLQ.SourceUnknown".Translate();
                 }
                 sources.Add(sourceLabel);
-                originKinds?.Add((int)entry.Origin);
+                originKinds.Add((int)entry.Origin);
             }
+            if (policies.Count != sources.Count || policies.Count != originKinds.Count)
+            {
+                error = "baseline export table count mismatch for category " + category;
+                return false;
+            }
+            return true;
         }
 
         private static bool TryGetUniformBaselineOrigin(out PolicyOrigin origin)
@@ -597,43 +655,85 @@ namespace MoonLightQoL.Policies
 
         public static PolicyNewGameSnapshot BuildNewGameSnapshot()
         {
+            string captureId = PolicySnapshotWorkflow.EnsureCaptureId();
+            return BuildNewGameSnapshot(captureId, out _);
+        }
+
+        private static PolicyNewGameSnapshot BuildNewGameSnapshot(string captureId, out string error)
+        {
+            error = null;
             PolicyNewGameSnapshot snapshot = new PolicyNewGameSnapshot
             {
                 formatVersion = NewGameSnapshotFormatVersion,
                 environmentHash = ComputeNewGameSnapshotEnvironmentHash(),
                 scenarioName = Current.Game?.Scenario?.name ?? string.Empty,
                 capturedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                captureId = captureId ?? string.Empty,
                 gameVersion = VersionControl.CurrentVersionStringWithRev ?? string.Empty,
                 language = LanguageDatabase.activeLanguage?.folderName ?? string.Empty
             };
             int nextExportId = -1;
-            ExportBaselineCategory(PolicyCategory.Apparel, snapshot.outfits, snapshot.outfitSources, null, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Food, snapshot.foods, snapshot.foodSources, null, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Drug, snapshot.drugs, snapshot.drugSources, null, ref nextExportId);
-            ExportBaselineCategory(PolicyCategory.Reading, snapshot.readings, snapshot.readingSources, null, ref nextExportId);
+            if (!TryBuildBaselineCategory(PolicyCategory.Apparel, out List<ApparelPolicy> outfits, out List<string> outfitSources, out _, ref nextExportId, out error)
+                || !TryBuildBaselineCategory(PolicyCategory.Food, out List<FoodPolicy> foods, out List<string> foodSources, out _, ref nextExportId, out error)
+                || !TryBuildBaselineCategory(PolicyCategory.Drug, out List<DrugPolicy> drugs, out List<string> drugSources, out _, ref nextExportId, out error)
+                || !TryBuildBaselineCategory(PolicyCategory.Reading, out List<ReadingPolicy> readings, out List<string> readingSources, out _, ref nextExportId, out error))
+            {
+                Log.Warning("[MoonLightQoL] Failed to build complete new-game policy snapshot: " + error);
+                return null;
+            }
+            snapshot.outfits = outfits;
+            snapshot.outfitSources = outfitSources;
+            snapshot.foods = foods;
+            snapshot.foodSources = foodSources;
+            snapshot.drugs = drugs;
+            snapshot.drugSources = drugSources;
+            snapshot.readings = readings;
+            snapshot.readingSources = readingSources;
             return snapshot;
         }
 
-        private static void SaveNewGameSnapshot()
+        private static bool SaveNewGameSnapshot(string captureId, out string error)
         {
+            error = null;
             if (!hasPolicyBaseline)
             {
-                return;
+                error = "no policy baseline is available";
+                return false;
+            }
+            if (Scribe.mode != LoadSaveMode.Inactive)
+            {
+                error = "Scribe is busy; snapshot capture cannot start now";
+                return false;
             }
             try
             {
-                PolicyNewGameSnapshot snapshot = BuildNewGameSnapshot();
+                PolicyNewGameSnapshot snapshot = BuildNewGameSnapshot(captureId, out error);
+                if (snapshot == null)
+                {
+                    return false;
+                }
+                if (string.IsNullOrEmpty(snapshot.environmentHash))
+                {
+                    error = "snapshot environment hash is empty";
+                    return false;
+                }
                 if (CountSnapshotPolicies(snapshot) <= 0)
                 {
-                    return;
+                    error = "snapshot contains no policies";
+                    return false;
                 }
                 string path = GetNewGameSnapshotFilePath(snapshot.environmentHash);
-                WriteNewGameSnapshotFile(snapshot, path);
-                Log.Message("[MoonLightQoL] Saved new-game policy snapshot: " + path);
+                if (!WriteNewGameSnapshotFile(snapshot, path, out error))
+                {
+                    return false;
+                }
+                Log.Message("[MoonLightQoL] Saved new-game policy snapshot: " + path + " (capture " + captureId + ")");
+                return true;
             }
             catch (Exception ex)
             {
-                Log.Warning("[MoonLightQoL] Failed to save new-game policy snapshot: " + ex.Message);
+                error = ex.Message;
+                return false;
             }
         }
 
@@ -954,6 +1054,7 @@ namespace MoonLightQoL.Policies
                 {
                     ScenarioName = loaded.scenarioName ?? string.Empty,
                     CapturedAtUtc = loaded.capturedAtUtc ?? string.Empty,
+                    CaptureId = loaded.captureId ?? string.Empty,
                     TotalCount = total
                 };
                 return true;
@@ -965,24 +1066,21 @@ namespace MoonLightQoL.Policies
             }
         }
 
-        private static void WriteNewGameSnapshotFile(PolicyNewGameSnapshot snapshot, string path)
+        private static bool WriteNewGameSnapshotFile(PolicyNewGameSnapshot snapshot, string path, out string error)
         {
+            error = null;
             if (Scribe.mode != LoadSaveMode.Inactive)
             {
-                Log.Warning("[MoonLightQoL] Skipped saving new-game policy snapshot while Scribe is busy.");
-                return;
+                error = "Scribe is busy";
+                return false;
             }
-            string tempPath = path + ".tmp";
+            string tempPath = path + ".tmp-" + Guid.NewGuid().ToString("N");
             try
             {
                 string directory = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(directory))
                 {
                     Directory.CreateDirectory(directory);
-                }
-                if (File.Exists(tempPath))
-                {
-                    File.Delete(tempPath);
                 }
                 Scribe.saver.InitSaving(tempPath, "MoonLightQoLNewGameBaseline");
                 bool finalized = false;
@@ -1006,22 +1104,17 @@ namespace MoonLightQoL.Policies
                         }
                     }
                 }
-                if (File.Exists(path))
+                if (!File.Exists(tempPath) || new FileInfo(tempPath).Length <= 0)
                 {
-                    try
-                    {
-                        File.Replace(tempPath, path, null);
-                    }
-                    catch
-                    {
-                        File.Delete(path);
-                        File.Move(tempPath, path);
-                    }
+                    error = "written snapshot temp file is missing or empty";
+                    return false;
                 }
-                else
-                {
-                    File.Move(tempPath, path);
-                }
+                return TryReplaceSnapshotFile(tempPath, path, out error);
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
             }
             finally
             {
@@ -1030,6 +1123,119 @@ namespace MoonLightQoL.Policies
                     try
                     {
                         File.Delete(tempPath);
+                    }
+                    catch
+                    {
+                        // ignored
+                    }
+                }
+            }
+        }
+
+        private static bool TryReplaceSnapshotFile(string tempPath, string targetPath, out string error)
+        {
+            error = null;
+            bool targetExisted = File.Exists(targetPath);
+            string backupPath = targetPath + ".bak-" + Guid.NewGuid().ToString("N");
+            bool backupCreated = false;
+            try
+            {
+                if (targetExisted)
+                {
+                    File.Copy(targetPath, backupPath, true);
+                    backupCreated = File.Exists(backupPath) && new FileInfo(backupPath).Length > 0;
+                }
+                bool replaced = false;
+                if (targetExisted)
+                {
+                    try
+                    {
+                        File.Replace(tempPath, targetPath, null, true);
+                        replaced = true;
+                    }
+                    catch (Exception replaceEx)
+                    {
+                        try
+                        {
+                            File.Move(tempPath, targetPath, true);
+                            replaced = true;
+                        }
+                        catch (Exception moveEx)
+                        {
+                            error = "replace failed: " + replaceEx.Message + " | move failed: " + moveEx.Message;
+                        }
+                    }
+                }
+                else
+                {
+                    try
+                    {
+                        File.Move(tempPath, targetPath, true);
+                        replaced = true;
+                    }
+                    catch (Exception moveEx)
+                    {
+                        error = "move failed: " + moveEx.Message;
+                    }
+                }
+                bool verified = replaced
+                    && File.Exists(targetPath)
+                    && new FileInfo(targetPath).Length > 0;
+                if (verified)
+                {
+                    return true;
+                }
+                if (targetExisted && backupCreated)
+                {
+                    try
+                    {
+                        File.Copy(backupPath, targetPath, true);
+                        if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 0)
+                        {
+                            Log.Warning("[MoonLightQoL] Restored previous new-game policy snapshot after failed replacement: " + targetPath);
+                        }
+                        else
+                        {
+                            error = (error ?? "snapshot replace verification failed") + " | failed to restore backup snapshot";
+                        }
+                    }
+                    catch (Exception restoreEx)
+                    {
+                        error = (error ?? "snapshot replace verification failed") + " | backup restore failed: " + restoreEx.Message;
+                    }
+                }
+                else if (string.IsNullOrEmpty(error))
+                {
+                    error = "snapshot file verification failed after replace";
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                if (targetExisted && backupCreated)
+                {
+                    try
+                    {
+                        if (!File.Exists(targetPath) || new FileInfo(targetPath).Length <= 0)
+                        {
+                            File.Copy(backupPath, targetPath, true);
+                        }
+                    }
+                    catch
+                    {
+                        // 保留原错误信息
+                    }
+                }
+                return false;
+            }
+            finally
+            {
+                if (backupCreated && File.Exists(backupPath))
+                {
+                    try
+                    {
+                        File.Delete(backupPath);
                     }
                     catch
                     {

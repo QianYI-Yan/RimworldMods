@@ -557,7 +557,10 @@ namespace MoonLightQoL.UI
                     MoonLightQoLMod.Settings.ResetNotificationDefaults();
                     SaveNotificationSettings();
                 }
-                NotificationCenter.CancelPending();
+                if (MoonLightQoLMod.Settings == null || !MoonLightQoLMod.Settings.enableWindowsNotifications)
+                {
+                    NotificationCenter.CancelPending();
+                }
                 NotificationCenter.ResetTestStatus();
             }));
         }
@@ -608,7 +611,14 @@ namespace MoonLightQoL.UI
             switch (cardIndex)
             {
                 case NotificationCardGeneral:
-                    if (rowIndex == 0) settings.enableWindowsNotifications = value;
+                    if (rowIndex == 0)
+                    {
+                        settings.enableWindowsNotifications = value;
+                        if (!value)
+                        {
+                            NotificationCenter.CancelPending();
+                        }
+                    }
                     else if (rowIndex == 1) settings.notifyOnlyWhenUnfocused = value;
                     else if (rowIndex == 2) settings.notificationMuteNonThreat = value;
                     else if (rowIndex == 3) settings.notificationShortTimeDedup = value;

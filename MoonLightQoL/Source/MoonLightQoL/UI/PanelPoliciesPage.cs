@@ -259,26 +259,40 @@ namespace MoonLightQoL.UI
             return result;
         }
 
+        private static int PolicyCategorySlot(PolicyCategory category)
+        {
+            switch (category)
+            {
+                case PolicyCategory.Apparel: return 0;
+                case PolicyCategory.Food: return 1;
+                case PolicyCategory.Drug: return 2;
+                case PolicyCategory.Reading: return 3;
+                default: return 4;
+            }
+        }
+
+        private static int PolicyCardHeightAnimId(PolicyCategory category)
+        {
+            return 3000000 + PolicyCategorySlot(category);
+        }
+
+        private static int PolicyChipLayoutAnimId(PolicyCategory category, int index, int offset)
+        {
+            return 3100000 + PolicyCategorySlot(category) * 100000 + index * 4 + offset;
+        }
+
+        private static int PolicyEntryStateAnimId(PolicyCategory category, int index)
+        {
+            return 3500000 + PolicyCategorySlot(category) * 100000 + index * 2;
+        }
+
         private static float AnimatePolicyCardHeight(PolicyCategoryPreview preview, float targetHeight)
         {
             if (preview == null)
             {
                 return targetHeight;
             }
-            if (!preview.LayoutHeightInitialized)
-            {
-                preview.LayoutHeightAnim = targetHeight;
-                preview.LayoutHeightInitialized = true;
-            }
-            else if (UiAnim.IsRepaint)
-            {
-                preview.LayoutHeightAnim = UiAnim.Toward(preview.LayoutHeightAnim, targetHeight, PolicyReflowSpeed, UiAnim.Dt);
-                if (Mathf.Abs(preview.LayoutHeightAnim - targetHeight) < 0.05f)
-                {
-                    preview.LayoutHeightAnim = targetHeight;
-                }
-            }
-            return preview.LayoutHeightAnim;
+            return UiAnim.Float(PolicyCardHeightAnimId(preview.Category), targetHeight, PolicyReflowSpeed);
         }
 
         private float MeasurePolicyCategoryCardHeight(PolicyCategoryPreview preview, float cardWidth)
@@ -328,26 +342,12 @@ namespace MoonLightQoL.UI
                 }
                 if (output != null)
                 {
-                    if (!entry.LayoutInitialized)
-                    {
-                        entry.LayoutX = x;
-                        entry.LayoutY = y;
-                        entry.LayoutWidth = width;
-                        entry.LayoutHeight = EntryChipHeight;
-                        entry.LayoutInitialized = true;
-                    }
-                    else if (UiAnim.IsRepaint)
-                    {
-                        entry.LayoutX = UiAnim.Toward(entry.LayoutX, x, PolicyReflowSpeed, UiAnim.Dt);
-                        entry.LayoutY = UiAnim.Toward(entry.LayoutY, y, PolicyReflowSpeed, UiAnim.Dt);
-                        entry.LayoutWidth = UiAnim.Toward(entry.LayoutWidth, width, PolicyReflowSpeed, UiAnim.Dt);
-                        entry.LayoutHeight = UiAnim.Toward(entry.LayoutHeight, EntryChipHeight, PolicyReflowSpeed, UiAnim.Dt);
-                        if (Mathf.Abs(entry.LayoutX - x) < 0.05f) entry.LayoutX = x;
-                        if (Mathf.Abs(entry.LayoutY - y) < 0.05f) entry.LayoutY = y;
-                        if (Mathf.Abs(entry.LayoutWidth - width) < 0.05f) entry.LayoutWidth = width;
-                        if (Mathf.Abs(entry.LayoutHeight - EntryChipHeight) < 0.05f) entry.LayoutHeight = EntryChipHeight;
-                    }
-                    output.Add(new Rect(entry.LayoutX, entry.LayoutY, entry.LayoutWidth, entry.LayoutHeight));
+                    int layoutId = PolicyChipLayoutAnimId(preview.Category, entry.Index, 0);
+                    float layoutX = UiAnim.Float(layoutId, x, PolicyReflowSpeed);
+                    float layoutY = UiAnim.Float(layoutId + 1, y, PolicyReflowSpeed);
+                    float layoutWidth = UiAnim.Float(layoutId + 2, width, PolicyReflowSpeed);
+                    float layoutHeight = UiAnim.Float(layoutId + 3, EntryChipHeight, PolicyReflowSpeed);
+                    output.Add(new Rect(layoutX, layoutY, layoutWidth, layoutHeight));
                 }
                 x += width + EntryChipGapX;
             }
@@ -455,13 +455,9 @@ namespace MoonLightQoL.UI
         private void DrawPolicyEntryChip(Rect chip, PolicyPreviewEntry entry)
         {
             bool hovered = Mouse.IsOver(chip);
-            if (UiAnim.IsRepaint)
-            {
-                entry.SelectionAnim = UiAnim.Toward01(entry.SelectionAnim, entry.Selected ? 1f : 0f, 18f, UiAnim.Dt);
-                entry.HoverAnim = UiAnim.Toward01(entry.HoverAnim, hovered ? 1f : 0f, 22f, UiAnim.Dt);
-            }
-            float selected = entry.SelectionAnim;
-            float hover = entry.HoverAnim;
+            int stateAnimId = PolicyEntryStateAnimId(entry.Category, entry.Index);
+            float selected = UiAnim.State(stateAnimId, entry.Selected, 18f);
+            float hover = UiAnim.State(stateAnimId + 1, hovered, 22f);
 
             float chipRadius = Mathf.Min(EntryChipRadius, UiTheme.CardCornerRadius);
             UiWidgets.DrawSurfaceTile(chip, UiTheme.SurfaceContainerHigh, chipRadius);

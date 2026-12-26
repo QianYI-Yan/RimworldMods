@@ -136,7 +136,9 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             Color iconColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, active);
             Color labelColor = iconColor;
             float compactIconX = itemRect.center.x - 12f;
-            float expandedIconX = itemRect.x + 8f;
+            // Win10 导航项热区为全宽（NavItemHorizontalInset = 0），内容仍统一对齐 16f 左基准线。
+            float contentLeft = itemRect.x + UiTheme.LeftInset;
+            float expandedIconX = contentLeft;
             float iconX = Mathf.Lerp(compactIconX, expandedIconX, expandT);
             float iconY = Mathf.Lerp(itemRect.y + 12f, itemRect.y + (itemRect.height - 24f) * 0.5f, expandT);
             Rect iconRect = new Rect(Round(iconX), Round(iconY), 24f, 24f);
@@ -147,8 +149,9 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             if (expandedAlpha > 0.01f)
             {
                 float badgeWidth = string.IsNullOrEmpty(badge) ? 0f : 36f;
+                float labelOffsetX = contentLeft - itemRect.x + 34f;
                 UiText.DrawLabelVerticallyCentered(
-                    new Rect(itemRect.x + 42f, itemRect.y, Mathf.Max(20f, itemRect.width - 42f - badgeWidth - 8f), itemRect.height),
+                    new Rect(contentLeft + 34f, itemRect.y, Mathf.Max(20f, itemRect.width - labelOffsetX - badgeWidth - UiTheme.LeftInset), itemRect.height),
                     expandedLabel,
                     UiAnim.WithAlphaMul(labelColor, expandedAlpha),
                     TextAnchor.MiddleLeft,
@@ -156,7 +159,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
                 if (!string.IsNullOrEmpty(badge))
                 {
                     UiText.DrawLabelVerticallyCentered(
-                        new Rect(itemRect.xMax - 10f - badgeWidth, itemRect.y, badgeWidth, itemRect.height),
+                        new Rect(itemRect.xMax - UiTheme.LeftInset - badgeWidth, itemRect.y, badgeWidth, itemRect.height),
                         badge,
                         UiAnim.WithAlphaMul(T.OnSurfaceVariant, expandedAlpha),
                         TextAnchor.MiddleRight,
@@ -349,6 +352,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             float trackWidth = Mathf.Max(1f, rect.width - handleWidth);
             float centerY = rect.y + rect.height * 0.5f;
 
+            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
             bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
             if (mouseDown)
@@ -378,7 +382,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
 
             float targetT = Mathf.Clamp01(Mathf.InverseLerp(min, max, value));
             int animId = sliderId + 7700;
-            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
+            if (isMouseDrag && draggingSliderId == sliderId)
             {
                 UiAnim.ResetState(animId);
             }
@@ -412,6 +416,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             Rect trackRect = new Rect(Round(rect.x + padX), Round(centerY - 1f), Mathf.Max(1f, Round(rect.width - padX * 2f)), 2f);
             float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
 
+            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
             bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
             if (mouseDown)
@@ -440,7 +445,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             }
 
             int animId = sliderId + 7800;
-            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
+            if (isMouseDrag && draggingSliderId == sliderId)
             {
                 UiAnim.ResetState(animId);
             }

@@ -49,6 +49,7 @@ namespace MoonLightQoL.Notifications
     {
         private const int RoInitMultiThreaded = 1;
         private const int RpcEChangedMode = unchecked((int)0x80010106);
+        private const int InitializeRetryIntervalMilliseconds = 30000;
 
         private const string ToastManagerClassName = "Windows.UI.Notifications.ToastNotificationManager";
         private const string XmlDocumentClassName = "Windows.Data.Xml.Dom.XmlDocument";
@@ -65,10 +66,11 @@ namespace MoonLightQoL.Notifications
         private static bool workerStarted;
         private static IntPtr toastNotifier;
         private static string initializationError;
+        private static long lastInitializeAttemptMs;
 
         public static bool IsSupportedPlatform => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
-        public static void EnqueueToast(string xml, Action<ToastSendResult> callback = null)
+        public static void EnqueueToast(string xml, Action<ToastSendResult> callback = null, bool forceReinitialize = false)
         {
             if (!IsSupportedPlatform)
             {
@@ -82,7 +84,7 @@ namespace MoonLightQoL.Notifications
             }
 
             EnsureWorkerStarted();
-            Queue.Add(new WorkItem(xml, callback));
+            Queue.Add(new WorkItem(xml, callback, forceReinitialize));
         }
 
         private static void EnsureWorkerStarted()
@@ -105,21 +107,27 @@ namespace MoonLightQoL.Notifications
 
         private static void WorkerLoop()
         {
-            try
-            {
-                InitializeRuntime();
-            }
-            catch (Exception exception)
-            {
-                initializationError = exception.Message;
-            }
-
             foreach (WorkItem item in Queue.GetConsumingEnumerable())
             {
-                ToastSendResult result;
-                if (!string.IsNullOrEmpty(initializationError))
+                bool initialized = toastNotifier != IntPtr.Zero && string.IsNullOrEmpty(initializationError);
+                if (!initialized)
                 {
-                    result = ToastSendResult.Failed(initializationError);
+                    long now = Environment.TickCount64;
+                    bool shouldAttempt = item.ForceReinitialize
+                        || string.IsNullOrEmpty(initializationError)
+                        || now - lastInitializeAttemptMs >= InitializeRetryIntervalMilliseconds;
+                    if (shouldAttempt)
+                    {
+                        TryInitializeRuntime(now);
+                    }
+                }
+
+                ToastSendResult result;
+                if (toastNotifier == IntPtr.Zero || !string.IsNullOrEmpty(initializationError))
+                {
+                    result = ToastSendResult.Failed(string.IsNullOrEmpty(initializationError)
+                        ? "Toast runtime is not initialized."
+                        : initializationError);
                 }
                 else
                 {
@@ -148,9 +156,30 @@ namespace MoonLightQoL.Notifications
             }
         }
 
+        private static void TryInitializeRuntime(long now)
+        {
+            lastInitializeAttemptMs = now;
+            SafeReleaseCom(ref toastNotifier);
+            initializationError = null;
+            try
+            {
+                InitializeRuntime();
+            }
+            catch (Exception exception)
+            {
+                initializationError = exception.Message;
+                SafeReleaseCom(ref toastNotifier);
+            }
+            if (toastNotifier == IntPtr.Zero && string.IsNullOrEmpty(initializationError))
+            {
+                initializationError = "ToastNotifier is not initialized.";
+            }
+        }
+
         private static void InitializeRuntime()
         {
             initializationError = null;
+            toastNotifier = IntPtr.Zero;
             int initResult = RoInitialize(RoInitMultiThreaded);
             if (initResult < 0 && initResult != RpcEChangedMode)
             {
@@ -404,11 +433,13 @@ namespace MoonLightQoL.Notifications
         {
             public readonly string Xml;
             public readonly Action<ToastSendResult> Callback;
+            public readonly bool ForceReinitialize;
 
-            public WorkItem(string xml, Action<ToastSendResult> callback)
+            public WorkItem(string xml, Action<ToastSendResult> callback, bool forceReinitialize)
             {
                 Xml = xml;
                 Callback = callback;
+                ForceReinitialize = forceReinitialize;
             }
         }
 

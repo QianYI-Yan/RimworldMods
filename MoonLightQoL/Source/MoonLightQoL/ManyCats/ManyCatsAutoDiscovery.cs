@@ -86,6 +86,11 @@ namespace MoonLightQoL.ManyCats
                 {
                     continue;
                 }
+                // 仅自动收集公共可写实例字段，避免把第三方运行时缓存 / 私有内部状态当成用户设置暴露。
+                if (!field.IsPublic)
+                {
+                    continue;
+                }
                 string name = field.Name;
                 if (string.IsNullOrEmpty(name) || name.StartsWith("<", StringComparison.Ordinal) || name.Contains("k__BackingField"))
                 {

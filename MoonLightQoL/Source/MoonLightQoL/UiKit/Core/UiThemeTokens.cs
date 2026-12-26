@@ -86,6 +86,7 @@ namespace MoonLightQoL.UiKit.Core
         public float BodyPadding = 14f;
         public float NavContentGap = 14f;
         public float LeftInset = 16f;
+        public float NavItemHorizontalInset = 8f;
         public float InfoBadgeCornerRadius = 10f;
         public float ToggleReserveWidth = 52f;
 

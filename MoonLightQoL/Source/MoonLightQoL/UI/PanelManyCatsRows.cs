@@ -273,26 +273,29 @@ namespace MoonLightQoL.UI
             }
 
             Rect sliderRect = new Rect(innerX, topY + topHeight + 4f, innerWidth, 24f);
-            float updated;
-            if (row.Kind == ManyCatsRowKind.IntSlider)
+            float updated = UiWidgets.Slider(sliderRect, currentValue, row.Min, row.Max, animBase + 3);
+            // 仅当本帧确实发生用户交互（拖拽 / 点击）导致滑块返回值变化时，才归一化并写回第三方配置；
+            // 未交互时展示值与原始配置值完全解耦，避免浏览页面就改写非整步值或越界值。
+            if (Mathf.Abs(updated - currentValue) > 0.0001f)
             {
-                updated = UiWidgets.Slider(sliderRect, currentValue, row.Min, row.Max, animBase + 3);
-                int min = Mathf.RoundToInt(row.Min);
-                int max = Mathf.RoundToInt(row.Max);
-                int newValue = Mathf.Clamp(Mathf.RoundToInt(updated), min, max);
-                if (newValue != Mathf.RoundToInt(currentValue))
+                if (row.Kind == ManyCatsRowKind.IntSlider)
                 {
-                    ManyCatsBridge.SetMainIntDeferred(row.Member, newValue);
+                    int min = Mathf.RoundToInt(row.Min);
+                    int max = Mathf.RoundToInt(row.Max);
+                    int newValue = Mathf.Clamp(Mathf.RoundToInt(updated), min, max);
+                    if (newValue != Mathf.RoundToInt(currentValue))
+                    {
+                        ManyCatsBridge.SetMainIntDeferred(row.Member, newValue);
+                    }
                 }
-            }
-            else
-            {
-                updated = UiWidgets.Slider(sliderRect, currentValue, row.Min, row.Max, animBase + 3);
-                float step = Mathf.Max(0.0001f, row.Step);
-                float newValue = Mathf.Clamp(Mathf.Round(updated / step) * step, row.Min, row.Max);
-                if (Mathf.Abs(newValue - currentValue) > 0.0001f)
+                else
                 {
-                    ManyCatsBridge.SetMainFloatDeferred(row.Member, newValue);
+                    float step = Mathf.Max(0.0001f, row.Step);
+                    float newValue = Mathf.Clamp(Mathf.Round(updated / step) * step, row.Min, row.Max);
+                    if (Mathf.Abs(newValue - currentValue) > 0.0001f)
+                    {
+                        ManyCatsBridge.SetMainFloatDeferred(row.Member, newValue);
+                    }
                 }
             }
 

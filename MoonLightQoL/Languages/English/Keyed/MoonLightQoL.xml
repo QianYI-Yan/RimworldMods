@@ -82,7 +82,7 @@
   <MLQ.SnapshotNeedSavedGame>This game was not loaded from a saved file, so it cannot be reloaded automatically. Save the game first.</MLQ.SnapshotNeedSavedGame>
   <MLQ.SnapshotBusy>Auto new-game capture is already in progress</MLQ.SnapshotBusy>
   <MLQ.SnapshotAutoConfirmTitle>Capture New-Game Policies</MLQ.SnapshotAutoConfirmTitle>
-  <MLQ.SnapshotAutoConfirmText>Unsaved progress will be discarded. A quick new game will be started using the current save's scenario and player primary ideoligion to capture all default policies, then save "{0}" will be reloaded and compared with the existing policy data, appending only differing entries (existing baselines, default templates or old-save policies are not replaced; if startup falls back or the scenario differs, the import is canceled and the existing baseline is kept). Continue?</MLQ.SnapshotAutoConfirmText>
+  <MLQ.SnapshotAutoConfirmText>Unsaved progress will be discarded. A quick new game will be started using the current save's scenario and player primary ideoligion to capture all default policies, then save "{0}" will be reloaded and compared with the existing policy data, appending only differing entries (existing baselines, default templates or old-save policies are not replaced; if startup falls back or the scenario differs, the import is canceled and the existing baseline is kept; if the primary ideoligion cannot be reused, a clear warning will be shown). Continue?</MLQ.SnapshotAutoConfirmText>
   <MLQ.SnapshotAutoFailed>Failed to capture new-game policies automatically. You have been left in the current game; please handle it manually (see log).</MLQ.SnapshotAutoFailed>
   <MLQ.SnapshotMergeConfirmTitle>Import Snapshot Differences</MLQ.SnapshotMergeConfirmTitle>
   <MLQ.SnapshotMergeConfirmText>Compared the global snapshot with this save's default policy data: the snapshot has {0} policies, {1} already exist (skipped), and {2} are new differences. Confirming appends only those {2} differing policies and does not replace or delete existing baselines, default templates, old-save policies or current policy lists.</MLQ.SnapshotMergeConfirmText>
@@ -94,10 +94,12 @@
   <MLQ.SnapshotApplied>Supplemented {0} differing policies from the new-game snapshot; {1} existing policies were left unchanged (existing data was not replaced)</MLQ.SnapshotApplied>
   <MLQ.SnapshotAutoFallbackCanceled>Auto capture used the fallback scenario, so the snapshot was not imported and the existing policy baseline was left unchanged.</MLQ.SnapshotAutoFallbackCanceled>
   <MLQ.SnapshotAutoMismatchCanceled>The new-game snapshot scenario "{0}" does not match the current save scenario "{1}". Import was canceled and the existing policy baseline was left unchanged.</MLQ.SnapshotAutoMismatchCanceled>
+  <MLQ.SnapshotAutoStaleCapture>The auto-capture result file was not produced by this capture (it may have been overwritten by another capture). The stale snapshot was rejected and the existing policy baseline was left unchanged.</MLQ.SnapshotAutoStaleCapture>
+  <MLQ.SnapshotAutoIdeoDegraded>Warning: auto capture could not reuse the save's primary ideoligion and fell back to the quick game's generated ideoligion. The snapshot was merged by differences, but the ideoligion may differ (see log).</MLQ.SnapshotAutoIdeoDegraded>
 
   <MLQ.StorageCardTitle>Storage Filter Initialization</MLQ.StorageCardTitle>
   <MLQ.StorageCardDesc>Adds a one-click entry to initialize storage buildings or zones back to their default settings.</MLQ.StorageCardDesc>
-  <MLQ.StorageDetailTip>When enabled, selecting storage buildings (including blueprints and frames), ThingComp storage comps or stockpile zones adds an Initialize Storage Settings entry to the bottom command bar and the storage tab. Current filters and priorities are replaced only when valid default data is resolved (explicitly empty filters stay empty); when no valid data, no recorded preset or an ambiguous group default is found, the target is left unchanged (no-op) with a notice. Linked storage groups are reset once per group.</MLQ.StorageDetailTip>
+  <MLQ.StorageDetailTip>When enabled, selecting storage buildings (including blueprints and frames), ThingComp storage comps or stockpile zones adds an Initialize Storage Settings entry to the bottom command bar and the storage tab. Current filters and priorities are replaced only when valid default data is resolved (explicitly empty filters stay empty); known vanilla storage comps resolve their real new-build defaults, while unverified third-party comps are skipped with a notice; when no valid data, no recorded preset or an ambiguous group default is found, the target is left unchanged (no-op) with a notice. Write errors are rolled back and verified, and rollback failures are reported separately. Linked storage groups are reset once per group.</MLQ.StorageDetailTip>
   <MLQ.StorageControlTitle>Storage Command</MLQ.StorageControlTitle>
   <MLQ.StorageInfoTitle>How It Works</MLQ.StorageInfoTitle>
   <MLQ.StorageInfoBody>• Select storage buildings or stockpile zones to initialize them from the command bar or storage tab.\n• Writes only when valid default settings are resolved; otherwise current settings stay untouched.\n• Linked storage groups reset once per group; explicitly empty filters stay empty.</MLQ.StorageInfoBody>
@@ -112,6 +114,8 @@
   <MLQ.StorageResetSkipped>Skipped {0} target(s) without valid default data; their settings were left unchanged</MLQ.StorageResetSkipped>
   <MLQ.StorageSkipNoDefaultData>No valid default storage settings were found</MLQ.StorageSkipNoDefaultData>
   <MLQ.StorageSkipUnknownZonePreset>No construction preset was recorded for this stockpile zone</MLQ.StorageSkipUnknownZonePreset>
+  <MLQ.StorageSkipUnverifiedCompDefault>Storage component default settings could not be verified; left unchanged</MLQ.StorageSkipUnverifiedCompDefault>
+  <MLQ.StorageResetRollbackFailed>{0} target(s) failed to write and could not be rolled back; storage settings may be partially modified (see log)</MLQ.StorageResetRollbackFailed>
 
   <MLQ.NavFeatures>Feature Switches</MLQ.NavFeatures>
   <MLQ.NavFeaturesShort>Features</MLQ.NavFeaturesShort>

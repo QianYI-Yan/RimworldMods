@@ -112,6 +112,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
                 BodyPadding = 0f,
                 NavContentGap = 0f,
                 LeftInset = 16f,
+                NavItemHorizontalInset = 0f,
                 InfoBadgeCornerRadius = 0f,
                 ToggleReserveWidth = 80f,
 

@@ -21,19 +21,34 @@ if not exist "%TARGET%\Assemblies" mkdir "%TARGET%\Assemblies"
 if not exist "%TARGET%\About" mkdir "%TARGET%\About"
 if not exist "%TARGET%\Languages" mkdir "%TARGET%\Languages"
 if not exist "%TARGET%\Textures" mkdir "%TARGET%\Textures"
-if exist "Defs" (
-    if not exist "%TARGET%\Defs" mkdir "%TARGET%\Defs"
-    xcopy /E /Y /Q /I "Defs\*" "%TARGET%\Defs\"
-)
+
+if not exist "Defs" goto :defs_done
+if not exist "%TARGET%\Defs" mkdir "%TARGET%\Defs"
+xcopy /E /Y /Q /I "Defs\*" "%TARGET%\Defs\"
+if errorlevel 1 goto :deploy_failed
+:defs_done
 
 xcopy /Y /Q "Assemblies\MoonLightQoL.dll" "%TARGET%\Assemblies\"
-xcopy /E /Y /Q /I "About\*" "%TARGET%\About\"
-xcopy /E /Y /Q /I "Languages\*" "%TARGET%\Languages\"
-xcopy /E /Y /Q /I "Textures\*" "%TARGET%\Textures\"
+if errorlevel 1 goto :deploy_failed
+if not exist "%TARGET%\Assemblies\MoonLightQoL.dll" goto :deploy_failed
 
-if exist "%TARGET%\Source" rd /s /q "%TARGET%\Source"
-robocopy "Source" "%TARGET%\Source" /E /XD bin obj /NFL /NDL /NJH /NJS >nul
+xcopy /E /Y /Q /I "About\*" "%TARGET%\About\"
+if errorlevel 1 goto :deploy_failed
+xcopy /E /Y /Q /I "Languages\*" "%TARGET%\Languages\"
+if errorlevel 1 goto :deploy_failed
+xcopy /E /Y /Q /I "Textures\*" "%TARGET%\Textures\"
+if errorlevel 1 goto :deploy_failed
+
+rem robocopy exit codes 0-7 are success; >= 8 indicates failure.
+robocopy "Source" "%TARGET%\Source" /MIR /XD bin obj /NFL /NDL /NJH /NJS /NP >nul
+if errorlevel 8 goto :deploy_failed
 
 echo Deployed to %TARGET%
 if /I not "%MLQ_NO_PAUSE%"=="1" pause
 exit /b 0
+
+:deploy_failed
+echo.
+echo Deploy failed: a file copy returned an error (target files may be locked by the game).
+if /I not "%MLQ_NO_PAUSE%"=="1" pause
+exit /b 1

@@ -101,6 +101,7 @@ namespace MoonLightQoL.UI
         private string manyCatsSearchCachedQuery;
         private object manyCatsSearchLanguage;
         private int manyCatsSearchMatchCount;
+        private readonly ManyCatsRow[] manyCatsSearchTabHeaders = new ManyCatsRow[ManyCatsTabKeys.Length];
 
         private bool IsManyCatsSearchActive => !string.IsNullOrWhiteSpace(manyCatsSearchQuery);
 
@@ -274,11 +275,19 @@ namespace MoonLightQoL.UI
                     }
                     if (!tabHeaderAdded)
                     {
-                        result.Add(new ManyCatsRow
+                        // 复用每个页签固定的搜索标题行对象，避免每次输入搜索词都生成新临时行并污染标签/提示缓存。
+                        ManyCatsRow tabHeader = manyCatsSearchTabHeaders[tab];
+                        if (tabHeader == null)
                         {
-                            Kind = ManyCatsRowKind.Header,
-                            FallbackLabel = ManyCatsText(ManyCatsTabKeys[tab], true)
-                        });
+                            tabHeader = new ManyCatsRow
+                            {
+                                Kind = ManyCatsRowKind.Header,
+                                LabelKey = ManyCatsTabKeys[tab],
+                                FallbackLabel = ManyCatsText(ManyCatsTabKeys[tab], true)
+                            };
+                            manyCatsSearchTabHeaders[tab] = tabHeader;
+                        }
+                        result.Add(tabHeader);
                         tabHeaderAdded = true;
                     }
                     if (pendingHeader != null)

@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与进程内原生 WinRT Windows 系统通知推送，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.5
+- 模组版本：0.7.6
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -52,13 +52,13 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **非破坏性默认解析**：只有解析到有效默认数据才写入，否则保持原设定不变（no-op）并提示：
   1. `defaultStorageSettings != null && filter != null` → 直接复制默认（筛选 + 优先级；**显式空默认筛选同样保持为空**，不回退固定筛选）。
   2. 否则 `fixedStorageSettings != null` → 复制其筛选（**显式空固定筛选保持为空**），优先级取默认；例如只有 `fixedStorageSettings` 的 `ASF_Basket` / `Vin_FR` 会恢复其自身固定列表，而不是全部可储存物。
-  3. 否则仅在 `GetParentStoreSettings()` 返回真实父级数据且允许项 > 0 时复制父级筛选，优先级取默认；`Building_Storage.GetParentStoreSettings()` 在无固定筛选时返回的合成单例 `StorageSettings.EverStorableFixedSettings()` **不视为有效默认数据**。`ThingComp` 储物组件只使用经校验的 `GetParentStoreSettings()`，不套用宿主建筑的 `defaultStorageSettings` / `fixedStorageSettings`。
+  3. 否则仅在 `GetParentStoreSettings()` 返回真实父级数据且允许项 > 0 时复制父级筛选，优先级取默认；`Building_Storage.GetParentStoreSettings()` 在无固定筛选时返回的合成单例 `StorageSettings.EverStorableFixedSettings()` **不视为有效默认数据**。原版 `ThingComp` 储物组件（`CompChangeableProjectile` 炮塔 / 迫击炮弹药、`CompBiosculpterPod` 生物重塑舱营养）按真实新建初始化逻辑从宿主建筑 `defaultStorageSettings` 生成默认模板（无默认时为 `new StorageSettings(this)` 的空筛选 + `fixedStorageSettings` 优先级）；未确认新建默认逻辑的第三方 `ThingComp` 保持隔离并跳过（`MLQ.StorageSkipUnverifiedCompDefault`），不盲目套用更宽的 `GetParentStoreSettings()` 固定筛选。
   4. 无有效默认 / 固定 / 真实父级数据（如 ASF 基类下未提供任何筛选列表的 `Vin_CB` 纸板箱堆）→ 不调用 `CopyFrom`，跳过并记录 `MLQ.StorageSkipNoDefaultData`；不会把空筛选建筑重置为全部可储存物。
   5. 优先级来源与筛选来源分开解析，不再无条件回退 `EverStorable`；解析到 `StoragePriority.Unstored` 时兜底为 `Normal`。
 - **储存区预设**：Harmony Postfix `Zone_Stockpile(StorageSettingsPreset, ZoneManager)` 记录 `zone.ID → preset` 并随 `MoonLightQoLGameComponent` 持久化；重置只使用已记录预设（支持改名 / 切换语言后仍正确恢复）。未记录预设的旧区域或非 `Zone_Stockpile` 模组自定义区域视为无数据（不显示或跳过重置），不改动当前筛选 / 优先级，不按标签猜测。
 - **目标发现**：`StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` Postfix 优先读取 `StorageSettings.owner`（支持 Thing / ThingComp / `Zone_Stockpile` / `StorageGroup`），验证 owner 属于当前选中对象（沿 `Comp.parent` / `ParentHolder` / 炮塔 `gun` / 储存组成员关系），再按本帧实际提供的目标缓存执行；选择图收集允许非建筑 `IStoreSettingsParent` / ThingComp（不再要求 `def.building != null`）。
 - **共享储存组**：同组共享同一 `StorageSettings` 按有效 Settings 去重只重置一次；默认从触发目标对应的选中成员解析，否则取第一个成员，避免随机成员污染全组；成员选择同时支持 `Thing` 与储存区成员（按储存区预设恢复）。
-- **兼容与容错**：每次点击实时读取默认设定与 `GetParentStoreSettings()`；单个目标读取 / 解析异常按目标隔离为警告并继续其他目标；读取异常不会导致空写入。
+- **兼容与容错**：每次点击实时读取默认设定与 `GetParentStoreSettings()`；单个目标读取 / 解析异常按目标隔离为警告并继续其他目标；读取异常不会导致空写入。写入前为每个目标保存完整 `StorageSettings` 副本，`CopyFrom` 抛异常时自动回滚并校验恢复结果；回滚失败单独记录错误日志与 `MLQ.StorageResetRollbackFailed` 提示，不伪装成「未改动已跳过」。
 - **缓存**：选中目标按帧 + 选择引用缓存并在每帧清理；`Game.Dispose` 同时清理缓存与区域预设记录；换档 / 回主菜单 / 切图后不保留旧地图引用；区域预设导出时清理当前地图已不存在的储存区 ID；批量重置遍历前拷贝目标快照，避免回调清空缓存列表导致漏重置。
 - **入口优先级**：`CopyPasteGizmosFor` 与 `PlaySettings.DoPlaySettingsGlobalControls` Postfix 使用 `[HarmonyPriority(Priority.Last)]`，确保在其他同目标 Postfix 之后追加而非覆盖。
 - 可在面板「储物设置」页通过 MD3 开关关闭指令 / 标签页入口（设置默认开启，写入 ModSettings）；指令不设默认快捷键。

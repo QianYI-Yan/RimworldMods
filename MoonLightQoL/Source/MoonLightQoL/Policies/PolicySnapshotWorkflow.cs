@@ -32,8 +32,22 @@ namespace MoonLightQoL.Policies
         private static volatile int captureCompletion;
         private static volatile string workerError;
         private static volatile bool staleNewGameDetected;
+        private static volatile string activeCaptureId = string.Empty;
+        private static volatile bool captureIdeoDegraded;
+        private static volatile string captureIdeoDegradeReason;
 
         public static string LastKnownSaveFileName => lastKnownSaveFileName ?? string.Empty;
+
+        public static string EnsureCaptureId()
+        {
+            string id = activeCaptureId;
+            if (string.IsNullOrEmpty(id))
+            {
+                id = Guid.NewGuid().ToString("N");
+                activeCaptureId = id;
+            }
+            return id;
+        }
 
         public static bool IsIdle => state == WorkflowState.Idle;
 
@@ -46,6 +60,12 @@ namespace MoonLightQoL.Policies
         {
             lastKnownSaveFileName = string.Empty;
             returnableSaveCheckedName = null;
+            if (state != WorkflowState.WaitingForCapture)
+            {
+                activeCaptureId = string.Empty;
+                captureIdeoDegraded = false;
+                captureIdeoDegradeReason = null;
+            }
             if (state == WorkflowState.WaitingForCapture
                 && (captureGame == null || !ReferenceEquals(Current.Game, captureGame)))
             {
@@ -123,6 +143,9 @@ namespace MoonLightQoL.Policies
             captureCompletion = 0;
             workerError = null;
             staleNewGameDetected = false;
+            activeCaptureId = Guid.NewGuid().ToString("N");
+            captureIdeoDegraded = false;
+            captureIdeoDegradeReason = null;
             state = WorkflowState.WaitingForCapture;
             Log.Message("[MoonLightQoL] Auto new-game policy capture started; target save=" + targetSaveFileName);
             // 同步长事件在主线程执行（LongEventsUpdate），避免在 OnGUI 中销毁旧游戏或从后台线程调用 Unity API。
@@ -145,7 +168,11 @@ namespace MoonLightQoL.Policies
                     workerError = "Failed to copy current scenario for policy capture; staying in current game.";
                     return;
                 }
-                ideoTempPath = TryExportPlayerIdeo(out bool classicMode);
+                ideoTempPath = TryExportPlayerIdeo(out bool classicMode, out bool ideoNeeded, out bool ideoExportFailed);
+                if (ideoNeeded && ideoExportFailed)
+                {
+                    MarkIdeoDegraded("failed to export the target save primary ideoligion");
+                }
                 try
                 {
                     if (Current.Game != null)
@@ -160,11 +187,19 @@ namespace MoonLightQoL.Policies
                 }
                 MemoryUtility.ClearAllMapsAndWorld();
                 captureUsedFallback = false;
-                if (!TryStartQuickNewGameWithScenario(scenario, ideoTempPath, classicMode))
+                if (!TryStartQuickNewGameWithScenario(scenario, ideoTempPath, classicMode, ideoNeeded, out bool ideoApplyFailed))
                 {
                     captureUsedFallback = true;
                     MemoryUtility.ClearAllMapsAndWorld();
                     Root_Play.SetupForQuickTestPlay();
+                    if (ideoNeeded)
+                    {
+                        MarkIdeoDegraded("quick capture fell back to Crashlanded scenario; target ideoligion was not applied");
+                    }
+                }
+                else if (ideoNeeded && ideoApplyFailed)
+                {
+                    MarkIdeoDegraded("failed to apply the target save primary ideoligion to the quick capture game");
                 }
                 captureGame = Current.Game;
                 PageUtility.InitGameStart();
@@ -192,9 +227,11 @@ namespace MoonLightQoL.Policies
             }
         }
 
-        private static string TryExportPlayerIdeo(out bool classicMode)
+        private static string TryExportPlayerIdeo(out bool classicMode, out bool needed, out bool failed)
         {
             classicMode = ModsConfig.IdeologyActive && (Find.IdeoManager?.classicMode ?? false);
+            needed = false;
+            failed = false;
             if (!ModsConfig.IdeologyActive)
             {
                 return null;
@@ -207,6 +244,7 @@ namespace MoonLightQoL.Policies
                 {
                     return null;
                 }
+                needed = true;
                 string directory = Path.Combine(Path.GetTempPath(), "MoonLightQoL");
                 Directory.CreateDirectory(directory);
                 path = Path.Combine(directory, "TargetIdeo_" + Guid.NewGuid().ToString("N") + ".rid");
@@ -224,22 +262,25 @@ namespace MoonLightQoL.Policies
                     return path;
                 }
                 TryDeleteTempFile(path);
+                failed = true;
                 Log.Warning("[MoonLightQoL] Failed to export target save ideoligion for quick capture; continuing with generated ideoligion.");
                 return null;
             }
             catch (Exception ex)
             {
                 TryDeleteTempFile(path);
+                failed = true;
                 Log.Warning("[MoonLightQoL] Failed to export target save ideoligion for quick capture: " + ex.Message);
                 return null;
             }
         }
 
-        private static bool TryStartQuickNewGameWithScenario(Scenario scenario, string ideoPath, bool classicMode)
+        private static bool TryStartQuickNewGameWithScenario(Scenario scenario, string ideoPath, bool classicMode, bool ideoNeeded, out bool ideoApplyFailed)
         {
+            ideoApplyFailed = false;
             try
             {
-                StartQuickNewGameWithScenario(scenario, ideoPath, classicMode);
+                StartQuickNewGameWithScenario(scenario, ideoPath, classicMode, ideoNeeded, out ideoApplyFailed);
                 return true;
             }
             catch (Exception ex)
@@ -249,7 +290,7 @@ namespace MoonLightQoL.Policies
             }
         }
 
-        private static void StartQuickNewGameWithScenario(Scenario scenario, string ideoPath, bool classicMode)
+        private static void StartQuickNewGameWithScenario(Scenario scenario, string ideoPath, bool classicMode, bool ideoNeeded, out bool ideoApplyFailed)
         {
             Current.ProgramState = ProgramState.Entry;
             Game.ClearCaches();
@@ -260,7 +301,7 @@ namespace MoonLightQoL.Policies
             Find.Scenario.PreConfigure();
             Current.Game.storyteller = new Storyteller(StorytellerDefOf.Cassandra, DifficultyDefOf.Rough);
             Current.Game.World = WorldGenerator.GenerateWorld(0.3f, GenText.RandomSeedString(), OverallRainfall.Normal, OverallTemperature.Normal, OverallPopulation.Normal, LandmarkDensity.Normal);
-            TryApplyCapturedIdeo(ideoPath, classicMode);
+            TryApplyCapturedIdeo(ideoPath, classicMode, ideoNeeded, out ideoApplyFailed);
             if (!Find.GameInitData.startingTile.Valid)
             {
                 Find.GameInitData.ChooseRandomStartingTile();
@@ -269,8 +310,9 @@ namespace MoonLightQoL.Policies
             Find.Scenario.PostIdeoChosen();
         }
 
-        private static bool TryApplyCapturedIdeo(string ideoPath, bool classicMode)
+        private static bool TryApplyCapturedIdeo(string ideoPath, bool classicMode, bool ideoNeeded, out bool failed)
         {
+            failed = false;
             if (!ModsConfig.IdeologyActive)
             {
                 return false;
@@ -280,16 +322,23 @@ namespace MoonLightQoL.Policies
                 IdeoManager ideoManager = Find.IdeoManager;
                 if (ideoManager == null)
                 {
+                    failed = ideoNeeded;
                     return false;
                 }
                 ideoManager.classicMode = classicMode;
                 if (string.IsNullOrEmpty(ideoPath))
                 {
+                    if (ideoNeeded)
+                    {
+                        Log.Warning("[MoonLightQoL] Target save ideoligion path is missing; quick capture continues with generated ideoligion.");
+                    }
+                    failed = ideoNeeded;
                     return false;
                 }
                 if (!GameDataSaveLoader.TryLoadIdeo(ideoPath, out Ideo loadedIdeo) || loadedIdeo == null)
                 {
                     Log.Warning("[MoonLightQoL] Failed to load target save ideoligion for quick capture; continuing with generated ideoligion.");
+                    failed = ideoNeeded;
                     return false;
                 }
                 loadedIdeo = IdeoGenerator.InitLoadedIdeo(loadedIdeo);
@@ -297,6 +346,7 @@ namespace MoonLightQoL.Policies
                 if (playerFaction?.ideos == null)
                 {
                     Log.Warning("[MoonLightQoL] Target save ideoligion could not be applied because the quick game has no player ideoligion tracker.");
+                    failed = ideoNeeded;
                     return false;
                 }
                 foreach (Ideo ideo in ideoManager.IdeosListForReading)
@@ -316,8 +366,16 @@ namespace MoonLightQoL.Policies
             catch (Exception ex)
             {
                 Log.Warning("[MoonLightQoL] Failed to apply target save ideoligion to quick capture game: " + ex.Message);
+                failed = ideoNeeded;
                 return false;
             }
+        }
+
+        private static void MarkIdeoDegraded(string reason)
+        {
+            captureIdeoDegraded = true;
+            captureIdeoDegradeReason = reason;
+            Log.Warning("[MoonLightQoL] Auto policy capture ideoligion fallback: " + reason);
         }
 
         private static void TryDeleteTempFile(string path)
@@ -339,11 +397,15 @@ namespace MoonLightQoL.Policies
             }
         }
 
-        public static void NotifyNewGameCaptureFinished(bool captured)
+        public static void NotifyNewGameCaptureFinished(bool captured, string error = null)
         {
             if (state != WorkflowState.WaitingForCapture)
             {
                 return;
+            }
+            if (!captured && !string.IsNullOrEmpty(error))
+            {
+                workerError = "New-game policy capture failed: " + error;
             }
             // 新游戏初始化在异步长事件线程执行；这里只记录结果，状态迁移由主线程 Tick 处理。
             captureCompletion = captured ? 1 : -1;
@@ -493,6 +555,9 @@ namespace MoonLightQoL.Policies
         private static void ProcessLoadedGameSnapshot()
         {
             string expected = targetSaveFileName;
+            string expectedCaptureId = activeCaptureId;
+            bool ideoDegraded = captureIdeoDegraded;
+            string ideoDegradeReason = captureIdeoDegradeReason;
             bool matches = string.Equals(lastKnownSaveFileName, expected, StringComparison.OrdinalIgnoreCase);
             bool usedFallback = captureUsedFallback;
             Reset();
@@ -512,6 +577,15 @@ namespace MoonLightQoL.Policies
                 Messages.Message("MLQ.SnapshotImportFailed".Translate(), MessageTypeDefOf.RejectInput, false);
                 return;
             }
+            if (!string.IsNullOrEmpty(expectedCaptureId)
+                && !string.Equals(expectedCaptureId, info.CaptureId ?? string.Empty, StringComparison.Ordinal))
+            {
+                Log.Warning("[MoonLightQoL] Auto-capture snapshot captureId mismatch (expected "
+                    + expectedCaptureId + ", file has " + (info.CaptureId ?? string.Empty)
+                    + "); refusing to import a historical snapshot.");
+                Messages.Message("MLQ.SnapshotAutoStaleCapture".Translate(), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
             string currentScenario = Current.Game?.Scenario?.name ?? string.Empty;
             if (!ScenarioNamesMatch(info.ScenarioName, currentScenario))
             {
@@ -526,6 +600,11 @@ namespace MoonLightQoL.Policies
                 return;
             }
             ApplySnapshotAndNotify(true);
+            if (ideoDegraded)
+            {
+                Log.Warning("[MoonLightQoL] Auto policy capture completed with ideoligion fallback: " + (ideoDegradeReason ?? "unknown reason"));
+                Messages.Message("MLQ.SnapshotAutoIdeoDegraded".Translate(), MessageTypeDefOf.RejectInput, false);
+            }
         }
 
         public static bool ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error)
@@ -627,6 +706,9 @@ namespace MoonLightQoL.Policies
             captureCompletion = 0;
             workerError = null;
             staleNewGameDetected = false;
+            activeCaptureId = string.Empty;
+            captureIdeoDegraded = false;
+            captureIdeoDegradeReason = null;
         }
     }
 }

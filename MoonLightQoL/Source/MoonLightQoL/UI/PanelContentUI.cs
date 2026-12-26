@@ -202,13 +202,14 @@ namespace MoonLightQoL.UI
             int count = pages.Length;
             var itemRects = new Rect[count];
             float itemHeight = Mathf.Lerp(68f, 52f, t);
-            float itemWidth = Mathf.Max(0f, rect.width - 16f);
+            float itemInset = UiTheme.NavItemHorizontalInset;
+            float itemWidth = Mathf.Max(0f, rect.width - itemInset * 2f);
             float currentY = y;
             int selectedIndex = 0;
             bool selectedFound = false;
             for (int i = 0; i < count; i++)
             {
-                itemRects[i] = new Rect(rect.x + 8f, currentY, itemWidth, itemHeight);
+                itemRects[i] = new Rect(rect.x + itemInset, currentY, itemWidth, itemHeight);
                 PanelPage page = pages[i];
                 if (!selectedFound && page == currentPage)
                 {
@@ -220,7 +221,7 @@ namespace MoonLightQoL.UI
 
             float targetIndicatorY = itemRects[selectedIndex].y;
             float navIndicatorY = UiAnim.Float(902, targetIndicatorY, 18f);
-            Rect indicatorItemRect = new Rect(rect.x + 8f, navIndicatorY, itemWidth, itemHeight);
+            Rect indicatorItemRect = new Rect(rect.x + itemInset, navIndicatorY, itemWidth, itemHeight);
             // 选中指示器由渲染器统一绘制（支持跨导航项垂直平滑滑动）。
             UiWidgets.DrawNavIndicator(rect, indicatorItemRect, t, 1f);
 
