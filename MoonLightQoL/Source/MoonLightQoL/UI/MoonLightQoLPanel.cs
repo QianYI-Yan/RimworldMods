@@ -1,5 +1,5 @@
 using MoonLightQoL.ManyCats;
-using MoonLightQoL.Theme;
+using MoonLightQoL.UiKit.Core;
 using MoonLightQoL.UI;
 using RimWorld;
 using UnityEngine;
@@ -510,13 +510,13 @@ namespace MoonLightQoL.UI
             }
 
             const float border = 1f;
-            float windowRadius = MD3Theme.WindowCornerRadius;
-            Color borderColor = MD3Theme.WindowBorder;
-            Color windowShadow = MD3Theme.Shadow;
-            MD3Widgets.DrawRoundedRect(new Rect(card.x, card.y + 2f, card.width, card.height), windowShadow, windowRadius);
-            MD3Widgets.DrawRoundedRect(card, borderColor, windowRadius);
+            float windowRadius = UiTheme.WindowCornerRadius;
+            Color borderColor = UiTheme.WindowBorder;
+            Color windowShadow = UiTheme.Shadow;
+            UiWidgets.DrawRoundedRect(new Rect(card.x, card.y + 2f, card.width, card.height), windowShadow, windowRadius);
+            UiWidgets.DrawRoundedRect(card, borderColor, windowRadius);
             Rect innerCard = card.ContractedBy(border);
-            MD3Widgets.DrawRoundedRect(innerCard, MD3Theme.Surface, Mathf.Max(0f, windowRadius - border));
+            UiWidgets.DrawRoundedRect(innerCard, UiTheme.Surface, Mathf.Max(0f, windowRadius - border));
 
             // 最小化折叠动画期间保持正常布局绘制，随卡片收缩裁切；动画结束后才切换为折叠标题栏。
             bool minimizeCollapsing = windowAnimating && windowAnimKind == WindowAnimKind.Minimize;
@@ -581,13 +581,8 @@ namespace MoonLightQoL.UI
 
             if (!visualMinimized)
             {
-                // Fluent 2：标题栏与窗口导航区共同融入同一 Mica Base，不画割裂窗口的标题栏底色条 / 分割线。
-                if (!MD3Theme.IsFluent)
-                {
-                    Color divider = MD3Theme.Outline;
-                    divider.a = 0.35f;
-                    Widgets.DrawRectFast(new Rect(innerCard.x, titleBar.yMax, innerCard.width, 1f), divider);
-                }
+                // 标题栏分割线由风格渲染器决定（MD3 细分割线；Fluent 与 Mica Base 无缝衔接不画线）。
+                UiWidgets.DrawTitleBarDivider(innerCard, titleBar.yMax);
 
                 Rect body = new Rect(
                     innerCard.x + BodyPadding,
@@ -609,14 +604,9 @@ namespace MoonLightQoL.UI
 
         private bool DrawTitleBar(Rect titleBar, bool titleOnly)
         {
-            Color titleBarColor = MD3Theme.TitleBarSurface;
-            float titleRadius = MD3Theme.WindowCornerRadius - 1f;
-            MD3Widgets.DrawRoundedRect(titleBar, titleBarColor, titleRadius);
-            if (!titleOnly && titleBar.height > titleRadius)
-            {
-                // 仅保留顶部圆角，底部与内容区平直衔接。
-                Widgets.DrawRectFast(new Rect(titleBar.x, titleBar.yMax - titleRadius, titleBar.width, titleRadius), titleBarColor);
-            }
+            Color titleBarColor = UiTheme.TitleBarSurface;
+            float titleRadius = UiTheme.WindowCornerRadius - 1f;
+            UiWidgets.DrawTitleBarBackground(titleBar, titleRadius, titleOnly);
 
             float capY = titleBar.y + (titleBar.height - CaptionButtonHeight) * 0.5f;
             Rect closeRect = new Rect(titleBar.xMax - 8f - CaptionButtonWidth, capY, CaptionButtonWidth, CaptionButtonHeight);
@@ -748,13 +738,13 @@ namespace MoonLightQoL.UI
             float hover = UiAnim.State(animationId, interactive && Mouse.IsOver(rect), 24f);
             if (hover > 0.005f)
             {
-                Color hoverBg = isClose ? MD3Theme.Error : MD3Theme.HoverStateLayer;
+                Color hoverBg = isClose ? UiTheme.Error : UiTheme.HoverStateLayer;
                 hoverBg.a *= hover;
-                MD3Widgets.DrawRoundedRect(rect, hoverBg, MD3Theme.ControlCornerRadius);
+                UiWidgets.DrawRoundedRect(rect, hoverBg, UiTheme.ControlCornerRadius);
             }
             Color glyphColor = isClose
-                ? Color.Lerp(MD3Theme.OnSurface, MD3Theme.OnError, hover)
-                : MD3Theme.OnSurface;
+                ? Color.Lerp(UiTheme.OnSurface, UiTheme.OnError, hover)
+                : UiTheme.OnSurface;
             Rect glyphRect = new Rect(rect.center.x - 7f, rect.center.y - 7f, 14f, 14f);
             if (alternateGlyph == null || alternateT <= 0.005f)
             {
@@ -779,26 +769,12 @@ namespace MoonLightQoL.UI
 
         private void DrawUiStyleToggle(Rect rect, bool interactive)
         {
-            bool fluent = MD3Theme.IsFluent;
+            bool fluent = UiTheme.CurrentStyle == UiStyleKind.Fluent2;
             bool hovered = interactive && Mouse.IsOver(rect);
             float hover = UiAnim.State(6401, hovered, 22f);
             float pressed = UiAnim.State(6402, hovered && Input.GetMouseButton(0), 32f);
-            float radius = MD3Theme.ButtonCornerRadius(rect.height);
-            Color bg = fluent ? MD3Theme.ControlFill : MD3Theme.SurfaceContainerHigh;
-            Color borderColor = fluent ? MD3Theme.ControlStroke : MD3Theme.WithAlpha(MD3Theme.Outline, 0.7f);
-            MD3Widgets.DrawRoundedRectOutline(rect, borderColor, radius, 1f, bg);
-            float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f);
-            if (stateAlpha > 0.005f && rect.width > 2f && rect.height > 2f)
-            {
-                Color content = fluent ? MD3Theme.OnSurface : MD3Theme.Primary;
-                MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), MD3Theme.WithAlpha(content, content.a * stateAlpha), Mathf.Max(0f, radius - 1f));
-            }
-            if (fluent)
-            {
-                MD3Widgets.DrawFluentTopHighlight(rect, radius);
-            }
             string label = (fluent ? "MLQ.UiStyleFluentShort" : "MLQ.UiStyleMD3Short").Translate();
-            MD3Text.DrawLabel(rect, label, fluent ? MD3Theme.OnSurface : MD3Theme.Primary, TextAnchor.MiddleCenter, GameFont.Small);
+            UiWidgets.DrawStyleToggleButton(rect, label, hover, pressed);
             if (!interactive)
             {
                 return;
@@ -817,14 +793,14 @@ namespace MoonLightQoL.UI
         {
             float iconSize = 20f;
             Rect iconRect = new Rect(titleBar.x + 16f, titleBar.y + (titleBar.height - iconSize) * 0.5f, iconSize, iconSize);
-            MD3Widgets.DrawRoundedRect(iconRect, MD3Theme.Primary, iconSize * 0.5f);
+            UiWidgets.DrawRoundedRect(iconRect, UiTheme.Primary, iconSize * 0.5f);
             Rect cutout = new Rect(iconRect.x + 7f, iconRect.y - 3f, 18f, 18f);
-            MD3Widgets.DrawRoundedRect(cutout, titleBarColor, 9f);
+            UiWidgets.DrawRoundedRect(cutout, titleBarColor, 9f);
 
             float textX = iconRect.xMax + 12f;
             float textWidth = Mathf.Max(40f, titleAreaMaxX - textX);
             Color oldColor = GUI.color;
-            GUI.color = MD3Theme.OnSurface;
+            GUI.color = UiTheme.OnSurface;
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
             Text.WordWrap = false;

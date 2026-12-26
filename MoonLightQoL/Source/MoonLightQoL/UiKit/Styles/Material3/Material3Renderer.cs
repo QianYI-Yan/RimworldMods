@@ -1,0 +1,475 @@
+using System.Collections.Generic;
+using MoonLightQoL.UiKit.Core;
+using UnityEngine;
+using Verse;
+
+namespace MoonLightQoL.UiKit.Styles.Material3
+{
+    /// <summary>
+    /// Material Design 3 专属渲染器（0.7.0 已实现的全部 M3 结构规范）：
+    /// Tonal Surface 阶梯卡片、Navigation Drawer/Rail 胶囊指示器、Primary Tabs、
+    /// 48×28 Switch（勾选图标）、Expressive 8px 滑块、Outlined TextField、Filled / Filled Tonal 按钮。
+    /// </summary>
+    public sealed class Material3Renderer : IUiStyleRenderer
+    {
+        public static readonly Material3Renderer Instance = new Material3Renderer();
+
+        private int draggingSliderId = -1;
+        private readonly Dictionary<int, float> switchAnimationProgress = new Dictionary<int, float>();
+
+        private static UiThemeTokens T => UiTheme.Tokens;
+
+        // ── 外壳 / 层级 ───────────────────────────────────────
+        public void DrawMainContentBackdrop(Rect mainRect)
+        {
+            // MD3 主内容直接绘制在窗口 Surface 基底上，由 Tonal 阶梯承托。
+        }
+
+        public void DrawNavigationBackdrop(Rect navRect)
+        {
+            // MD3 Navigation Drawer/Rail：SurfaceContainerLow 柔和 Tonal 容器（无白高光线）。
+            UiDrawPrimitives.DrawRoundedRect(navRect, T.NavigationSurface, 16f);
+        }
+
+        public void DrawTitleBarBackground(Rect titleBar, float radius, bool titleOnly)
+        {
+            Color color = T.TitleBarSurface;
+            UiDrawPrimitives.DrawRoundedRect(titleBar, color, radius);
+            if (!titleOnly && titleBar.height > radius)
+            {
+                // 仅保留顶部圆角，底部与内容区平直衔接。
+                Widgets.DrawRectFast(new Rect(titleBar.x, titleBar.yMax - radius, titleBar.width, radius), color);
+            }
+        }
+
+        public void DrawTitleBarDivider(Rect innerCard, float y)
+        {
+            Color divider = UiThemeTokens.WithAlpha(T.Outline, 0.35f);
+            Widgets.DrawRectFast(new Rect(innerCard.x, y, innerCard.width, 1f), divider);
+        }
+
+        public void DrawStyleToggleButton(Rect rect, string label, float hover, float pressed)
+        {
+            float radius = T.ButtonCornerRadiusFor(rect.height);
+            Color bg = T.SurfaceContainerHigh;
+            Color borderColor = UiThemeTokens.WithAlpha(T.Outline, 0.7f);
+            UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, 1f, bg);
+            float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f);
+            if (stateAlpha > 0.005f && rect.width > 2f && rect.height > 2f)
+            {
+                Color content = T.Primary;
+                UiDrawPrimitives.DrawRoundedRect(rect.ContractedBy(1f), UiThemeTokens.WithAlpha(content, content.a * stateAlpha), Mathf.Max(0f, radius - 1f));
+            }
+            UiText.DrawLabel(rect, label, T.Primary, TextAnchor.MiddleCenter, GameFont.Small);
+        }
+
+        // ── 卡片 / 容器 ───────────────────────────────────────
+        public void DrawCard(Rect rect, Color surfaceColor, float radius)
+        {
+            UiDrawPrimitives.DrawRoundedRect(rect, surfaceColor, radius);
+        }
+
+        public void DrawSurfaceTile(Rect rect, Color surfaceColor, float radius)
+        {
+            UiDrawPrimitives.DrawRoundedRect(rect, surfaceColor, radius);
+        }
+
+        // ── 导航 / 页签 ───────────────────────────────────────
+        public void DrawNavItem(Rect itemRect, float expandT, float active, float hover, Texture2D glyph, string expandedLabel, string compactLabel, string badge)
+        {
+            // MD3 Navigation Drawer / Rail：
+            // 展开态 = SecondaryContainer 圆角指示器包裹整行；
+            // 折叠（Compact）态 = 指示器只包裹图标本身（56×32 胶囊），文字居中显示在胶囊下方。
+            Rect compactPill = new Rect(itemRect.center.x - 28f, itemRect.y + 6f, 56f, 32f);
+            Rect expandedPill = new Rect(itemRect.x, itemRect.y, itemRect.width, itemRect.height);
+            Rect indicatorRect = UiDrawPrimitives.LerpRect(compactPill, expandedPill, expandT);
+            float radius = Mathf.Lerp(16f, 12f, expandT);
+
+            if (hover > 0.005f && active < 0.995f)
+            {
+                Color hoverColor = T.HoverStateLayer;
+                hoverColor.a *= hover * (1f - active);
+                UiDrawPrimitives.DrawRoundedRect(indicatorRect, hoverColor, radius);
+            }
+            if (active > 0.005f)
+            {
+                Color activeBg = T.SecondaryContainer;
+                activeBg.a *= active;
+                UiDrawPrimitives.DrawRoundedRect(indicatorRect, activeBg, radius);
+            }
+
+            Color iconColor = Color.Lerp(T.OnSurfaceVariant, T.OnSecondaryContainer, active);
+            Color labelColor = Color.Lerp(T.OnSurfaceVariant, T.OnSecondaryContainer, active);
+
+            float iconX = Mathf.Lerp(compactPill.center.x - 12f, itemRect.x + 14f, expandT);
+            float iconY = Mathf.Lerp(compactPill.y + 4f, itemRect.y + (itemRect.height - 24f) * 0.5f, expandT);
+            UiDrawPrimitives.DrawGlyph(new Rect(iconX, iconY, 24f, 24f), glyph, iconColor);
+
+            float expandedAlpha = Mathf.Clamp01((expandT - 0.35f) / 0.65f);
+            float compactAlpha = Mathf.Clamp01(1f - expandT * 1.8f);
+            if (expandedAlpha > 0.01f)
+            {
+                float badgeWidth = string.IsNullOrEmpty(badge) ? 0f : 36f;
+                UiText.DrawLabelVerticallyCentered(
+                    new Rect(itemRect.x + 48f, itemRect.y, Mathf.Max(20f, itemRect.width - 48f - badgeWidth - 8f), itemRect.height),
+                    expandedLabel,
+                    UiAnim.WithAlphaMul(labelColor, expandedAlpha),
+                    TextAnchor.MiddleLeft,
+                    GameFont.Small);
+                if (!string.IsNullOrEmpty(badge))
+                {
+                    UiText.DrawLabelVerticallyCentered(
+                        new Rect(itemRect.xMax - 10f - badgeWidth, itemRect.y, badgeWidth, itemRect.height),
+                        badge,
+                        UiAnim.WithAlphaMul(T.OnSecondaryContainer, expandedAlpha * 0.85f),
+                        TextAnchor.MiddleRight,
+                        GameFont.Small);
+                }
+            }
+            if (compactAlpha > 0.01f)
+            {
+                // M3 Navigation Rail：文字居中显示在图标胶囊下方。
+                UiText.DrawLabelVerticallyCentered(
+                    new Rect(itemRect.x, compactPill.yMax + 2f, itemRect.width, 22f),
+                    compactLabel,
+                    UiAnim.WithAlphaMul(labelColor, compactAlpha),
+                    TextAnchor.MiddleCenter,
+                    GameFont.Tiny);
+            }
+        }
+
+        public float TabGap => 0f;
+
+        public void DrawTabStripBackground(Rect tabRow)
+        {
+            // MD3 Primary Tabs：底部全宽 1px OutlineVariant 分割线。
+            UiDrawPrimitives.DrawRoundedRect(new Rect(tabRow.x, tabRow.yMax - 1f, tabRow.width, 1f), T.OutlineVariant, 0f);
+        }
+
+        public bool DrawTab(Rect rect, string label, bool selected, int animId)
+        {
+            // MD3 Primary Tabs：底色透明（底部分割线由 DrawTabStripBackground 绘制）；选中文字 Primary +
+            // 紧贴分割线上方 3px 高、顶部圆角的 Primary 激活指示条；未选中文字 OnSurfaceVariant。
+            float active = UiAnim.State(animId, selected, 18f);
+            bool hovered = Mouse.IsOver(rect);
+            float hover = UiAnim.State(animId + 500, hovered && !selected, 22f);
+            float labelWidth = UiText.MeasureTextWidth(label, GameFont.Small);
+            const float radius = 8f;
+            if (hover > 0.005f && active < 0.995f)
+            {
+                Rect hoverRect = new Rect(rect.x + 2f, rect.y + 2f, Mathf.Max(1f, rect.width - 4f), Mathf.Max(1f, rect.height - 6f));
+                UiDrawPrimitives.DrawRoundedRect(hoverRect, UiAnim.WithAlphaMul(T.HoverStateLayer, hover * (1f - active)), radius);
+            }
+            Color textColor = Color.Lerp(T.OnSurfaceVariant, T.Primary, active);
+            UiText.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+            if (active > 0.005f)
+            {
+                float barWidth = Mathf.Clamp(labelWidth + 12f, 28f, Mathf.Max(28f, rect.width - 8f));
+                const float barHeight = 3f;
+                Rect bar = new Rect(rect.center.x - barWidth * 0.5f, rect.yMax - barHeight - 1f, barWidth, barHeight);
+                UiDrawPrimitives.DrawRoundedRect(bar, UiThemeTokens.WithAlpha(T.Primary, active), 1.5f);
+            }
+            return Widgets.ButtonInvisible(rect);
+        }
+
+        // ── 指标卡 ────────────────────────────────────────────
+        public void DrawMetricCard(Rect card, bool isTotal)
+        {
+            Color bg = isTotal ? T.SecondaryContainer : T.SurfaceContainer;
+            UiDrawPrimitives.DrawRoundedRect(card, bg, 10f);
+        }
+
+        public Color MetricLabelColor(bool isTotal)
+        {
+            return isTotal ? T.OnSecondaryContainer : T.OnSurfaceVariant;
+        }
+
+        public Color MetricValueColor(bool isTotal)
+        {
+            return isTotal ? T.OnSecondaryContainer : T.OnSurface;
+        }
+
+        // ── 按钮 ──────────────────────────────────────────────
+        public bool DrawButton(Rect rect, string label, bool emphasized, int animationId, bool enabled)
+        {
+            // MD3 —— 8~10 紧凑圆角；emphasized = Filled（Primary / OnPrimary），普通 = Filled Tonal（SecondaryContainer / OnSecondaryContainer）；
+            //        State Layer 使用内容色 Hover 8% / Pressed 12%，无高光描边。
+            float radius = T.ButtonCornerRadiusFor(rect.height);
+            const int enabledAnimOffset = 50000;
+            const int pressedAnimOffset = 60000;
+            float enabledT = animationId >= 0
+                ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
+                : (enabled ? 1f : 0f);
+            Color baseColor = emphasized
+                ? Color.Lerp(T.SurfaceContainerHigh, T.Primary, enabledT)
+                : Color.Lerp(T.SurfaceContainerHigh, T.SecondaryContainer, enabledT);
+            Color contentColor = emphasized ? T.OnPrimary : T.OnSecondaryContainer;
+            Color textColor = emphasized
+                ? Color.Lerp(T.DisabledText, T.OnPrimary, enabledT)
+                : Color.Lerp(T.DisabledText, T.OnSecondaryContainer, enabledT);
+            UiDrawPrimitives.DrawRoundedRect(rect, baseColor, radius);
+
+            bool hovered = enabled && Mouse.IsOver(rect);
+            bool pressedInput = hovered && Input.GetMouseButton(0);
+            float hover = animationId >= 0
+                ? UiAnim.State(animationId, hovered, 22f)
+                : (hovered ? 1f : 0f);
+            float pressed = animationId >= 0
+                ? UiAnim.State(animationId + pressedAnimOffset, pressedInput, 32f)
+                : (pressedInput ? 1f : 0f);
+            float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f) * enabledT;
+            if (stateAlpha > 0.005f && rect.width > 1f && rect.height > 1f)
+            {
+                Color stateColor = UiThemeTokens.WithAlpha(contentColor, contentColor.a * stateAlpha);
+                UiDrawPrimitives.DrawRoundedRect(rect, stateColor, radius);
+            }
+
+            UiText.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+            return enabled && Widgets.ButtonInvisible(rect);
+        }
+
+        public bool DrawMiniButton(Rect rect, string label, bool enabled, int animationId)
+        {
+            // MD3 Outlined Button：Surface 透明感底色 + 1px Outline 描边 + Primary 内容色。
+            const int enabledAnimOffset = 50000;
+            float radius = T.ButtonCornerRadiusFor(rect.height);
+            float enabledT = animationId >= 0
+                ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
+                : (enabled ? 1f : 0f);
+            Color baseColor = T.Surface;
+            Color contentColor = T.Primary;
+            Color outline = UiThemeTokens.WithAlpha(T.Outline, T.Outline.a * enabledT);
+            UiDrawPrimitives.DrawRoundedRectOutline(rect, outline, radius, 1f, baseColor);
+
+            bool hovered = enabled && Mouse.IsOver(rect);
+            float hover = animationId >= 0
+                ? UiAnim.State(animationId, hovered, 22f)
+                : (hovered ? 1f : 0f);
+            float pressed = animationId >= 0
+                ? UiAnim.State(animationId + 60000, hovered && Input.GetMouseButton(0), 32f)
+                : (hovered && Input.GetMouseButton(0) ? 1f : 0f);
+            float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f) * enabledT;
+            if (stateAlpha > 0.005f && rect.width > 2f && rect.height > 2f)
+            {
+                Color stateColor = UiThemeTokens.WithAlpha(contentColor, contentColor.a * stateAlpha);
+                // 状态层内缩 1px，保留 1px 描边可见。
+                UiDrawPrimitives.DrawRoundedRect(rect.ContractedBy(1f), stateColor, Mathf.Max(0f, radius - 1f));
+            }
+            Color textColor = Color.Lerp(T.DisabledText, T.Primary, enabledT);
+            UiText.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+            return enabled && Widgets.ButtonInvisible(rect);
+        }
+
+        // ── 开关 / 滑块 ───────────────────────────────────────
+        public bool DrawToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop)
+        {
+            // MD3 Switch —— 48×28 饱满轨道；关闭态 SurfaceContainerHighest + 2px Outline 描边 + 14px Outline 圆点；
+            //                开启态 Primary 填充（无描边）+ 22px OnPrimary 圆点 + 圆点内 Primary 勾选图标，圆点平滑缩放。
+            float target = value ? 1f : 0f;
+            float animated = switchAnimationProgress.TryGetValue(switchId, out float current) ? current : target;
+            if (UiAnim.IsRepaint)
+            {
+                animated = UiAnim.Toward01(animated, target, 18f, UiAnim.Dt);
+                if (Mathf.Abs(animated - target) < 0.001f)
+                {
+                    animated = target;
+                }
+                switchAnimationProgress[switchId] = animated;
+            }
+
+            const float trackWidth = 48f;
+            const float trackHeight = 28f;
+            var track = new Rect(rect.x, rect.y + (rect.height - trackHeight) / 2f, trackWidth, trackHeight);
+            Rect snappedTrack = UiDrawPrimitives.SnapRect(track);
+            float snappedRadius = UiDrawPrimitives.SnapRadius(trackHeight / 2f, snappedTrack);
+            Color trackFill = Color.Lerp(T.SurfaceContainerHighest, T.Primary, animated);
+            if (animated < 0.995f)
+            {
+                Color outline = UiThemeTokens.WithAlpha(T.Outline, T.Outline.a * (1f - animated));
+                if (outline.a > 0.004f)
+                {
+                    UiDrawPrimitives.DrawRoundedRectOutline(snappedTrack, outline, snappedRadius, 2f, trackFill);
+                }
+                else
+                {
+                    UiDrawPrimitives.DrawRoundedRectNoSnap(snappedTrack, trackFill, snappedRadius);
+                }
+            }
+            else
+            {
+                UiDrawPrimitives.DrawRoundedRectNoSnap(snappedTrack, trackFill, snappedRadius);
+            }
+
+            float knobSize = Mathf.Lerp(14f, 22f, animated);
+            float knobCenterX = Mathf.Lerp(track.x + 6f + knobSize * 0.5f, track.xMax - 3f - knobSize * 0.5f, animated);
+            var knob = new Rect(knobCenterX - knobSize * 0.5f, track.center.y - knobSize * 0.5f, knobSize, knobSize);
+            Rect snappedKnob = UiDrawPrimitives.SnapRect(knob);
+            Color knobColor = Color.Lerp(T.Outline, T.OnPrimary, animated);
+            UiDrawPrimitives.DrawRoundedRectNoSnap(snappedKnob, knobColor, UiDrawPrimitives.SnapRadius(knobSize / 2f, snappedKnob));
+            if (animated > 0.35f && UiDrawPrimitives.CheckGlyph != null)
+            {
+                float glyphSize = Mathf.Min(14f, knobSize - 4f);
+                float glyphAlpha = Mathf.Clamp01((animated - 0.35f) / 0.5f);
+                Rect glyphRect = new Rect(
+                    snappedKnob.center.x - glyphSize * 0.5f,
+                    snappedKnob.center.y - glyphSize * 0.5f,
+                    glyphSize,
+                    glyphSize);
+                UiDrawPrimitives.DrawGlyph(glyphRect, UiDrawPrimitives.CheckGlyph, UiThemeTokens.WithAlpha(T.Primary, glyphAlpha));
+            }
+
+            if (Widgets.ButtonInvisible(rect))
+            {
+                return !value;
+            }
+            return value;
+        }
+
+        public float DrawSlider(Rect rect, float value, float min, float max, int sliderId)
+        {
+            // MD3 Expressive Slider —— 8px 圆角轨道（激活 Primary / 未激活 SurfaceContainerHighest）；
+            //                竖直 4×22px Primary 圆角药丸 Handle，与轨道左右留 4px gap；未激活轨道末端 4px Stop Indicator 圆点。
+            float t = Mathf.InverseLerp(min, max, value);
+            const float trackInset = 3f;
+            float trackLeft = rect.x + trackInset;
+            float trackWidth = Mathf.Max(1f, rect.width - trackInset * 2f);
+            float centerY = rect.y + rect.height / 2f;
+
+            const float trackHeight = 8f;
+            const float handleWidth = 4f;
+            const float handleHeight = 22f;
+            const float gap = 4f;
+            float handleCenter = trackLeft + trackWidth * t;
+            float trackTop = centerY - trackHeight / 2f;
+
+            float activeWidth = handleCenter - gap - handleWidth * 0.5f - trackLeft;
+            if (activeWidth > 0.5f)
+            {
+                UiDrawPrimitives.DrawRoundedRect(new Rect(trackLeft, trackTop, activeWidth, trackHeight), T.Primary, trackHeight / 2f);
+            }
+            float inactiveStart = handleCenter + gap + handleWidth * 0.5f;
+            float inactiveWidth = trackLeft + trackWidth - inactiveStart;
+            if (inactiveWidth > 0.5f)
+            {
+                UiDrawPrimitives.DrawRoundedRect(
+                    new Rect(inactiveStart, trackTop, inactiveWidth, trackHeight),
+                    T.SurfaceContainerHighest,
+                    trackHeight / 2f);
+            }
+
+            const float stopSize = 4f;
+            var stop = new Rect(trackLeft + trackWidth - stopSize, centerY - stopSize / 2f, stopSize, stopSize);
+            Rect snappedStop = UiDrawPrimitives.SnapRect(stop);
+            Color stopColor = t >= 0.999f ? T.Primary : T.OnSurfaceVariant;
+            UiDrawPrimitives.DrawRoundedRectNoSnap(snappedStop, stopColor, UiDrawPrimitives.SnapRadius(stopSize / 2f, snappedStop));
+
+            var handle = new Rect(handleCenter - handleWidth * 0.5f, centerY - handleHeight / 2f, handleWidth, handleHeight);
+            UiDrawPrimitives.DrawRoundedRect(handle, T.Primary, handleWidth / 2f);
+
+            // 交互：点击轨道跳转 / 按住拖动
+            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool consumed = false;
+            if (mouseDown)
+            {
+                draggingSliderId = sliderId;
+            }
+            if (draggingSliderId == sliderId)
+            {
+                if (mouseDown || Event.current.type == EventType.MouseDrag)
+                {
+                    float localT = Mathf.Clamp01((Event.current.mousePosition.x - trackLeft) / trackWidth);
+                    value = Mathf.Lerp(min, max, localT);
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                {
+                    draggingSliderId = -1;
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
+                {
+                    draggingSliderId = -1;
+                }
+            }
+            return value;
+        }
+
+        public int DrawSegmentSlider(Rect rect, int value, int segmentCount, int sliderId)
+        {
+            int count = Mathf.Max(2, segmentCount);
+            float centerY = rect.y + rect.height / 2f;
+            float padX = 10f;
+            var trackRect = new Rect(rect.x + padX, centerY - 1f, Mathf.Max(1f, rect.width - padX * 2f), 2f);
+            float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
+
+            // 交互：点击轨道任意位置吸附到最近档位（含拖动跟随）
+            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool consumed = false;
+            if (mouseDown)
+            {
+                draggingSliderId = sliderId;
+            }
+            if (draggingSliderId == sliderId)
+            {
+                if (mouseDown || Event.current.type == EventType.MouseDrag)
+                {
+                    float localX = Mathf.Clamp(Event.current.mousePosition.x - trackRect.x, 0f, trackRect.width);
+                    value = Mathf.Clamp(Mathf.RoundToInt(localX / step), 0, count - 1);
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                {
+                    draggingSliderId = -1;
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
+                {
+                    draggingSliderId = -1;
+                }
+            }
+
+            // 绘制：轨道（已选区段主色填充）+ 分段圆点（当前档位高亮）
+            UiDrawPrimitives.DrawRoundedRect(trackRect, T.SurfaceContainerHighest, 1f);
+            if (value > 0)
+            {
+                UiDrawPrimitives.DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * value, trackRect.height), T.Primary, 1f);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                var dot = new Rect(trackRect.x + step * i - 5f, centerY - 5f, 10f, 10f);
+                bool selected = i == value;
+                UiDrawPrimitives.DrawRoundedRect(dot, selected ? T.Primary : T.SurfaceContainerHighest, 5f);
+                if (selected)
+                {
+                    UiDrawPrimitives.DrawRoundedRect(dot.ContractedBy(2f), T.Surface, 3f);
+                }
+            }
+            return value;
+        }
+
+        // ── 输入框 ────────────────────────────────────────────
+        public void DrawTextFieldFrame(Rect rect, bool focused, bool valid)
+        {
+            // MD3 Outlined TextField —— 6px 圆角，Surface 底色 + 全周 1px Outline 描边；聚焦全周 2px Primary；错误态 Error。
+            float radius = T.InputCornerRadius;
+            Color background = T.Surface;
+            Color borderColor = !valid
+                ? T.Error
+                : (focused ? T.Primary : T.Outline);
+            UiDrawPrimitives.DrawRoundedRect(rect, background, radius);
+            UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, focused ? 2f : 1f, background);
+        }
+
+        public void DrawNumberFieldFrame(Rect rect)
+        {
+            float radius = T.InputCornerRadius;
+            Color background = T.Surface;
+            UiDrawPrimitives.DrawRoundedRect(rect, background, radius);
+            UiDrawPrimitives.DrawRoundedRectOutline(rect, T.Outline, radius, 1f, background);
+        }
+    }
+}

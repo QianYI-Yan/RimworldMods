@@ -1,11 +1,11 @@
 using System;
-using MoonLightQoL.Theme;
 using UnityEngine;
 using Verse;
 
-namespace MoonLightQoL.UI
+namespace MoonLightQoL.UiKit.Core
 {
-    internal sealed class Dialog_MD3Confirm : Window
+    /// <summary>通用主题化二次确认弹窗（替代原版 Dialog_MessageBox）。</summary>
+    public sealed class Dialog_UiConfirm : Window
     {
         private const float DialogWidth = 580f;
         private const float DialogHeight = 280f;
@@ -25,7 +25,7 @@ namespace MoonLightQoL.UI
         private readonly Action onConfirm;
         private readonly int animBase;
 
-        public Dialog_MD3Confirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm)
+        public Dialog_UiConfirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm)
         {
             this.title = title ?? string.Empty;
             this.text = text ?? string.Empty;
@@ -57,31 +57,31 @@ namespace MoonLightQoL.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            float cardRadius = MD3Theme.DialogCornerRadius;
-            Color borderColor = MD3Theme.WindowBorder;
-            MD3Widgets.DrawRoundedRect(inRect, borderColor, cardRadius);
+            float cardRadius = UiTheme.DialogCornerRadius;
+            Color borderColor = UiTheme.WindowBorder;
+            UiWidgets.DrawRoundedRect(inRect, borderColor, cardRadius);
             Rect card = inRect.ContractedBy(1f);
-            MD3Widgets.DrawRoundedRect(card, MD3Theme.SurfaceContainer, Mathf.Max(0f, cardRadius - 1f));
+            UiWidgets.DrawRoundedRect(card, UiTheme.SurfaceContainer, Mathf.Max(0f, cardRadius - 1f));
 
             float x = card.x + PadX;
             float width = Mathf.Max(80f, card.width - PadX * 2f);
             float y = card.y + PadY;
 
-            MD3Text.DrawLabel(new Rect(x, y, width, TitleHeight), title, MD3Theme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
+            UiText.DrawLabel(new Rect(x, y, width, TitleHeight), title, UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
             y += TitleHeight + 8f;
 
             float buttonY = card.yMax - PadY - ButtonHeight;
             float textHeight = Mathf.Max(20f, buttonY - 16f - y);
-            MD3Text.DrawLabel(new Rect(x, y, width, textHeight), text, MD3Theme.OnSurfaceVariant, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
+            UiText.DrawLabel(new Rect(x, y, width, textHeight), text, UiTheme.OnSurfaceVariant, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
 
             Rect confirmRect = new Rect(card.xMax - PadX - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
             Rect cancelRect = new Rect(confirmRect.x - ButtonGap - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            if (MD3Widgets.MD3Button(cancelRect, cancelLabel, false, animBase + 1))
+            if (UiWidgets.Button(cancelRect, cancelLabel, false, animBase + 1))
             {
                 Close();
                 return;
             }
-            if (MD3Widgets.MD3Button(confirmRect, confirmLabel, true, animBase + 2))
+            if (UiWidgets.Button(confirmRect, confirmLabel, true, animBase + 2))
             {
                 Action action = onConfirm;
                 Close();

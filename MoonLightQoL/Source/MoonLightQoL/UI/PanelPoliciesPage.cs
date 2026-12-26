@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using MoonLightQoL.ManyCats;
 using MoonLightQoL.Policies;
 using MoonLightQoL.Storage;
-using MoonLightQoL.Theme;
+using MoonLightQoL.UiKit.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -19,7 +19,7 @@ namespace MoonLightQoL.UI
 
             const float toolbarTotalWidth = 3f * 108f + 2f * 8f;
             float titleWidth = Mathf.Max(120f, rect.width - toolbarTotalWidth - 16f);
-            DrawPageTitle(new Rect(rect.x, y, titleWidth, PageTitleHeight), "MLQ.PolicyCardTitle".Translate());
+            DrawPageTitleWithInfo(new Rect(rect.x, y, titleWidth, PageTitleHeight), "MLQ.PolicyCardTitle", "MLQ.PoliciesDetailTip");
 
             float bx = rect.xMax - toolbarTotalWidth;
             if (DrawButton(new Rect(bx, y, 108f, PageTitleHeight), "MLQ.Refresh".Translate(), false, true, 6001))
@@ -37,8 +37,8 @@ namespace MoonLightQoL.UI
                 SetAllSelected(false);
             }
 
-            y += PageTitleHeight + 6f;
-            y += DrawWrappedText(rect.x, y, rect.width, "MLQ.PolicyCardDesc".Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small) + 8f;
+            y += PageTitleHeight + 4f;
+            y += UiText.DrawWrappedCaption(rect.x, y, rect.width, "MLQ.PolicyCardDesc".Translate()) + 8f;
             DrawMetricsStrip(new Rect(rect.x, y, rect.width, MetricCardHeight));
             y += MetricCardHeight + 10f;
 
@@ -76,25 +76,9 @@ namespace MoonLightQoL.UI
             {
                 Rect card = new Rect(rect.x + i * (cardWidth + gap), rect.y, cardWidth, rect.height);
                 bool isTotal = i == 0;
-                Color bg = MD3Theme.SurfaceContainer;
-                Color labelColor = MD3Theme.OnSurfaceVariant;
-                Color valueColor = MD3Theme.OnSurface;
-                if (isTotal)
-                {
-                    if (MD3Theme.IsFluent)
-                    {
-                        bg = MD3Theme.SurfaceContainerHigh;
-                        labelColor = MD3Theme.Primary;
-                        valueColor = MD3Theme.Primary;
-                    }
-                    else
-                    {
-                        bg = MD3Theme.SecondaryContainer;
-                        labelColor = MD3Theme.OnSecondaryContainer;
-                        valueColor = MD3Theme.OnSecondaryContainer;
-                    }
-                }
-                MD3Widgets.DrawSurfaceTile(card, bg, 10f);
+                UiWidgets.DrawMetricCard(card, isTotal);
+                Color labelColor = UiWidgets.MetricLabelColor(isTotal);
+                Color valueColor = UiWidgets.MetricValueColor(isTotal);
                 DrawLabelVerticallyCentered(
                     new Rect(card.x + 12f, card.y + 4f, Mathf.Max(10f, card.width - 24f), 16f),
                     labels[i],
@@ -135,7 +119,7 @@ namespace MoonLightQoL.UI
             policyScrollPosition.y = Mathf.Clamp(policyScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            MD3Widgets.MD3BeginScrollView(viewRect, ref policyScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref policyScrollPosition, contentRect);
             try
             {
                 policyScrollPosition.y = Mathf.Clamp(policyScrollPosition.y, 0f, maxScroll);
@@ -153,7 +137,7 @@ namespace MoonLightQoL.UI
             }
             finally
             {
-                MD3Widgets.MD3EndScrollView(viewRect, ref policyScrollPosition, totalHeight, 5101, 8f);
+                UiWidgets.EndScrollView(viewRect, ref policyScrollPosition, totalHeight, 5101, 8f);
             }
         }
 
@@ -304,11 +288,11 @@ namespace MoonLightQoL.UI
             float y = PolicyCardPadding + PolicyCardHeaderHeight + 6f;
             if (!string.IsNullOrEmpty(preview.Error))
             {
-                y += CalcWrappedHeight("MLQ.ScanError".Translate(preview.Error), Mathf.Max(20f, innerWidth - 8f)) + 8f;
+                y += UiText.CalcCaptionHeight("MLQ.ScanError".Translate(preview.Error), Mathf.Max(20f, innerWidth - 8f)) + 8f;
             }
             else if (preview.Entries.Count == 0)
             {
-                y += CalcWrappedHeight("MLQ.CategoryEmpty".Translate(), Mathf.Max(20f, innerWidth - 8f)) + 8f;
+                y += UiText.CalcCaptionHeight("MLQ.CategoryEmpty".Translate(), Mathf.Max(20f, innerWidth - 8f)) + 8f;
             }
             else
             {
@@ -407,13 +391,13 @@ namespace MoonLightQoL.UI
 
         private void DrawPolicyCategoryCard(Rect card, PolicyCategoryPreview preview, float viewTop, float viewBottom)
         {
-            MD3Widgets.DrawCard(card, MD3Theme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + PolicyCardPadding;
             float innerWidth = Mathf.Max(40f, card.width - PolicyCardPadding * 2f);
             Rect headerRect = new Rect(innerX, card.y + PolicyCardPadding, innerWidth, PolicyCardHeaderHeight);
 
-            Color dotColor = MD3Theme.Primary;
-            MD3Widgets.DrawRoundedRect(
+            Color dotColor = UiTheme.Primary;
+            UiWidgets.DrawRoundedRect(
                 new Rect(headerRect.x, headerRect.y + (headerRect.height - 8f) * 0.5f, 8f, 8f),
                 dotColor,
                 4f);
@@ -425,12 +409,9 @@ namespace MoonLightQoL.UI
                 24f);
             Rect allRect = new Rect(noneRect.x - 6f - 56f, noneRect.y, 56f, 24f);
             float labelX = headerRect.x + 16f;
-            DrawLabelVerticallyCentered(
+            UiText.DrawSectionTitle(
                 new Rect(labelX, headerRect.y, Mathf.Max(20f, allRect.x - labelX - 8f), headerRect.height),
-                "MLQ.CategoryHeader".Translate(PolicyRegenerator.CategoryName(preview.Category), preview.Entries.Count),
-                MD3Theme.OnSurface,
-                TextAnchor.MiddleLeft,
-                GameFont.Medium);
+                "MLQ.CategoryHeader".Translate(PolicyRegenerator.CategoryName(preview.Category), preview.Entries.Count));
 
             bool hasEntries = preview.Entries.Count > 0;
             int selectedInCategory = CountSelectedInCategory(preview);
@@ -447,11 +428,14 @@ namespace MoonLightQoL.UI
             float y = headerRect.yMax + 6f;
             if (!string.IsNullOrEmpty(preview.Error))
             {
-                DrawWrappedText(innerX + 4f, y, innerWidth - 8f, "MLQ.ScanError".Translate(preview.Error), MD3Theme.Error, GameFont.Small);
+                string errorText = "MLQ.ScanError".Translate(preview.Error);
+                float errorHeight = UiText.CalcCaptionHeight(errorText, Mathf.Max(20f, innerWidth - 8f));
+                UiText.DrawLabel(new Rect(innerX + 4f, y, innerWidth - 8f, errorHeight), errorText, UiTheme.Error, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
             }
             else if (preview.Entries.Count == 0)
             {
-                DrawWrappedText(innerX + 4f, y, innerWidth - 8f, "MLQ.CategoryEmpty".Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small);
+                float emptyHeight = UiText.CalcCaptionHeight("MLQ.CategoryEmpty".Translate(), Mathf.Max(20f, innerWidth - 8f));
+                UiText.DrawWrappedCaption(new Rect(innerX + 4f, y, innerWidth - 8f, emptyHeight), "MLQ.CategoryEmpty".Translate());
             }
             else
             {
@@ -480,29 +464,29 @@ namespace MoonLightQoL.UI
             float selected = entry.SelectionAnim;
             float hover = entry.HoverAnim;
 
-            MD3Widgets.DrawSurfaceTile(chip, MD3Theme.SurfaceContainerHigh, EntryChipRadius);
+            UiWidgets.DrawSurfaceTile(chip, UiTheme.SurfaceContainerHigh, EntryChipRadius);
             if (hover > 0.005f)
             {
-                MD3Widgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover), EntryChipRadius);
+                UiWidgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(UiTheme.HoverStateLayer, hover), EntryChipRadius);
             }
             if (selected > 0.005f)
             {
-                Color selectedBg = MD3Theme.IsFluent ? MD3Theme.ControlFill : MD3Theme.SecondaryContainer;
+                Color selectedBg = UiTheme.SelectionFill;
                 selectedBg.a *= selected;
-                MD3Widgets.DrawRoundedRect(chip, selectedBg, EntryChipRadius);
+                UiWidgets.DrawRoundedRect(chip, selectedBg, EntryChipRadius);
             }
 
             Rect box = new Rect(chip.x + EntryChipPadLeft, chip.center.y - EntryChipBoxSize * 0.5f, EntryChipBoxSize, EntryChipBoxSize);
-            Color boxFill = Color.Lerp(MD3Theme.SurfaceContainer, MD3Theme.Primary, selected);
-            Color boxOutline = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.Primary, selected);
-            MD3Widgets.DrawRoundedRectOutline(box, boxOutline, 4f, 1.5f, boxFill);
+            Color boxFill = Color.Lerp(UiTheme.SurfaceContainer, UiTheme.Primary, selected);
+            Color boxOutline = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, selected);
+            UiWidgets.DrawRoundedRectOutline(box, boxOutline, 4f, 1.5f, boxFill);
 
             if (selected > 0.01f)
             {
                 float checkScale = Mathf.Lerp(0.65f, 1f, UiAnim.EaseOutCubic(selected));
                 float checkSize = 14f * checkScale;
                 Rect checkRect = new Rect(box.center.x - checkSize * 0.5f, box.center.y - checkSize * 0.5f, checkSize, checkSize);
-                DrawGlyph(checkRect, PanelGlyphs.Check, UiAnim.WithAlphaMul(MD3Theme.OnPrimary, selected));
+                DrawGlyph(checkRect, PanelGlyphs.Check, UiAnim.WithAlphaMul(UiTheme.OnPrimary, selected));
             }
 
             float contentX = box.xMax + EntryChipBoxGap;
@@ -527,12 +511,12 @@ namespace MoonLightQoL.UI
                     GameFont.Small,
                     ref entry.LabelTruncated,
                     ref entry.LabelTruncatedWidth);
-                MD3Text.DrawLabel(labelRect, truncatedLabel, MD3Theme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+                UiText.DrawLabel(labelRect, truncatedLabel, UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
             }
 
             if (sourceWidth > 0.5f && !string.IsNullOrEmpty(entry.SourceLabel))
             {
-                Color sourceColor = MD3Theme.OnSurfaceVariant;
+                Color sourceColor = UiTheme.OnSurfaceVariant;
                 sourceColor.a = 0.68f;
                 Rect sourceRect = new Rect(chip.xMax - EntryChipPadRight - sourceWidth, chip.y, sourceWidth, chip.height);
                 if (sourceRect.width > 1f)
@@ -543,7 +527,7 @@ namespace MoonLightQoL.UI
                         GameFont.Tiny,
                         ref entry.SourceLabelTruncated,
                         ref entry.SourceLabelTruncatedWidth);
-                    MD3Text.DrawLabel(sourceRect, truncatedSource, sourceColor, TextAnchor.MiddleRight, GameFont.Tiny);
+                    UiText.DrawLabel(sourceRect, truncatedSource, sourceColor, TextAnchor.MiddleRight, GameFont.Tiny);
                 }
             }
 
@@ -574,7 +558,7 @@ namespace MoonLightQoL.UI
 
         private void DrawPolicyActionBar(Rect bar)
         {
-            MD3Widgets.DrawSurfaceTile(bar, MD3Theme.SurfaceContainer, 12f);
+            UiWidgets.DrawSurfaceTile(bar, UiTheme.SurfaceContainer, 12f);
             const float pad = 10f;
             const float gap = 8f;
             float buttonHeight = 38f;
@@ -622,7 +606,7 @@ namespace MoonLightQoL.UI
             DrawLabelVerticallyCentered(
                 new Rect(textRect.x, textRect.y, textRect.width, 18f),
                 selectedText,
-                MD3Theme.OnSurface,
+                UiTheme.OnSurface,
                 TextAnchor.MiddleLeft,
                 GameFont.Small);
 
@@ -756,17 +740,17 @@ namespace MoonLightQoL.UI
         {
             if (lastInsertResult != null)
             {
-                return lastInsertResult.Errors != null && lastInsertResult.Errors.Count > 0 ? MD3Theme.Error : MD3Theme.Primary;
+                return lastInsertResult.Errors != null && lastInsertResult.Errors.Count > 0 ? UiTheme.Error : UiTheme.Primary;
             }
             if (!PolicyRegenerator.CanInsertNow())
             {
-                return MD3Theme.Error;
+                return UiTheme.Error;
             }
             if (!string.IsNullOrEmpty(policySnapshotStatusText))
             {
-                return policySnapshotStatusError ? MD3Theme.Error : MD3Theme.Primary;
+                return policySnapshotStatusError ? UiTheme.Error : UiTheme.Primary;
             }
-            return MD3Theme.OnSurfaceVariant;
+            return UiTheme.OnSurfaceVariant;
         }
 
         private int GetAddedCount(PolicyCategory category)
@@ -836,7 +820,7 @@ namespace MoonLightQoL.UI
         private void OnInsertAllClicked()
         {
             int total = scanResult?.TotalCount ?? 0;
-            Find.WindowStack.Add(new Dialog_MD3Confirm(
+            Find.WindowStack.Add(new Dialog_UiConfirm(
                 "MLQ.InsertAllConfirmTitle".Translate(),
                 "MLQ.InsertAllConfirmText".Translate(total).ToString(),
                 "MLQ.DialogConfirm".Translate(),
@@ -868,7 +852,7 @@ namespace MoonLightQoL.UI
                 return;
             }
             string target = PolicySnapshotWorkflow.LastKnownSaveFileName;
-            Find.WindowStack.Add(new Dialog_MD3Confirm(
+            Find.WindowStack.Add(new Dialog_UiConfirm(
                 "MLQ.SnapshotAutoConfirmTitle".Translate(),
                 "MLQ.SnapshotAutoConfirmText".Translate(target).ToString(),
                 "MLQ.DialogConfirm".Translate(),
@@ -920,7 +904,7 @@ namespace MoonLightQoL.UI
                 diff.SnapshotTotal,
                 diff.SkippedCount,
                 diff.AddedCount).ToString() + warning;
-            Find.WindowStack.Add(new Dialog_MD3Confirm(
+            Find.WindowStack.Add(new Dialog_UiConfirm(
                 "MLQ.SnapshotMergeConfirmTitle".Translate(),
                 confirmText,
                 "MLQ.DialogConfirm".Translate(),

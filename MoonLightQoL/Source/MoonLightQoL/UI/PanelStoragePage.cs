@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using MoonLightQoL.ManyCats;
 using MoonLightQoL.Policies;
 using MoonLightQoL.Storage;
-using MoonLightQoL.Theme;
+using MoonLightQoL.UiKit.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -14,9 +14,9 @@ namespace MoonLightQoL.UI
         private void DrawStoragePage(Rect rect)
         {
             float y = rect.y;
-            DrawPageTitle(new Rect(rect.x, y, rect.width, PageTitleHeight), "MLQ.StorageCardTitle".Translate());
-            y += PageTitleHeight + 8f;
-            y += DrawWrappedText(rect.x, y, rect.width, "MLQ.StorageCardDesc".Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small) + 12f;
+            DrawPageTitleWithInfo(new Rect(rect.x, y, rect.width, PageTitleHeight), "MLQ.StorageCardTitle", "MLQ.StorageDetailTip");
+            y += PageTitleHeight + 4f;
+            y += UiText.DrawWrappedCaption(rect.x, y, rect.width, "MLQ.StorageCardDesc".Translate()) + 12f;
             Rect scrollRect = new Rect(rect.x, y, rect.width, Mathf.Max(0f, rect.yMax - y));
             if (scrollRect.height > 12f)
             {
@@ -62,7 +62,7 @@ namespace MoonLightQoL.UI
             storageScrollPosition.y = Mathf.Clamp(storageScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            MD3Widgets.MD3BeginScrollView(viewRect, ref storageScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref storageScrollPosition, contentRect);
             try
             {
                 DrawStorageMainCard(mainRect);
@@ -70,7 +70,7 @@ namespace MoonLightQoL.UI
             }
             finally
             {
-                MD3Widgets.MD3EndScrollView(viewRect, ref storageScrollPosition, totalHeight, 5102, 8f);
+                UiWidgets.EndScrollView(viewRect, ref storageScrollPosition, totalHeight, 5102, 8f);
             }
         }
 
@@ -95,7 +95,7 @@ namespace MoonLightQoL.UI
             float y = StorageCardPadding;
             y += 30f + 10f;
             y += 58f + 10f;
-            y += CalcWrappedHeight(state, Mathf.Max(40f, innerWidth));
+            y += UiText.CalcCaptionHeight(state, Mathf.Max(40f, innerWidth));
             return y + StorageCardPadding;
         }
 
@@ -104,7 +104,7 @@ namespace MoonLightQoL.UI
             float innerWidth = cardWidth - StorageCardPadding * 2f;
             float y = StorageCardPadding;
             y += 30f + 8f;
-            y += CalcWrappedHeight("MLQ.StorageInfoBody".Translate(), Mathf.Max(40f, innerWidth)) + 12f;
+            y += UiText.CalcCaptionHeight("MLQ.StorageInfoBody".Translate(), Mathf.Max(40f, innerWidth)) + 12f;
             y += MeasureStorageCommandPreviewHeight(innerWidth);
             return y + StorageCardPadding;
         }
@@ -112,38 +112,35 @@ namespace MoonLightQoL.UI
         private float MeasureStorageCommandPreviewHeight(float boxWidth)
         {
             float textWidth = Mathf.Max(40f, boxWidth - 72f);
-            return 12f + 20f + 4f + CalcWrappedHeight("MLQ.StorageResetCommandDesc".Translate(), textWidth) + 12f;
+            return 12f + 20f + 4f + UiText.CalcCaptionHeight("MLQ.StorageResetCommandDesc".Translate(), textWidth) + 12f;
         }
 
         private void DrawStorageMainCard(Rect card)
         {
-            MD3Widgets.DrawCard(card, MD3Theme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + StorageCardPadding;
             float innerWidth = card.width - StorageCardPadding * 2f;
             float y = card.y + StorageCardPadding;
 
             Rect titleIconRect = new Rect(innerX, y + 3f, 24f, 24f);
-            DrawGlyph(titleIconRect, PanelGlyphs.Storage, MD3Theme.Primary);
-            DrawLabelVerticallyCentered(
+            DrawGlyph(titleIconRect, PanelGlyphs.Storage, UiTheme.Primary);
+            UiText.DrawSectionTitle(
                 new Rect(innerX + 34f, y, Mathf.Max(40f, innerWidth - 34f), 30f),
-                "MLQ.StorageControlTitle".Translate(),
-                MD3Theme.OnSurface,
-                TextAnchor.MiddleLeft,
-                GameFont.Medium);
+                "MLQ.StorageControlTitle".Translate());
             y += 30f + 10f;
 
             Rect row = new Rect(innerX, y, innerWidth, 58f);
-            MD3Widgets.DrawSurfaceTile(row, MD3Theme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
             DrawLabelVerticallyCentered(
                 new Rect(row.x + 14f, row.y, Mathf.Max(40f, row.width - 82f), row.height),
                 "MLQ.EnableStorageResetGizmo".Translate(),
-                MD3Theme.OnSurface,
+                UiTheme.OnSurface,
                 TextAnchor.MiddleLeft,
                 GameFont.Small);
 
             bool enabled = IsStorageResetEnabled();
             Rect toggleRect = new Rect(row.xMax - 14f - 52f, row.y + (row.height - 32f) * 0.5f, 52f, 32f);
-            bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, enabled, 5201, MD3Theme.SurfaceContainerHigh);
+            bool newValue = UiWidgets.ToggleSwitch(toggleRect, enabled, 5201, UiTheme.SurfaceContainerHigh);
             if (newValue != enabled && MoonLightQoLMod.Settings != null)
             {
                 MoonLightQoLMod.Settings.enableStorageResetGizmo = newValue;
@@ -157,29 +154,25 @@ namespace MoonLightQoL.UI
             y += 58f + 10f;
 
             string state = (enabled ? "MLQ.StorageStateOn" : "MLQ.StorageStateOff").Translate();
-            Color stateColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.Primary, storageEnabledAnim);
-            DrawWrappedText(innerX, y, innerWidth, state, stateColor, GameFont.Small);
+            Color stateColor = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, storageEnabledAnim);
+            float stateHeight = UiText.CalcCaptionHeight(state, Mathf.Max(40f, innerWidth));
+            UiText.DrawLabel(new Rect(innerX, y, innerWidth, stateHeight), state, stateColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
         }
 
         private void DrawStorageInfoCard(Rect card)
         {
-            MD3Widgets.DrawCard(card, MD3Theme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + StorageCardPadding;
             float innerWidth = card.width - StorageCardPadding * 2f;
             float y = card.y + StorageCardPadding;
 
-            DrawLabelVerticallyCentered(
-                new Rect(innerX, y, innerWidth, 30f),
-                "MLQ.StorageInfoTitle".Translate(),
-                MD3Theme.OnSurface,
-                TextAnchor.MiddleLeft,
-                GameFont.Medium);
+            UiText.DrawSectionTitle(new Rect(innerX, y, innerWidth, 30f), "MLQ.StorageInfoTitle".Translate());
             y += 30f + 8f;
-            y += DrawWrappedText(innerX, y, innerWidth, "MLQ.StorageInfoBody".Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small) + 12f;
+            y += UiText.DrawWrappedCaption(innerX, y, innerWidth, "MLQ.StorageInfoBody".Translate()) + 12f;
 
             float previewHeight = MeasureStorageCommandPreviewHeight(innerWidth);
             Rect previewRect = new Rect(innerX, y, innerWidth, previewHeight);
-            MD3Widgets.DrawSurfaceTile(previewRect, MD3Theme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(previewRect, UiTheme.SurfaceContainerHigh, 10f);
 
             Rect iconRect = new Rect(previewRect.x + 12f, previewRect.y + 12f, 36f, 36f);
             Texture2D commandIcon = StorageResetUtility.CommandIcon;
@@ -195,16 +188,16 @@ namespace MoonLightQoL.UI
             DrawLabelVerticallyCentered(
                 new Rect(textX, previewRect.y + 12f, textWidth, 20f),
                 "MLQ.StorageResetCommandLabel".Translate(),
-                MD3Theme.OnSurface,
+                UiTheme.OnSurface,
                 TextAnchor.MiddleLeft,
                 GameFont.Small);
-            DrawWrappedText(
-                textX,
-                previewRect.y + 36f,
-                textWidth,
-                "MLQ.StorageResetCommandDesc".Translate(),
-                MD3Theme.OnSurfaceVariant,
-                GameFont.Small);
+            UiText.DrawWrappedCaption(
+                new Rect(
+                    textX,
+                    previewRect.y + 36f,
+                    textWidth,
+                    UiText.CalcCaptionHeight("MLQ.StorageResetCommandDesc".Translate(), textWidth)),
+                "MLQ.StorageResetCommandDesc".Translate());
         }
 
     }

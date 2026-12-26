@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoonLightQoL.UI
+namespace MoonLightQoL.UiKit.Core
 {
     [Flags]
     internal enum ResizeEdges

@@ -23,7 +23,8 @@
   <MLQ.Total>总计</MLQ.Total>
 
   <MLQ.PolicyCardTitle>重新生成默认方案</MLQ.PolicyCardTitle>
-  <MLQ.PolicyCardDesc>扫描当前游戏实际可生成的默认方案（含模组注入方案、自定义 PolicyDef 与 GameComponent 提供的方案），逐条勾选或全部插入到存档对应列表底部。插入名称追加「（default）」，重名按 Windows 资源管理器规则编号为「 (2)」「 (3)」……已有方案不变。条目右侧标注来源与数据来源：新获取＝来自新游戏快照，存档旧数据＝当前存档原有方案，存档基线＝本存档新游戏基线，旧版基线＝旧版本未记录来源的基线，默认模板＝数据库默认模板。</MLQ.PolicyCardDesc>
+  <MLQ.PolicyCardDesc>扫描本局可生成的默认方案，勾选后追加到对应类型列表底部。</MLQ.PolicyCardDesc>
+  <MLQ.PoliciesDetailTip>扫描当前游戏实际可生成的默认方案（含模组注入方案、自定义 PolicyDef 与 GameComponent 提供的方案），逐条勾选或全部插入到存档对应列表底部。插入名称追加「（default）」，重名按 Windows 资源管理器规则编号为「 (2)」「 (3)」……已有方案不变。条目右侧标注来源与数据来源：新获取＝来自新游戏快照，存档旧数据＝当前存档原有方案，存档基线＝本存档新游戏基线，旧版基线＝旧版本未记录来源的基线，默认模板＝数据库默认模板。</MLQ.PoliciesDetailTip>
   <MLQ.ScanSummaryPending>正在扫描可生成的默认方案……</MLQ.ScanSummaryPending>
   <MLQ.ScanSummary>共 {0} 项：着装 {1} / 食物 {2} / 用药 {3} / 阅读 {4}</MLQ.ScanSummary>
   <MLQ.ScanError>扫描失败：{0}</MLQ.ScanError>
@@ -85,10 +86,11 @@
   <MLQ.SnapshotAutoMismatchCanceled>新游戏快照场景「{0}」与当前存档场景「{1}」不一致，已取消导入并保持原方案基线不变</MLQ.SnapshotAutoMismatchCanceled>
 
   <MLQ.StorageCardTitle>储物筛选初始化</MLQ.StorageCardTitle>
-  <MLQ.StorageCardDesc>启用后，选中储物建筑（含蓝图 / 框架）或储存区时，底部指令栏及储物标签页会显示「初始化储存设定」按钮。有有效默认数据时才恢复筛选与优先级；无数据时保持原设定不变。</MLQ.StorageCardDesc>
+  <MLQ.StorageCardDesc>选中储物建筑或储存区时，提供一键初始化为默认储存设定的入口。</MLQ.StorageCardDesc>
+  <MLQ.StorageDetailTip>启用后，选中储物建筑（含蓝图 / 框架）、ThingComp 储物组件或储存区时，底部指令栏与储物标签页会显示「初始化储存设定」按钮。只有解析到有效默认数据时才替换当前筛选与优先级（显式空筛选保持为空）；无有效数据、预设未记录或共享组默认不明确时保持原设定不变（no-op）并提示。联动储物组按组重置一次。</MLQ.StorageDetailTip>
   <MLQ.StorageControlTitle>储存初始化指令</MLQ.StorageControlTitle>
   <MLQ.StorageInfoTitle>使用说明</MLQ.StorageInfoTitle>
-  <MLQ.StorageInfoBody>• 选中储物建筑、蓝图、框架或储存区后，底部指令栏与储物标签页会出现「初始化储存设定」按钮。\n• 只有解析到有效默认数据时才写入：默认筛选 → 显式固定筛选 → 有效父级筛选；显式空固定筛选保持为空。\n• 未获取到有效默认数据、区域预设未记录或共享组默认不明确时，目标保持原设定不变（no-op）并提示；不会写入空筛选或猜测值。\n• 联动储物组共享设置按组只重置一次；按钮不设快捷键，可在开关中启用或关闭。</MLQ.StorageInfoBody>
+  <MLQ.StorageInfoBody>• 选中储物建筑或储存区后，可在指令栏或储物页一键初始化。\n• 仅在解析到有效默认设定时写入；无数据时保持原设定不变。\n• 联动储物组按组重置一次；显式空筛选保持为空。</MLQ.StorageInfoBody>
   <MLQ.StorageStateOn>已启用：选中储物目标时，底部指令栏与储物标签页会显示「初始化储存设定」入口。</MLQ.StorageStateOn>
   <MLQ.StorageStateOff>已关闭：不会显示「初始化储存设定」入口。</MLQ.StorageStateOff>
   <MLQ.EnableStorageResetGizmo>启用储物初始化指令按钮</MLQ.EnableStorageResetGizmo>
@@ -107,7 +109,8 @@
   <MLQ.NavManyCatsShort>猫箱</MLQ.NavManyCatsShort>
 
   <MLQ.FeaturesTitle>功能开关</MLQ.FeaturesTitle>
-  <MLQ.FeaturesDesc>以下开关从 ModernExpandMenu 迁入并按 RimWorld 1.7 适配，默认关闭；只影响本机行为或界面，不会写入存档。</MLQ.FeaturesDesc>
+  <MLQ.FeaturesDesc>以下开关仅影响本机行为或界面，默认关闭，不写入存档。</MLQ.FeaturesDesc>
+  <MLQ.FeaturesDetailTip>以下开关从 ModernExpandMenu 迁入并按 RimWorld 1.7 适配，默认关闭；只影响本机行为或界面，不会写入存档。\n• 禁用开发者模式伪翻译：未翻译文本直接显示原文；关闭面板后刷新界面。\n• 跳过创意工坊上传确认等待倒计时：带交互延迟的确认框可立即确认。\n• 强制显示「上传/更新到创意工坊」按钮：跳过开发者模式与作者校验，仍需手动确认上传。\n• 空格键仅暂停、不解除暂停：仍可用其他方式解除暂停。</MLQ.FeaturesDetailTip>
   <MLQ.FeatureDisablePseudoTranslation>禁用开发者模式伪翻译</MLQ.FeatureDisablePseudoTranslation>
   <MLQ.FeatureDisablePseudoTranslationDesc>开启后，开发者模式下未翻译文本直接显示原文，不再替换为带重音的伪翻译字符；关闭面板后刷新界面文本生效。</MLQ.FeatureDisablePseudoTranslationDesc>
   <MLQ.FeatureSkipUploadWait>跳过创意工坊上传确认等待倒计时</MLQ.FeatureSkipUploadWait>
@@ -116,20 +119,20 @@
   <MLQ.FeatureForceWorkshopUploadDesc>在模组列表「更多操作」中强制显示上传/更新入口，跳过开发者模式与工坊作者校验；不会自动上传，点击后仍走原版上传确认流程。</MLQ.FeatureForceWorkshopUploadDesc>
   <MLQ.FeatureSpaceOnlyPauses>空格键仅暂停、不解除暂停</MLQ.FeatureSpaceOnlyPauses>
   <MLQ.FeatureSpaceOnlyPausesDesc>已暂停时再按空格不会解除暂停；使用暂停按钮、取消暂停键位等其他方式仍可恢复正常速度。</MLQ.FeatureSpaceOnlyPausesDesc>
-  <MLQ.FeaturesNote>这些开关写入 MoonLight QoL 的 ModSettings 配置文件（不写入存档）。其中「禁用开发者模式伪翻译」在关闭面板后刷新界面；「强制显示上传按钮」不改变任何模组文件或上传行为，只有你手动点击并确认后才会执行原版上传。</MLQ.FeaturesNote>
+  <MLQ.FeaturesNote>以上开关写入 ModSettings，不写入存档；仅「禁用开发者模式伪翻译」需关闭面板后生效。</MLQ.FeaturesNote>
 
   <MLQ.SettingsOpenPanelTitle>打开 MoonLight QoL 自由面板</MLQ.SettingsOpenPanelTitle>
   <MLQ.SettingsOpenPanelDesc>除游戏内右下角全局功能按钮外，也可以从这里的「选项 → Mod 设置 → MoonLight QoL」打开自由面板。主菜单与游戏内均可使用；面板为不暂停游戏的非模态窗口，仅可通过标题栏关闭按钮关闭。</MLQ.SettingsOpenPanelDesc>
   <MLQ.SettingsOpenPanelButton>打开 MoonLight QoL 面板</MLQ.SettingsOpenPanelButton>
 
   <MLQ.ManyCatsTitle>好多猫工具箱设置</MLQ.ManyCatsTitle>
-  <MLQ.ManyCatsDesc>在 MoonLight QoL 面板中直接调整 ManyCats Toolbox Continued 的全部设置（仅在其已启用时显示）。设置通过反射写入好多猫自己的 ModSettings 配置并调用其原版刷新逻辑，不修改其源码或程序集，也不写入存档；部分功能切换会立即修改运行期 Def（如堆叠上限、可搬运对象），与原版设置页行为一致。\n\n本页采用自动适配：反射枚举好多猫的设置字段，并解析其设置页绘制逻辑自动判断新增功能所属页签，按命名约定读取本地化标签；以后好多猫新增的布尔 / 数字 / 文本 / 枚举设置会自动出现在对应页签底部的「自动识别的新增设置」分组。\n\n「天然石块和钢铁矿渣堆叠 75」已由 MoonLight QoL 自动补强：不再因检测到 OgreStack / StackXXL 等已知堆叠模组而整体让路，只对 stackLimit 仍为 1 的合格石块与钢渣调整为 75，已有自定义上限保持不变。</MLQ.ManyCatsDesc>
+  <MLQ.ManyCatsDesc>在面板内直接调整好多猫工具箱的全部设置，等效其原版设置页。</MLQ.ManyCatsDesc>
+  <MLQ.ManyCatsDetailTip>在 MoonLight QoL 面板中直接调整 ManyCats Toolbox Continued 的全部设置（仅在其已启用时显示）。设置通过反射写入好多猫自己的 ModSettings 配置并调用其原版刷新逻辑，不修改其源码或程序集，也不写入存档；部分功能切换会立即修改运行期 Def（如堆叠上限、可搬运对象），与原版设置页行为一致。\n\n本页采用自动适配：反射枚举好多猫的设置字段，并解析其设置页绘制逻辑自动判断新增功能所属页签，按命名约定读取本地化标签；以后好多猫新增的布尔 / 数字 / 文本 / 枚举设置会自动出现在对应页签底部的「自动识别的新增设置」分组。</MLQ.ManyCatsDetailTip>
   <MLQ.ManyCatsSearchHint>搜索设置（空格分词 / 支持拼音）</MLQ.ManyCatsSearchHint>
   <MLQ.ManyCatsSearchClear>清空</MLQ.ManyCatsSearchClear>
   <MLQ.ManyCatsSearchClearTip>清空搜索条件</MLQ.ManyCatsSearchClearTip>
   <MLQ.ManyCatsSearchMatches>匹配 {0} 项</MLQ.ManyCatsSearchMatches>
   <MLQ.ManyCatsSearchEmpty>没有找到匹配的设置项，试试更短的关键词或拼音</MLQ.ManyCatsSearchEmpty>
-  <MLQ.ManyCatsChunkEnhanceNote>MoonLight QoL 补强：忽略已知堆叠管理模组白名单，仅当该 Def 的堆叠上限仍为 1 时设为 75；已有自定义上限不变，不写入存档。</MLQ.ManyCatsChunkEnhanceNote>
   <MLQ.ManyCatsGroupBuildLogistics>建造与物流</MLQ.ManyCatsGroupBuildLogistics>
   <MLQ.ManyCatsGroupMaintenanceCombat>爆炸物与袭击过滤</MLQ.ManyCatsGroupMaintenanceCombat>
   <MLQ.ManyCatsGroupMaintenanceQoL>袭击掠夺与枯萎病防护</MLQ.ManyCatsGroupMaintenanceQoL>

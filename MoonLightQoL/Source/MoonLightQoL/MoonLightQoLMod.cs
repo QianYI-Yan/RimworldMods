@@ -1,7 +1,7 @@
 using System.Reflection;
 using HarmonyLib;
 using MoonLightQoL.ManyCats;
-using MoonLightQoL.Theme;
+using MoonLightQoL.UiKit.Core;
 using MoonLightQoL.UI;
 using RimWorld;
 using UnityEngine;
@@ -25,10 +25,10 @@ namespace MoonLightQoL
             Instance = this;
             Settings = GetSettings<MoonLightQoLSettings>();
             lastPseudoTranslationSetting = Settings.disableDevPseudoTranslation;
+            ApplyUiStyleFromSettings();
             ManyCatsBridge.Initialize();
             Harmony harmony = new Harmony(PackageId);
             harmony.PatchAll(Assembly.GetExecutingAssembly());
-            Patch_ManyCats_ChunkStackBypass.Install(harmony);
         }
 
         public override string SettingsCategory()
@@ -40,7 +40,7 @@ namespace MoonLightQoL
         {
             const float padding = 24f;
             Rect card = new Rect(inRect.x, inRect.y, inRect.width, Mathf.Min(inRect.height, 190f));
-            MD3Widgets.DrawCard(card, MD3Theme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
 
             float x = card.x + padding;
             float width = Mathf.Max(80f, card.width - padding * 2f);
@@ -57,20 +57,21 @@ namespace MoonLightQoL
                 GUI.color = oldColor;
                 titleX += 36f;
             }
-            DrawText(
+            UiText.DrawLabel(
                 new Rect(titleX, y, Mathf.Max(40f, width - (titleX - x)), 30f),
                 "MLQ.SettingsOpenPanelTitle".Translate(),
-                MD3Theme.OnSurface,
+                UiTheme.OnSurface,
+                TextAnchor.MiddleLeft,
                 GameFont.Medium);
             y += 36f;
 
             string desc = "MLQ.SettingsOpenPanelDesc".Translate();
-            float descHeight = Text.CalcHeight(desc, width);
-            DrawWrappedText(new Rect(x, y, width, descHeight), desc, MD3Theme.OnSurfaceVariant);
+            float descHeight = UiText.CalcCaptionHeight(desc, width);
+            UiText.DrawWrappedCaption(new Rect(x, y, width, descHeight), desc);
             y += descHeight + 16f;
 
             Rect buttonRect = new Rect(x, y, Mathf.Min(260f, width), 38f);
-            if (MD3Widgets.MD3Button(buttonRect, "MLQ.SettingsOpenPanelButton".Translate(), true, 990001))
+            if (UiWidgets.Button(buttonRect, "MLQ.SettingsOpenPanelButton".Translate(), true, 990001))
             {
                 Dialog_ModSettings dialog = Find.WindowStack?.WindowOfType<Dialog_ModSettings>();
                 if (dialog != null)
@@ -122,6 +123,18 @@ namespace MoonLightQoL
             }
         }
 
+        public static void ApplyUiStyleFromSettings()
+        {
+            UiStyleKind style = Settings != null && Settings.UiStyle == UiVisualStyle.FluentDesign
+                ? UiStyleKind.Fluent2
+                : UiStyleKind.Material3;
+            UiTheme.SetStyle(style);
+        }
+
+        public static UiStyleKind CurrentUiStyleKind => Settings != null && Settings.UiStyle == UiVisualStyle.FluentDesign
+            ? UiStyleKind.Fluent2
+            : UiStyleKind.Material3;
+
         public static void ToggleUiStyle()
         {
             if (Settings == null)
@@ -131,6 +144,7 @@ namespace MoonLightQoL
             Settings.UiStyle = Settings.UiStyle == UiVisualStyle.FluentDesign
                 ? UiVisualStyle.MaterialDesign3
                 : UiVisualStyle.FluentDesign;
+            ApplyUiStyleFromSettings();
             if (Instance != null)
             {
                 Instance.MarkSettingsDirty();
@@ -158,40 +172,6 @@ namespace MoonLightQoL
             {
                 window?.Notify_ResolutionChanged();
             }
-        }
-
-        private static void DrawText(Rect rect, string text, Color color, GameFont font)
-        {
-            Color oldColor = GUI.color;
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            GUI.color = color;
-            Text.Font = font;
-            Text.Anchor = TextAnchor.MiddleLeft;
-            Text.WordWrap = false;
-            Widgets.Label(rect, text);
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
-        }
-
-        private static void DrawWrappedText(Rect rect, string text, Color color)
-        {
-            Color oldColor = GUI.color;
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            bool oldWrap = Text.WordWrap;
-            GUI.color = color;
-            Text.Font = GameFont.Small;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.WordWrap = true;
-            Widgets.Label(rect, text);
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
         }
     }
 }

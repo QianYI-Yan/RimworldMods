@@ -23,7 +23,8 @@
   <MLQ.Total>Total</MLQ.Total>
 
   <MLQ.PolicyCardTitle>Regenerate Default Policies</MLQ.PolicyCardTitle>
-  <MLQ.PolicyCardDesc>Scan the default policies this game can generate (including mod-injected policies, custom PolicyDefs and GameComponent-provided policies), then append selected entries to the save's lists. Inserted names end with "（default）"; duplicates are numbered " (2)", " (3)", and so on. Existing policies stay untouched. The source at the right of each entry is followed by its data origin: New capture = from a new-game snapshot, Old save = existing data in this save, Save baseline = this save's new-game baseline, Legacy baseline = older baseline without recorded origin, Default template = database default template.</MLQ.PolicyCardDesc>
+  <MLQ.PolicyCardDesc>Scan default policies this game can generate and append selected ones to the matching save lists.</MLQ.PolicyCardDesc>
+  <MLQ.PoliciesDetailTip>Scan the default policies this game can generate (including mod-injected policies, custom PolicyDefs and GameComponent-provided policies), then append selected entries to the save's lists. Inserted names end with "（default）"; duplicates are numbered " (2)", " (3)", and so on. Existing policies stay untouched. The source at the right of each entry is followed by its data origin: New capture = from a new-game snapshot, Old save = existing data in this save, Save baseline = this save's new-game baseline, Legacy baseline = older baseline without recorded origin, Default template = database default template.</MLQ.PoliciesDetailTip>
   <MLQ.ScanSummaryPending>Scanning generated default policies...</MLQ.ScanSummaryPending>
   <MLQ.ScanSummary>{0} total: Apparel {1} / Food {2} / Drug {3} / Reading {4}</MLQ.ScanSummary>
   <MLQ.ScanError>Scan failed: {0}</MLQ.ScanError>
@@ -85,10 +86,11 @@
   <MLQ.SnapshotAutoMismatchCanceled>The new-game snapshot scenario "{0}" does not match the current save scenario "{1}". Import was canceled and the existing policy baseline was left unchanged.</MLQ.SnapshotAutoMismatchCanceled>
 
   <MLQ.StorageCardTitle>Storage Filter Initialization</MLQ.StorageCardTitle>
-  <MLQ.StorageCardDesc>When enabled, selecting storage buildings (including blueprints and frames) or stockpile zones adds an Initialize Storage Settings entry to the bottom command bar and the storage tab. Settings are restored only when valid default data is resolved; otherwise the current settings are left untouched.</MLQ.StorageCardDesc>
+  <MLQ.StorageCardDesc>Adds a one-click entry to initialize storage buildings or zones back to their default settings.</MLQ.StorageCardDesc>
+  <MLQ.StorageDetailTip>When enabled, selecting storage buildings (including blueprints and frames), ThingComp storage comps or stockpile zones adds an Initialize Storage Settings entry to the bottom command bar and the storage tab. Current filters and priorities are replaced only when valid default data is resolved (explicitly empty filters stay empty); when no valid data, no recorded preset or an ambiguous group default is found, the target is left unchanged (no-op) with a notice. Linked storage groups are reset once per group.</MLQ.StorageDetailTip>
   <MLQ.StorageControlTitle>Storage Command</MLQ.StorageControlTitle>
   <MLQ.StorageInfoTitle>How It Works</MLQ.StorageInfoTitle>
-  <MLQ.StorageInfoBody>• Select storage buildings, blueprints, frames or stockpile zones and the bottom command bar and storage tab show Initialize Storage Settings.\n• Writes only when valid default data is resolved: default filter → explicit fixed filter → valid parent filter; an explicitly empty fixed filter stays empty.\n• When no valid default data is available, a stockpile preset was not recorded, or a shared group default is ambiguous, the target is left unchanged (no-op) and a notice is shown; no empty filters or guessed values are written.\n• Linked storage group settings are reset once per group; the command has no hotkey and can be turned on or off with the toggle.</MLQ.StorageInfoBody>
+  <MLQ.StorageInfoBody>• Select storage buildings or stockpile zones to initialize them from the command bar or storage tab.\n• Writes only when valid default settings are resolved; otherwise current settings stay untouched.\n• Linked storage groups reset once per group; explicitly empty filters stay empty.</MLQ.StorageInfoBody>
   <MLQ.StorageStateOn>Enabled: selecting storage targets shows Initialize Storage Settings in the bottom command bar and storage tab.</MLQ.StorageStateOn>
   <MLQ.StorageStateOff>Disabled: Initialize Storage Settings will not be shown.</MLQ.StorageStateOff>
   <MLQ.EnableStorageResetGizmo>Enable storage initialization command button</MLQ.EnableStorageResetGizmo>
@@ -107,7 +109,8 @@
   <MLQ.NavManyCatsShort>ManyCats</MLQ.NavManyCatsShort>
 
   <MLQ.FeaturesTitle>Feature Switches</MLQ.FeaturesTitle>
-  <MLQ.FeaturesDesc>These switches were moved from ModernExpandMenu and adapted for RimWorld 1.7. They are off by default and only affect local behavior or UI; they never write to saves.</MLQ.FeaturesDesc>
+  <MLQ.FeaturesDesc>Local-only switches, all off by default; nothing is written to saves.</MLQ.FeaturesDesc>
+  <MLQ.FeaturesDetailTip>These switches were moved from ModernExpandMenu and adapted for RimWorld 1.7. They are off by default and only affect local behavior or UI; they never write to saves.\n• Disable developer-mode pseudo-translation: missing translations show the original text; UI refreshes after closing the panel.\n• Skip Workshop upload confirmation delay: confirmation dialogs with an interaction delay can be accepted immediately.\n• Force show Upload/Update to Workshop button: bypasses developer mode and author checks; uploading still requires manual confirmation.\n• Space only pauses, never unpauses: other ways to unpause still work.</MLQ.FeaturesDetailTip>
   <MLQ.FeatureDisablePseudoTranslation>Disable developer-mode pseudo-translation</MLQ.FeatureDisablePseudoTranslation>
   <MLQ.FeatureDisablePseudoTranslationDesc>In developer mode, missing translations show the original text instead of accented pseudo-translation characters. UI text refreshes after closing this panel.</MLQ.FeatureDisablePseudoTranslationDesc>
   <MLQ.FeatureSkipUploadWait>Skip Workshop upload confirmation delay</MLQ.FeatureSkipUploadWait>
@@ -116,20 +119,20 @@
   <MLQ.FeatureForceWorkshopUploadDesc>Always shows the upload/update entry in the mod list More Actions menu, bypassing developer mode and Workshop author checks. Nothing is uploaded automatically; clicking still follows the vanilla confirmation and upload flow.</MLQ.FeatureForceWorkshopUploadDesc>
   <MLQ.FeatureSpaceOnlyPauses>Space only pauses, never unpauses</MLQ.FeatureSpaceOnlyPauses>
   <MLQ.FeatureSpaceOnlyPausesDesc>Pressing Space while paused no longer unpauses the game. Other ways to unpause, such as the pause button or the unpause key binding, still work normally.</MLQ.FeatureSpaceOnlyPausesDesc>
-  <MLQ.FeaturesNote>These switches are saved in MoonLight QoL's ModSettings config file (not in saves). Disable developer-mode pseudo-translation refreshes UI text after closing this panel. Force show Upload button does not modify any mod files or upload anything by itself; only a manual click and confirmation triggers the vanilla upload flow.</MLQ.FeaturesNote>
+  <MLQ.FeaturesNote>Saved in ModSettings, not in saves. Only the pseudo-translation switch needs closing the panel to take effect.</MLQ.FeaturesNote>
 
   <MLQ.SettingsOpenPanelTitle>Open MoonLight QoL Free Panel</MLQ.SettingsOpenPanelTitle>
   <MLQ.SettingsOpenPanelDesc>Besides the in-game bottom-right global button, you can open the free panel here via Options → Mod Settings → MoonLight QoL. It works from both the main menu and in-game. The panel is a non-modal window that does not pause the game and closes only via its title bar close button.</MLQ.SettingsOpenPanelDesc>
   <MLQ.SettingsOpenPanelButton>Open MoonLight QoL Panel</MLQ.SettingsOpenPanelButton>
 
   <MLQ.ManyCatsTitle>ManyCats Toolbox Settings</MLQ.ManyCatsTitle>
-  <MLQ.ManyCatsDesc>Configure all ManyCats Toolbox Continued settings directly from the MoonLight QoL panel (shown only while ManyCats Toolbox is enabled). Settings are written to ManyCats' own ModSettings via reflection and its own refresh routines are invoked; its source and assemblies are untouched and nothing is written to saves. Some switches immediately modify runtime Defs (such as stack limits or minifiable objects), matching ManyCats' own settings page. \n\nThis page is auto-adaptive: it reflects ManyCats settings fields, parses ManyCats' own settings-page drawing methods to place new fields under the matching tab, and resolves localized labels by naming convention. Future ManyCats bool / numeric / text / enum settings automatically appear in an "Auto-detected New Settings" section at the bottom of the corresponding tab. \n\n"Natural chunks and steel slag stack 75" is automatically enhanced by MoonLight QoL: it no longer yields whenever OgreStack / StackXXL or other known stack manager mods are active; it only changes qualifying chunks/slag whose stackLimit is still 1 to 75, leaving custom stack limits untouched.</MLQ.ManyCatsDesc>
+  <MLQ.ManyCatsDesc>Adjust all ManyCats Toolbox settings here, mirroring its own settings page.</MLQ.ManyCatsDesc>
+  <MLQ.ManyCatsDetailTip>Configure all ManyCats Toolbox Continued settings directly from the MoonLight QoL panel (shown only while ManyCats Toolbox is enabled). Settings are written to ManyCats' own ModSettings via reflection and its own refresh routines are invoked; its source and assemblies are untouched and nothing is written to saves. Some switches immediately modify runtime Defs (such as stack limits or minifiable objects), matching ManyCats' own settings page. \n\nThis page is auto-adaptive: it reflects ManyCats settings fields, parses ManyCats' own settings-page drawing methods to place new fields under the matching tab, and resolves localized labels by naming convention. Future ManyCats bool / numeric / text / enum settings automatically appear in an "Auto-detected New Settings" section at the bottom of the corresponding tab.</MLQ.ManyCatsDetailTip>
   <MLQ.ManyCatsSearchHint>Search settings (space-separated, pinyin supported)</MLQ.ManyCatsSearchHint>
   <MLQ.ManyCatsSearchClear>Clear</MLQ.ManyCatsSearchClear>
   <MLQ.ManyCatsSearchClearTip>Clear search</MLQ.ManyCatsSearchClearTip>
   <MLQ.ManyCatsSearchMatches>{0} matches</MLQ.ManyCatsSearchMatches>
   <MLQ.ManyCatsSearchEmpty>No matching settings found. Try a shorter keyword or pinyin.</MLQ.ManyCatsSearchEmpty>
-  <MLQ.ManyCatsChunkEnhanceNote>MoonLight QoL enhancement: ignores the known stack-manager whitelist and applies 75 only when the def's stack limit is still 1; existing custom limits are preserved and nothing is written to saves.</MLQ.ManyCatsChunkEnhanceNote>
   <MLQ.ManyCatsGroupBuildLogistics>Building &amp; Logistics</MLQ.ManyCatsGroupBuildLogistics>
   <MLQ.ManyCatsGroupMaintenanceCombat>Explosives &amp; Raid Filters</MLQ.ManyCatsGroupMaintenanceCombat>
   <MLQ.ManyCatsGroupMaintenanceQoL>Raid Looting &amp; Blight Protection</MLQ.ManyCatsGroupMaintenanceQoL>

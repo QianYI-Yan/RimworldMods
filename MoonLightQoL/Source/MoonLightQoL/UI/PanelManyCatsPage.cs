@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using MoonLightQoL.ManyCats;
-using MoonLightQoL.Theme;
+using MoonLightQoL.UiKit.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -109,7 +109,7 @@ namespace MoonLightQoL.UI
             }
             float y = rect.y;
             Rect enableAllRect = new Rect(rect.xMax - 280f, y + 2f, 280f, Mathf.Max(28f, PageTitleHeight - 4f));
-            DrawPageTitle(new Rect(rect.x, y, Mathf.Max(120f, rect.width - 296f), PageTitleHeight), ManyCatsText("MLQ.ManyCatsTitle", true));
+            DrawPageTitleWithInfo(new Rect(rect.x, y, Mathf.Max(120f, rect.width - 296f), PageTitleHeight), "MLQ.ManyCatsTitle", "MLQ.ManyCatsDetailTip");
             if (DrawButton(enableAllRect, ManyCatsText("MCT_Settings_EnableAllFeatures", true), false, true, 77001))
             {
                 ConfirmEnableAllFeatures();
@@ -119,29 +119,19 @@ namespace MoonLightQoL.UI
             {
                 TooltipHandler.TipRegion(enableAllRect, enableAllTip);
             }
-            y += PageTitleHeight + 6f;
-            y += DrawWrappedText(rect.x, y, rect.width, ManyCatsText("MLQ.ManyCatsDesc", true), MD3Theme.OnSurfaceVariant, GameFont.Small) + 8f;
+            y += PageTitleHeight + 4f;
+            y += UiText.DrawWrappedCaption(rect.x, y, rect.width, ManyCatsText("MLQ.ManyCatsDesc", true)) + 8f;
 
             y += DrawManyCatsSearchRow(rect.x, y, rect.width) + 8f;
 
-            bool fluentTabs = MD3Theme.IsFluent;
-            float tabGap = fluentTabs ? 4f : 0f;
+            float tabGap = UiWidgets.TabGap;
             float tabWidth = Mathf.Max(60f, (rect.width - tabGap * 3f) / 4f);
             Rect tabRow = new Rect(rect.x, y, rect.width, 34f);
-            if (fluentTabs)
-            {
-                // WinUI 3 Pivot / Segmented Tabs：浅层容器底槽（比 Layer 1 更深一档），选中项在其上抬起。
-                MD3Widgets.DrawRoundedRect(tabRow, MD3Theme.Surface, 6f);
-            }
-            else
-            {
-                // MD3 Primary Tabs：底部全宽 1px OutlineVariant 分割线。
-                MD3Widgets.DrawRoundedRect(new Rect(tabRow.x, tabRow.yMax - 1f, tabRow.width, 1f), MD3Theme.OutlineVariant, 0f);
-            }
+            UiWidgets.DrawTabStripBackground(tabRow);
             for (int i = 0; i < ManyCatsTabKeys.Length; i++)
             {
                 Rect tabRect = new Rect(tabRow.x + i * (tabWidth + tabGap), tabRow.y, tabWidth, tabRow.height);
-                if (DrawManyCatsTab(tabRect, ManyCatsText(ManyCatsTabKeys[i], true), i == manyCatsTabIndex, 77100 + i))
+                if (UiWidgets.DrawTab(tabRect, ManyCatsText(ManyCatsTabKeys[i], true), i == manyCatsTabIndex, 77100 + i))
                 {
                     if (manyCatsTabIndex != i)
                     {
@@ -160,71 +150,6 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private static float MeasureManyCatsTabLabelWidth(string label, GameFont font)
-        {
-            GameFont oldFont = Text.Font;
-            Text.Font = font;
-            float width = Text.CalcSize(label).x;
-            Text.Font = oldFont;
-            return width;
-        }
-
-        private static bool DrawManyCatsTab(Rect rect, string label, bool selected, int animId)
-        {
-            float active = UiAnim.State(animId, selected, 18f);
-            bool hovered = Mouse.IsOver(rect);
-            float hover = UiAnim.State(animId + 500, hovered && !selected, 22f);
-            float labelWidth = MeasureManyCatsTabLabelWidth(label, GameFont.Small);
-            if (MD3Theme.IsFluent)
-            {
-                // WinUI 3 Pivot / Segmented Tabs：底槽之上选中项抬起为 ControlFill
-                //（4px 圆角 + 1px 玻璃细描边 + 顶部 1px 微亮高光）+ 底部居中 2px 短 Accent 指示条。
-                const float radius = 4f;
-                Rect itemRect = new Rect(rect.x + 1f, rect.y + 3f, Mathf.Max(4f, rect.width - 2f), Mathf.Max(4f, rect.height - 6f));
-                if (hover > 0.005f && active < 0.995f)
-                {
-                    MD3Widgets.DrawRoundedRect(itemRect, UiAnim.WithAlphaMul(MD3Theme.SubtleFill, hover * (1f - active)), radius);
-                }
-                if (active > 0.005f)
-                {
-                    Color fill = MD3Theme.WithAlpha(MD3Theme.ControlFill, active);
-                    Color border = MD3Theme.WithAlpha(MD3Theme.OutlineVariant, MD3Theme.OutlineVariant.a * active);
-                    MD3Widgets.DrawRoundedRectOutline(itemRect, border, radius, 1f, fill);
-                    if (active > 0.5f)
-                    {
-                        MD3Widgets.DrawFluentTopHighlight(itemRect, radius);
-                    }
-                    float barWidth = Mathf.Min(itemRect.width * 0.55f, Mathf.Max(20f, labelWidth + 12f));
-                    const float barHeight = 2f;
-                    Rect bar = new Rect(itemRect.center.x - barWidth * 0.5f, itemRect.yMax - barHeight - 1f, barWidth, barHeight);
-                    MD3Widgets.DrawRoundedRect(bar, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1f);
-                }
-                Color fluentTextColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSurface, active);
-                MD3Text.DrawLabel(itemRect, label, fluentTextColor, TextAnchor.MiddleCenter, GameFont.Small);
-            }
-            else
-            {
-                // MD3 Primary Tabs：底色透明（底部分割线由调用方绘制）；选中文字 Primary +
-                // 紧贴分割线上方 3px 高、顶部圆角的 Primary 激活指示条；未选中文字 OnSurfaceVariant。
-                const float radius = 8f;
-                if (hover > 0.005f && active < 0.995f)
-                {
-                    Rect hoverRect = new Rect(rect.x + 2f, rect.y + 2f, Mathf.Max(1f, rect.width - 4f), Mathf.Max(1f, rect.height - 6f));
-                    MD3Widgets.DrawRoundedRect(hoverRect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover * (1f - active)), radius);
-                }
-                Color textColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.Primary, active);
-                MD3Text.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
-                if (active > 0.005f)
-                {
-                    float barWidth = Mathf.Clamp(labelWidth + 12f, 28f, Mathf.Max(28f, rect.width - 8f));
-                    const float barHeight = 3f;
-                    Rect bar = new Rect(rect.center.x - barWidth * 0.5f, rect.yMax - barHeight - 1f, barWidth, barHeight);
-                    MD3Widgets.DrawRoundedRect(bar, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1.5f);
-                }
-            }
-            return Widgets.ButtonInvisible(rect);
-        }
-
         private float DrawManyCatsSearchRow(float x, float y, float width)
         {
             const float rowHeight = 32f;
@@ -236,7 +161,7 @@ namespace MoonLightQoL.UI
             Rect fieldRect = new Rect(x, y, Mathf.Max(120f, countRect.x - gap - x), rowHeight);
 
             string hint = "MLQ.ManyCatsSearchHint".Translate();
-            string newQuery = MD3Widgets.MD3TextField(fieldRect, manyCatsSearchQuery ?? string.Empty, 77900, true, hint);
+            string newQuery = UiWidgets.TextField(fieldRect, manyCatsSearchQuery ?? string.Empty, 77900, true, hint);
             if (!string.Equals(newQuery, manyCatsSearchQuery, StringComparison.Ordinal))
             {
                 manyCatsSearchQuery = newQuery ?? string.Empty;
@@ -249,9 +174,9 @@ namespace MoonLightQoL.UI
                 DrawLabelVerticallyCentered(
                     countRect,
                     "MLQ.ManyCatsSearchMatches".Translate(manyCatsSearchMatchCount),
-                    MD3Theme.OnSurfaceVariant,
+                    UiTheme.OnSurfaceVariant,
                     TextAnchor.MiddleRight,
-                    GameFont.Small);
+                    GameFont.Tiny);
             }
             bool canClear = IsManyCatsSearchActive;
             if (DrawMiniButton(clearRect, "MLQ.ManyCatsSearchClear".Translate(), canClear, 77901))
@@ -383,12 +308,12 @@ namespace MoonLightQoL.UI
             {
                 if (searching)
                 {
-                    MD3Text.DrawLabel(
+                    UiText.DrawLabel(
                         new Rect(viewRect.x + 8f, viewRect.y + Mathf.Max(16f, viewRect.height * 0.28f), Mathf.Max(20f, viewRect.width - 16f), 28f),
                         "MLQ.ManyCatsSearchEmpty".Translate(),
-                        MD3Theme.OnSurfaceVariant,
+                        UiTheme.OnSurfaceVariant,
                         TextAnchor.MiddleCenter,
-                        GameFont.Small);
+                        GameFont.Tiny);
                 }
                 return;
             }
@@ -405,7 +330,7 @@ namespace MoonLightQoL.UI
             manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            MD3Widgets.MD3BeginScrollView(viewRect, ref manyCatsScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref manyCatsScrollPosition, contentRect);
             try
             {
                 manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
@@ -435,7 +360,7 @@ namespace MoonLightQoL.UI
             }
             finally
             {
-                MD3Widgets.MD3EndScrollView(viewRect, ref manyCatsScrollPosition, totalHeight, 5112, 8f);
+                UiWidgets.EndScrollView(viewRect, ref manyCatsScrollPosition, totalHeight, 5112, 8f);
             }
         }
 
@@ -552,7 +477,7 @@ namespace MoonLightQoL.UI
             string text = ManyCatsText("MLQ.ManyCatsEnableAllConfirmText", true);
             string confirmLabel = ManyCatsText("MLQ.DialogConfirm", true);
             string cancelLabel = ManyCatsText("MLQ.DialogCancel", true);
-            Find.WindowStack?.Add(new Dialog_MD3Confirm(title, text, confirmLabel, cancelLabel, () =>
+            Find.WindowStack?.Add(new Dialog_UiConfirm(title, text, confirmLabel, cancelLabel, () =>
             {
                 ManyCatsBridge.FlushPendingSaves(force: true);
                 ManyCatsBridge.InvokeEnableAllFeatures();

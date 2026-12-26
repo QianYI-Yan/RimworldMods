@@ -2,6 +2,7 @@ using System.Reflection;
 using HarmonyLib;
 using MoonLightQoL.Storage;
 using MoonLightQoL.UI;
+using MoonLightQoL.UiKit.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -78,7 +79,7 @@ namespace MoonLightQoL.Patches
             }
 
             Rect buttonRect = new Rect(Mathf.Max(174f, size.x - 126f), 10f, 96f, 26f);
-            if (MD3Widgets.MD3Button(buttonRect, "MLQ.StorageResetTabButton".Translate(), false, 7301, true))
+            if (UiWidgets.Button(buttonRect, "MLQ.StorageResetTabButton".Translate(), false, 7301, true))
             {
                 bool applied = StorageResetUtility.ResetFromOwner(parent);
                 if (applied)

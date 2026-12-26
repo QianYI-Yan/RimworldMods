@@ -1,4 +1,4 @@
-using MoonLightQoL.Theme;
+using MoonLightQoL.UiKit.Core;
 using UnityEngine;
 using Verse;
 
@@ -15,9 +15,9 @@ namespace MoonLightQoL.UI
         private void DrawFeaturesPage(Rect rect)
         {
             float y = rect.y;
-            DrawPageTitle(new Rect(rect.x, y, rect.width, PageTitleHeight), "MLQ.FeaturesTitle".Translate());
-            y += PageTitleHeight + 6f;
-            y += DrawWrappedText(rect.x, y, rect.width, "MLQ.FeaturesDesc".Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small) + 10f;
+            DrawPageTitleWithInfo(new Rect(rect.x, y, rect.width, PageTitleHeight), "MLQ.FeaturesTitle", "MLQ.FeaturesDetailTip");
+            y += PageTitleHeight + 4f;
+            y += UiText.DrawWrappedCaption(rect.x, y, rect.width, "MLQ.FeaturesDesc".Translate()) + 10f;
 
             Rect scrollRect = new Rect(rect.x, y, rect.width, Mathf.Max(0f, rect.yMax - y));
             if (scrollRect.height > 12f)
@@ -77,7 +77,7 @@ namespace MoonLightQoL.UI
                 }
                 y += rowHeight + gap;
             }
-            float noteHeight = CalcWrappedHeight("MLQ.FeaturesNote".Translate(), contentWidth - FeatureCardPadding * 2f) + FeatureCardPadding * 2f;
+            float noteHeight = UiText.CalcCaptionHeight("MLQ.FeaturesNote".Translate(), contentWidth - FeatureCardPadding * 2f) + FeatureCardPadding * 2f;
             float totalHeight = y + noteHeight;
 
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
@@ -85,7 +85,7 @@ namespace MoonLightQoL.UI
             featuresScrollPosition.y = Mathf.Clamp(featuresScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            MD3Widgets.MD3BeginScrollView(viewRect, ref featuresScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref featuresScrollPosition, contentRect);
             try
             {
                 for (int i = 0; i < labelKeys.Length; i++)
@@ -99,18 +99,18 @@ namespace MoonLightQoL.UI
                 }
 
                 Rect noteRect = new Rect(0f, y, contentWidth, noteHeight);
-                MD3Widgets.DrawCard(noteRect, MD3Theme.SurfaceContainer, 12f);
-                DrawWrappedText(
-                    noteRect.x + FeatureCardPadding,
-                    noteRect.y + FeatureCardPadding,
-                    noteRect.width - FeatureCardPadding * 2f,
-                    "MLQ.FeaturesNote".Translate(),
-                    MD3Theme.OnSurfaceVariant,
-                    GameFont.Small);
+                UiWidgets.DrawCard(noteRect, UiTheme.SurfaceContainer, 12f);
+                UiText.DrawWrappedCaption(
+                    new Rect(
+                        noteRect.x + FeatureCardPadding,
+                        noteRect.y + FeatureCardPadding,
+                        noteRect.width - FeatureCardPadding * 2f,
+                        noteRect.height - FeatureCardPadding * 2f),
+                    "MLQ.FeaturesNote".Translate());
             }
             finally
             {
-                MD3Widgets.MD3EndScrollView(viewRect, ref featuresScrollPosition, totalHeight, 5111, 8f);
+                UiWidgets.EndScrollView(viewRect, ref featuresScrollPosition, totalHeight, 5111, 8f);
             }
         }
 
@@ -142,13 +142,13 @@ namespace MoonLightQoL.UI
         {
             float innerWidth = Mathf.Max(40f, cardWidth - FeatureCardPadding * 2f);
             float y = FeatureCardPadding + MeasureFeatureToggleRowHeight(labelKey, innerWidth) + 8f;
-            y += CalcWrappedHeight(descKey.Translate(), innerWidth);
+            y += UiText.CalcCaptionHeight(descKey.Translate(), innerWidth);
             return y + FeatureCardPadding;
         }
 
         private bool DrawFeatureCard(Rect card, string labelKey, string descKey, bool value, int switchId)
         {
-            MD3Widgets.DrawCard(card, MD3Theme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + FeatureCardPadding;
             float innerWidth = Mathf.Max(40f, card.width - FeatureCardPadding * 2f);
             float y = card.y + FeatureCardPadding;
@@ -158,20 +158,20 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float toggleRowHeight = Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
             Rect row = new Rect(innerX, y, innerWidth, toggleRowHeight);
-            MD3Widgets.DrawSurfaceTile(row, MD3Theme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
             DrawWrappedText(
                 row.x + 14f,
                 row.y + (row.height - labelHeight) * 0.5f,
                 labelWidth,
                 label,
-                MD3Theme.OnSurface,
+                UiTheme.OnSurface,
                 GameFont.Small);
 
             Rect toggleRect = new Rect(row.xMax - 14f - 52f, row.y + (row.height - 32f) * 0.5f, 52f, 32f);
-            value = MD3Widgets.MD3ToggleSwitch(toggleRect, value, switchId, MD3Theme.SurfaceContainerHigh);
+            value = UiWidgets.ToggleSwitch(toggleRect, value, switchId, UiTheme.SurfaceContainerHigh);
             y += toggleRowHeight + 8f;
 
-            DrawWrappedText(innerX, y, innerWidth, descKey.Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small);
+            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, UiText.CalcCaptionHeight(descKey.Translate(), innerWidth)), descKey.Translate());
             return value;
         }
 

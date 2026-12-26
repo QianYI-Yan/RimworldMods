@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using MoonLightQoL.ManyCats;
-using MoonLightQoL.Theme;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -396,7 +395,7 @@ namespace MoonLightQoL.UI
             AddBool(rows, "enableFoodPoisoningBedRest");
             AddBool(rows, "enableGroundScannerUnderRoof");
             AddBool(rows, "enableMapWideOrbitalTradeBeacon");
-            AddBool(rows, "enableChunkStacking75", extraTooltipKey: "MLQ.ManyCatsChunkEnhanceNote");
+            AddBool(rows, "enableChunkStacking75");
             AddBool(rows, "enableCloseSettlements");
             AddBool(rows, "disableInitialSettlementProximityGoodwill");
             AddBool(rows, "disablePeriodicSettlementProximityGoodwill");
