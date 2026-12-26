@@ -19,13 +19,14 @@ namespace MoonLightQoL.UI
     {
         private const string CloseShortcut = "Alt+F4";
         public const float ShadowInset = 4f;
+        private static int nextOpenAnimId = 940000;
 
         private readonly MoonLightQoLPanel owner;
         private readonly Rect targetScreenRect;
         private readonly Vector2 menuSize;
         private readonly bool openedFromAppIcon;
         private readonly float openedTime;
-        private float openT;
+        private readonly int openAnimId;
         private bool closedByAction;
 
         public SystemMenuWindow(MoonLightQoLPanel owner, Rect targetScreenRect, bool openedFromAppIcon)
@@ -35,6 +36,13 @@ namespace MoonLightQoL.UI
             this.openedFromAppIcon = openedFromAppIcon;
             openedTime = Time.realtimeSinceStartup;
             menuSize = ComputeWindowSize();
+            openAnimId = nextOpenAnimId;
+            nextOpenAnimId += 2;
+            if (nextOpenAnimId > 949000)
+            {
+                nextOpenAnimId = 940000;
+            }
+            UiAnim.SetFloat(openAnimId, 0f);
             layer = WindowLayer.GameUI;
             forcePause = false;
             absorbInputAroundWindow = true;
@@ -189,14 +197,7 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
-            if (UiAnim.IsRepaint && openT < 1f)
-            {
-                openT = UiAnim.Toward01(openT, 1f, 22f, UiAnim.Dt);
-                if (openT > 0.999f)
-                {
-                    openT = 1f;
-                }
-            }
+            float openT = UiAnim.Float(openAnimId, 1f, 22f);
             float eased = UiAnim.EaseOutCubic(openT);
             bool interactive = openT > 0.80f;
             UiThemeTokens T = UiTheme.Tokens;

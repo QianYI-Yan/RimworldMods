@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using MoonLightQoL.UiKit.Core;
 using UnityEngine;
 using Verse;
@@ -15,7 +14,6 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         public static readonly Material3Renderer Instance = new Material3Renderer();
 
         private int draggingSliderId = -1;
-        private readonly Dictionary<int, float> switchAnimationProgress = new Dictionary<int, float>();
 
         private static UiThemeTokens T => UiTheme.Tokens;
 
@@ -284,17 +282,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         {
             // MD3 Switch —— 48×28 饱满轨道；关闭态 SurfaceContainerHighest + 2px Outline 描边 + 14px Outline 圆点；
             //                开启态 Primary 填充（无描边）+ 22px OnPrimary 圆点 + 圆点内 Primary 勾选图标，圆点平滑缩放。
-            float target = value ? 1f : 0f;
-            float animated = switchAnimationProgress.TryGetValue(switchId, out float current) ? current : target;
-            if (UiAnim.IsRepaint)
-            {
-                animated = UiAnim.Toward01(animated, target, 18f, UiAnim.Dt);
-                if (Mathf.Abs(animated - target) < 0.001f)
-                {
-                    animated = target;
-                }
-                switchAnimationProgress[switchId] = animated;
-            }
+            float animated = UiAnim.Bool(switchId, value, 18f);
 
             const float trackWidth = 48f;
             const float trackHeight = 28f;
@@ -346,13 +334,47 @@ namespace MoonLightQoL.UiKit.Styles.Material3
 
         public float DrawSlider(Rect rect, float value, float min, float max, int sliderId)
         {
-            // MD3 Expressive Slider —— 8px 圆角轨道（激活 Primary / 未激活 SurfaceContainerHighest）；
-            //                竖直 4×22px Primary 圆角药丸 Handle，与轨道左右留 4px gap；未激活轨道末端 4px Stop Indicator 圆点。
-            float t = Mathf.InverseLerp(min, max, value);
+            // MD3 Expressive Slider —— 8px 圆角轨道；竖直 4×22px Primary 药丸 Handle 与轨道留 4px gap；末端 4px Stop Indicator。
             const float trackInset = 3f;
             float trackLeft = rect.x + trackInset;
             float trackWidth = Mathf.Max(1f, rect.width - trackInset * 2f);
             float centerY = rect.y + rect.height / 2f;
+
+            // 交互：先处理点击 / 拖拽，再按目标值绘制动画；直接拖拽时重置动画状态实现零延迟直跟。
+            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool consumed = false;
+            if (mouseDown)
+            {
+                draggingSliderId = sliderId;
+            }
+            if (draggingSliderId == sliderId)
+            {
+                if (mouseDown || Event.current.type == EventType.MouseDrag)
+                {
+                    float localT = Mathf.Clamp01((Event.current.mousePosition.x - trackLeft) / trackWidth);
+                    value = Mathf.Lerp(min, max, localT);
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                {
+                    draggingSliderId = -1;
+                    Event.current.Use();
+                    consumed = true;
+                }
+                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
+                {
+                    draggingSliderId = -1;
+                }
+            }
+
+            float targetT = Mathf.Clamp01(Mathf.InverseLerp(min, max, value));
+            int animId = sliderId + 7700;
+            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
+            {
+                UiAnim.ResetState(animId);
+            }
+            float t = UiAnim.Float(animId, targetT, 20f);
 
             const float trackHeight = 8f;
             const float handleWidth = 4f;
@@ -384,34 +406,6 @@ namespace MoonLightQoL.UiKit.Styles.Material3
 
             var handle = new Rect(handleCenter - handleWidth * 0.5f, centerY - handleHeight / 2f, handleWidth, handleHeight);
             UiDrawPrimitives.DrawRoundedRect(handle, T.Primary, handleWidth / 2f);
-
-            // 交互：点击轨道跳转 / 按住拖动
-            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
-            bool consumed = false;
-            if (mouseDown)
-            {
-                draggingSliderId = sliderId;
-            }
-            if (draggingSliderId == sliderId)
-            {
-                if (mouseDown || Event.current.type == EventType.MouseDrag)
-                {
-                    float localT = Mathf.Clamp01((Event.current.mousePosition.x - trackLeft) / trackWidth);
-                    value = Mathf.Lerp(min, max, localT);
-                    Event.current.Use();
-                    consumed = true;
-                }
-                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
-                {
-                    draggingSliderId = -1;
-                    Event.current.Use();
-                    consumed = true;
-                }
-                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
-                {
-                    draggingSliderId = -1;
-                }
-            }
             return value;
         }
 
@@ -451,44 +445,59 @@ namespace MoonLightQoL.UiKit.Styles.Material3
                 }
             }
 
-            // 绘制：轨道（已选区段主色填充）+ 分段圆点（当前档位高亮）
-            UiDrawPrimitives.DrawRoundedRect(trackRect, T.SurfaceContainerHighest, 1f);
-            if (value > 0)
+            int animId = sliderId + 7800;
+            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
             {
-                UiDrawPrimitives.DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * value, trackRect.height), T.Primary, 1f);
+                UiAnim.ResetState(animId);
+            }
+            float animated = Mathf.Clamp(UiAnim.Float(animId, value, 20f), 0f, count - 1);
+
+            // 绘制：轨道（已选区段主色填充）+ 分段圆点（选中手柄平滑滑动）
+            UiDrawPrimitives.DrawRoundedRect(trackRect, T.SurfaceContainerHighest, 1f);
+            if (animated > 0.0001f)
+            {
+                UiDrawPrimitives.DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * animated, trackRect.height), T.Primary, 1f);
             }
             for (int i = 0; i < count; i++)
             {
                 var dot = new Rect(trackRect.x + step * i - 5f, centerY - 5f, 10f, 10f);
-                bool selected = i == value;
-                UiDrawPrimitives.DrawRoundedRect(dot, selected ? T.Primary : T.SurfaceContainerHighest, 5f);
-                if (selected)
-                {
-                    UiDrawPrimitives.DrawRoundedRect(dot.ContractedBy(2f), T.Surface, 3f);
-                }
+                UiDrawPrimitives.DrawRoundedRect(dot, T.SurfaceContainerHighest, 5f);
             }
+            var selectedDot = new Rect(trackRect.x + step * animated - 5f, centerY - 5f, 10f, 10f);
+            UiDrawPrimitives.DrawRoundedRect(selectedDot, T.Primary, 5f);
+            UiDrawPrimitives.DrawRoundedRect(selectedDot.ContractedBy(2f), T.Surface, 3f);
             return value;
         }
 
         // ── 输入框 ────────────────────────────────────────────
-        public void DrawTextFieldFrame(Rect rect, bool focused, bool valid)
+        public void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId)
         {
-            // MD3 Outlined TextField —— 6px 圆角，Surface 底色 + 全周 1px Outline 描边；聚焦全周 2px Primary；错误态 Error。
+            // MD3 Outlined TextField —— 6px 圆角，Surface 底色 + 全周描边；hover / focus / error 平滑过渡。
             float radius = T.InputCornerRadius;
             Color background = T.Surface;
-            Color borderColor = !valid
+            int animId = 1500000 + fieldId * 4;
+            bool hovered = !focused && Mouse.IsOver(rect);
+            Color targetBorder = !valid
                 ? T.Error
-                : (focused ? T.Primary : T.Outline);
+                : (focused
+                    ? T.Primary
+                    : (hovered ? Color.Lerp(T.Outline, T.Primary, 0.35f) : T.Outline));
+            Color borderColor = UiAnim.Color(animId, targetBorder, 20f);
+            float focusT = UiAnim.State(animId + 1, focused, 20f);
+            float thickness = Mathf.Lerp(1f, T.FocusStrokeThickness, focusT);
             UiDrawPrimitives.DrawRoundedRect(rect, background, radius);
-            UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, focused ? 2f : 1f, background);
+            UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, thickness, background);
         }
 
-        public void DrawNumberFieldFrame(Rect rect)
+        public void DrawNumberFieldFrame(Rect rect, int fieldId)
         {
             float radius = T.InputCornerRadius;
             Color background = T.Surface;
+            int animId = 1500000 + fieldId * 4 + 2;
+            bool hovered = Mouse.IsOver(rect);
+            Color borderColor = UiAnim.Color(animId, hovered ? Color.Lerp(T.Outline, T.Primary, 0.45f) : T.Outline, 20f);
             UiDrawPrimitives.DrawRoundedRect(rect, background, radius);
-            UiDrawPrimitives.DrawRoundedRectOutline(rect, T.Outline, radius, 1f, background);
+            UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, 1f, background);
         }
     }
 }

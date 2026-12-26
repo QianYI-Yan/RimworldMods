@@ -35,14 +35,16 @@ namespace MoonLightQoL.UI
                 "MLQ.FeatureDisablePseudoTranslation",
                 "MLQ.FeatureSkipUploadWait",
                 "MLQ.FeatureForceWorkshopUpload",
-                "MLQ.FeatureSpaceOnlyPauses"
+                "MLQ.FeatureSpaceOnlyPauses",
+                "MLQ.FeatureEnableUiAnimations"
             };
             string[] descKeys =
             {
                 "MLQ.FeatureDisablePseudoTranslationDesc",
                 "MLQ.FeatureSkipUploadWaitDesc",
                 "MLQ.FeatureForceWorkshopUploadDesc",
-                "MLQ.FeatureSpaceOnlyPausesDesc"
+                "MLQ.FeatureSpaceOnlyPausesDesc",
+                "MLQ.FeatureEnableUiAnimationsDesc"
             };
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             bool[] values =
@@ -50,7 +52,8 @@ namespace MoonLightQoL.UI
                 settings != null && settings.disableDevPseudoTranslation,
                 settings != null && settings.skipUploadWait,
                 settings != null && settings.forceWorkshopUpload,
-                settings != null && settings.spaceOnlyPauses
+                settings != null && settings.spaceOnlyPauses,
+                settings == null || settings.enableUiAnimations
             };
 
             int columns = FeaturesColumnsForWidth(contentWidth);
@@ -85,7 +88,7 @@ namespace MoonLightQoL.UI
             featuresScrollPosition.y = Mathf.Clamp(featuresScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            UiWidgets.BeginScrollView(viewRect, ref featuresScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref featuresScrollPosition, contentRect, 5111);
             try
             {
                 for (int i = 0; i < labelKeys.Length; i++)
@@ -211,6 +214,10 @@ namespace MoonLightQoL.UI
                     break;
                 case 3:
                     settings.spaceOnlyPauses = value;
+                    break;
+                case 4:
+                    settings.enableUiAnimations = value;
+                    MoonLightQoLMod.ApplyUiAnimationsFromSettings();
                     break;
             }
             MoonLightQoLMod.Instance?.MarkSettingsDirty();

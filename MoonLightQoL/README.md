@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与进程内原生 WinRT Windows 系统通知推送，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.4
+- 模组版本：0.7.5
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -65,16 +65,17 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 ### 3. 功能开关（从 ModernExpandMenu 迁入并适配 1.7）
 
-面板「功能开关」页提供四项低耦合功能，默认关闭，只影响本机行为 / 界面，写入本模组 ModSettings（不写存档）：
+面板「功能开关」页提供五项低耦合功能，其中界面动画默认开启、其余默认关闭，只影响本机行为 / 界面，写入本模组 ModSettings（不写存档）：
 
 | 开关 | 行为 |
 |------|------|
+| 界面动画 | 统一控制 `UiAnim` 驱动的页面、悬停、滑条、输入框、滚动与弹窗过渡；关闭后所有动画立即吸附目标值，开启时游戏暂停也流畅 |
 | 禁用开发者模式伪翻译 | 开发者模式下未翻译文本直接显示原文，不再变成带重音伪翻译字符；关闭面板后刷新界面文本 |
 | 跳过创意工坊上传确认等待倒计时 | 任何设置了 `interactionDelay > 0` 的 `Dialog_MessageBox` 立即可交互（如创意工坊上传确认 6 秒倒计时） |
 | 强制显示「上传/更新到创意工坊」按钮 | 跳过 `Prefs.DevMode` 与 `ModMetaData.CanToUploadToWorkshop()` 校验，在模组「更多操作」中始终显示原版上传 / 更新入口；不自动上传，点击后仍走原版确认与 `Workshop.Upload` |
 | 空格键仅暂停、不解除暂停 | 已暂停且本次 `TickManager.TogglePaused` 由 `KeyBindingDefOf.TogglePause` 触发时保持暂停；暂停按钮等其他解除方式不受影响 |
 
-对应实现为 4 个独立 Harmony 补丁（`Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs`），均按设置开关运行时判定。
+前 4 项对应实现为 4 个独立 Harmony 补丁（`Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs`），均按设置开关运行时判定；界面动画由 `UiKit/Core/UiAnim.cs` 提供，并实时绑定 `UiAnim.Enabled`。
 
 ### 4. 好多猫工具箱静默自动适配（可选）
 
@@ -127,12 +128,12 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」「系统通知」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；MD3 下为圆角胶囊选中底色，Win10 下为全高纯平 `#1F1F1F` + 左侧贴边 3×24px 锐利 Accent 竖条 + `#2D2D2D` 扁平底色；选中指示器跨导航项垂直平滑滑动。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源 mod 与数据来源（新获取 / 存档旧数据 / 存档基线 / 旧版基线 / 默认模板）；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
-  - 「功能开关」页：四张说明卡片 + 底部范围说明卡片（滚动区）；响应式列数（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
+  - 「功能开关」页：五张说明卡片 + 底部范围说明卡片（滚动区）；响应式列数（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
   - 「系统通知」页：大屏双列卡片（常规 / 推送范围 / 通知合并 + 信件类型 / 消息类型 / 实用操作），窄屏自动单列；开关行使用主题化表面块 + Tiny 说明，合并窗口为 4 档分段滑块，操作卡提供测试通知 / 恢复默认与状态提示。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明以次要样式在控件下方最多常显 2 行（超长截断并追加 `...`，悬停整张卡片查看完整说明），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - **字号层级**：页面主标题、指标条统计数字与弹窗标题为 `GameFont.Medium`；卡片 / 分组标题、开关与控件标签、按钮文字、输入框内容为 `GameFont.Small`；页面副标题摘要、控件次要说明、卡片底部备注、方案来源角标、搜索命中数与空状态提示为 `GameFont.Tiny` + `OnSurfaceVariant`。各页顶部固定区域只保留一句简短摘要，完整说明通过标题右侧紧凑的「?」信息徽章悬停 Tooltip 查看（`MLQ.*DetailTip`）。
   - **主题化 Tooltip 系统**：`UiKit/Core/UiTooltip.cs` 提供 `BeginFrame` / `Register` / `DrawOverlay`，在面板 `DoWindowContents` 末尾统一顶层绘制，替代原版黑灰提示框；同帧多个悬停命中按最小面积 / 最内层优先，约 0.25s 悬停延迟、UiAnim 平滑淡入、自动贴边防裁切（不出面板可视界）；MD3 为 8f 圆角柔和阴影深色卡片 + OnSurface 文字，Win10 为 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影。
-  - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅）：侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面与页签切换淡入 + 微位移、条目选中与悬停、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、风格切换与 `?` 信息徽章、ManyCats 行卡片 hover / press、搜索清空按钮、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条 hover / 拖动宽度与透明度平滑展开、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
+  - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅；通用状态 API 首次访问自动吸附目标，帧号戳周期回收过期状态）：侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面与页签切换淡入 + 微位移、条目选中与悬停、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、左上角月亮图标 hover / press / 菜单激活高亮、风格切换与 `?` 信息徽章、MD3 ↔ Win10 切换脉冲、ManyCats 行卡片 hover / press、搜索框边框 / 搜索清空按钮 / 命中数 / 空状态过渡、ManyCats 搜索与列数阈值内容切换、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、Policies 指标卡 hover 与底部状态文字 Reveal、通知页子分组淡暗与测试结果提示条 Reveal、方案操作栏状态文字颜色与淡入淡出、滚动条 hover / 拖动宽度与透明度平滑展开、全部 5 个可滚动页面统一平滑滚轮阻尼滚动（拖动手动滑块即时直跟并严格钳制范围）、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、滑块点击 / 档位切换平滑滑动（直接拖拽直跟）、输入框 hover / focus / error 边框过渡、窗口打开 / 关闭 / 几何变化；「功能开关」页提供全局动画开关（`enableUiAnimations`，默认开启）实时绑定 `UiAnim.Enabled`。
 - **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
 
@@ -214,7 +215,7 @@ MoonLightQoL/
   │     │  ├─ PanelContentUI.cs            面板外壳 / 导航滑动指示器 / 共享绘制 helper（含页面标题 + ? 信息徽章）
   │     │  ├─ PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
   │     │  ├─ PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
-  │     │  ├─ PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
+  │     │  ├─ PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能 + 全局界面动画开关）
   │     │  ├─ PanelNotificationsPage.cs    系统通知页（常规 / 推送范围 / 合并窗口 / 类型筛选 / 测试与恢复默认）
   │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签滑动下划线 / 搜索 / 布局 / 按钮）
   │     │  ├─ PanelManyCatsRows.cs         好多猫设置行测量与控件绘制（行 hover 动画 / 说明最多 2 行 + 卡片 Tooltip）

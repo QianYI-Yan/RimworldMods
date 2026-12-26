@@ -28,16 +28,7 @@ namespace MoonLightQoL.UI
         {
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
             bool twoColumnTarget = contentWidth >= StorageTwoColumnBreakpoint;
-            if (UiAnim.IsRepaint)
-            {
-                float target = twoColumnTarget ? 1f : 0f;
-                storageColumnsBlend = UiAnim.Toward01(storageColumnsBlend, target, LayoutMorphSpeed, UiAnim.Dt);
-                if (Mathf.Abs(storageColumnsBlend - target) < 0.001f)
-                {
-                    storageColumnsBlend = target;
-                }
-                storageEnabledAnim = UiAnim.Toward01(storageEnabledAnim, IsStorageResetEnabled() ? 1f : 0f, 16f, UiAnim.Dt);
-            }
+            float storageColumnsBlend = UiAnim.Float(5190, twoColumnTarget ? 1f : 0f, LayoutMorphSpeed);
 
             float gap = GridGap;
             float mainSingleHeight = MeasureStorageMainCardHeight(contentWidth);
@@ -62,7 +53,7 @@ namespace MoonLightQoL.UI
             storageScrollPosition.y = Mathf.Clamp(storageScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            UiWidgets.BeginScrollView(viewRect, ref storageScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref storageScrollPosition, contentRect, 5102);
             try
             {
                 DrawStorageMainCard(mainRect);
@@ -164,6 +155,7 @@ namespace MoonLightQoL.UI
             y += 58f + 10f;
 
             string state = (enabled ? "MLQ.StorageStateOn" : "MLQ.StorageStateOff").Translate();
+            float storageEnabledAnim = UiAnim.State(5191, enabled, 16f);
             Color stateColor = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, storageEnabledAnim);
             float stateHeight = UiText.CalcCaptionHeight(state, Mathf.Max(40f, innerWidth));
             UiText.DrawLabel(new Rect(innerX, y, innerWidth, stateHeight), state, stateColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);

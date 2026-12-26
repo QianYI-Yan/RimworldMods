@@ -77,6 +77,13 @@ namespace MoonLightQoL.UI
                 Rect card = new Rect(rect.x + i * (cardWidth + gap), rect.y, cardWidth, rect.height);
                 bool isTotal = i == 0;
                 UiWidgets.DrawMetricCard(card, isTotal);
+                bool hovered = Mouse.IsOver(card);
+                float hover = UiAnim.State(6020 + i * 4, hovered, 22f);
+                float pressed = UiAnim.State(6021 + i * 4, hovered && Input.GetMouseButton(0), 30f);
+                if (hover > 0.005f || pressed > 0.005f)
+                {
+                    UiWidgets.DrawInteractiveHover(card, UiTheme.CardCornerRadius, hover, pressed);
+                }
                 Color labelColor = UiWidgets.MetricLabelColor(isTotal);
                 Color valueColor = UiWidgets.MetricValueColor(isTotal);
                 DrawLabelVerticallyCentered(
@@ -102,15 +109,7 @@ namespace MoonLightQoL.UI
         {
             float contentWidth = Mathf.Max(120f, viewRect.width - ScrollbarReserve);
             bool twoColumnTarget = contentWidth >= TwoColumnBreakpoint;
-            if (UiAnim.IsRepaint)
-            {
-                float target = twoColumnTarget ? 1f : 0f;
-                policyColumnsBlend = UiAnim.Toward01(policyColumnsBlend, target, LayoutMorphSpeed, UiAnim.Dt);
-                if (Mathf.Abs(policyColumnsBlend - target) < 0.001f)
-                {
-                    policyColumnsBlend = target;
-                }
-            }
+            float policyColumnsBlend = UiAnim.Float(6000, twoColumnTarget ? 1f : 0f, LayoutMorphSpeed);
 
             List<PolicyCategoryPreview> categories = GetOrderedCategories();
             List<Rect> cardRects = ComputePolicyCardRects(categories, contentWidth, policyColumnsBlend, out float totalHeight);
@@ -119,7 +118,7 @@ namespace MoonLightQoL.UI
             policyScrollPosition.y = Mathf.Clamp(policyScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            UiWidgets.BeginScrollView(viewRect, ref policyScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref policyScrollPosition, contentRect, 5101);
             try
             {
                 policyScrollPosition.y = Mathf.Clamp(policyScrollPosition.y, 0f, maxScroll);
@@ -612,58 +611,34 @@ namespace MoonLightQoL.UI
                 GameFont.Small);
 
             string status = GetStatusText();
-            if (!string.IsNullOrEmpty(status))
+            bool hasStatus = !string.IsNullOrEmpty(status);
+            if (hasStatus && policyStatusTextAnim != status)
             {
                 policyStatusTextAnim = status;
+                UiAnim.SetFloat(6010, 0f);
             }
-            else if (string.IsNullOrEmpty(policyStatusTextAnim))
+            float statusVisibility = UiAnim.Reveal(6010, hasStatus, 16f, 24f);
+            Color statusColor = UiAnim.Color(6011, hasStatus ? GetStatusColor() : UiTheme.OnSurfaceVariant, 18f);
+            if (statusVisibility > 0.005f && !string.IsNullOrEmpty(policyStatusTextAnim))
             {
-                policyStatusVisibilityAnim = 0f;
+                Color oldColor = GUI.color;
+                GameFont oldFont = Text.Font;
+                TextAnchor oldAnchor = Text.Anchor;
+                bool oldWrap = Text.WordWrap;
+                GUI.color = UiAnim.WithAlphaMul(statusColor, UiAnim.EaseOutCubic(statusVisibility));
+                Text.Font = GameFont.Small;
+                Text.Anchor = TextAnchor.UpperLeft;
+                Text.WordWrap = true;
+                float slide = (1f - UiAnim.EaseOutCubic(statusVisibility)) * 4f;
+                Widgets.Label(new Rect(textRect.x, textRect.y + 19f + slide, textRect.width, Mathf.Max(10f, textRect.height - 19f)), policyStatusTextAnim);
+                GUI.color = oldColor;
+                Text.Font = oldFont;
+                Text.Anchor = oldAnchor;
+                Text.WordWrap = oldWrap;
             }
-            if (!string.IsNullOrEmpty(policyStatusTextAnim))
+            else if (!hasStatus && statusVisibility <= 0.005f)
             {
-                bool hasStatus = !string.IsNullOrEmpty(status);
-                if (UiAnim.IsRepaint)
-                {
-                    policyStatusVisibilityAnim = UiAnim.Toward01(policyStatusVisibilityAnim, hasStatus ? 1f : 0f, 16f, UiAnim.Dt);
-                    if (Mathf.Abs(policyStatusVisibilityAnim - (hasStatus ? 1f : 0f)) < 0.001f)
-                    {
-                        policyStatusVisibilityAnim = hasStatus ? 1f : 0f;
-                    }
-                }
-                if (hasStatus)
-                {
-                    Color targetColor = GetStatusColor();
-                    if (!policyStatusColorInitialized)
-                    {
-                        policyStatusColor = targetColor;
-                        policyStatusColorInitialized = true;
-                    }
-                    else if (UiAnim.IsRepaint)
-                    {
-                        policyStatusColor = UiAnim.TowardColor(policyStatusColor, targetColor, 18f, UiAnim.Dt);
-                    }
-                }
-                if (policyStatusVisibilityAnim > 0.005f)
-                {
-                    Color oldColor = GUI.color;
-                    GameFont oldFont = Text.Font;
-                    TextAnchor oldAnchor = Text.Anchor;
-                    bool oldWrap = Text.WordWrap;
-                    GUI.color = UiAnim.WithAlphaMul(policyStatusColor, policyStatusVisibilityAnim);
-                    Text.Font = GameFont.Small;
-                    Text.Anchor = TextAnchor.UpperLeft;
-                    Text.WordWrap = true;
-                    Widgets.Label(new Rect(textRect.x, textRect.y + 19f, textRect.width, Mathf.Max(10f, textRect.height - 19f)), policyStatusTextAnim);
-                    GUI.color = oldColor;
-                    Text.Font = oldFont;
-                    Text.Anchor = oldAnchor;
-                    Text.WordWrap = oldWrap;
-                }
-                else if (!hasStatus)
-                {
-                    policyStatusTextAnim = string.Empty;
-                }
+                policyStatusTextAnim = string.Empty;
             }
         }
 

@@ -94,6 +94,7 @@ namespace MoonLightQoL.UI
         };
 
         private Vector2 notificationsScrollPosition;
+        private string notificationsLastTestStatusKey = string.Empty;
 
         private void DrawNotificationsPage(Rect rect)
         {
@@ -164,7 +165,7 @@ namespace MoonLightQoL.UI
             notificationsScrollPosition.y = Mathf.Clamp(notificationsScrollPosition.y, 0f, maxScroll);
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            UiWidgets.BeginScrollView(viewRect, ref notificationsScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref notificationsScrollPosition, contentRect, NotificationsScrollbarId);
             try
             {
                 for (int i = 0; i < cardRects.Length; i++)
@@ -194,8 +195,35 @@ namespace MoonLightQoL.UI
             return y;
         }
 
+        private static bool IsNotificationSubgroupEnabled(int cardIndex)
+        {
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            if (cardIndex == NotificationCardGeneral || cardIndex == NotificationCardActions)
+            {
+                return true;
+            }
+            if (settings == null)
+            {
+                return true;
+            }
+            if (!settings.enableWindowsNotifications)
+            {
+                return false;
+            }
+            if (cardIndex == NotificationCardLetter)
+            {
+                return settings.enableLetterPush;
+            }
+            if (cardIndex == NotificationCardMessage)
+            {
+                return settings.enableMessagePush;
+            }
+            return true;
+        }
+
         private void DrawNotificationCard(int cardIndex, Rect card)
         {
+            float enabledT = UiAnim.Bool(201200 + cardIndex * 2, IsNotificationSubgroupEnabled(cardIndex), 18f);
             switch (cardIndex)
             {
                 case NotificationCardGeneral:
@@ -216,6 +244,12 @@ namespace MoonLightQoL.UI
                 case NotificationCardActions:
                     DrawNotificationActionsCard(card);
                     break;
+            }
+            if (enabledT < 0.995f)
+            {
+                Color dim = UiTheme.Surface;
+                dim.a = (1f - enabledT) * 0.58f;
+                UiWidgets.DrawSurfaceTile(card, dim, 12f);
             }
         }
 
@@ -481,11 +515,28 @@ namespace MoonLightQoL.UI
 
             float statusHeight = Mathf.Max(18f, Text.LineHeightOf(GameFont.Tiny) * 2f + 2f);
             Rect statusRect = new Rect(innerX, y, innerWidth, statusHeight);
-            string clamped = UiText.ClampToLines(display, innerWidth, GameFont.Tiny, 2);
-            UiText.DrawLabel(statusRect, clamped, statusColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
-            if (!string.Equals(clamped, display, StringComparison.Ordinal))
+            string statusKey = ((int)testState).ToString() + "|" + (statusText ?? string.Empty);
+            if (statusKey != notificationsLastTestStatusKey)
             {
-                UiTooltip.Register(statusRect, display);
+                notificationsLastTestStatusKey = statusKey;
+                UiAnim.SetFloat(201300, 0f);
+            }
+            float reveal = UiAnim.Reveal(201300, true, 16f, 24f);
+            Color animatedStatusColor = UiAnim.Color(201301, statusColor, 18f);
+            if (reveal > 0.005f)
+            {
+                float eased = UiAnim.EaseOutCubic(reveal);
+                Color stripColor = UiTheme.SurfaceContainerHigh;
+                stripColor.a *= eased;
+                UiWidgets.DrawSurfaceTile(statusRect, stripColor, 8f);
+                float slide = (1f - eased) * 4f;
+                Rect textRect = new Rect(statusRect.x + 8f, statusRect.y + slide, Mathf.Max(10f, statusRect.width - 16f), statusRect.height);
+                string clamped = UiText.ClampToLines(display, textRect.width, GameFont.Tiny, 2);
+                UiText.DrawLabel(textRect, clamped, UiAnim.WithAlphaMul(animatedStatusColor, eased), TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
+                if (!string.Equals(clamped, display, StringComparison.Ordinal))
+                {
+                    UiTooltip.Register(statusRect, display);
+                }
             }
         }
 

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using MoonLightQoL.UiKit.Core;
 using UnityEngine;
 using Verse;
@@ -16,7 +15,6 @@ namespace MoonLightQoL.UiKit.Styles.Win10
         public static readonly Win10Renderer Instance = new Win10Renderer();
 
         private int draggingSliderId = -1;
-        private readonly Dictionary<int, float> switchAnimationProgress = new Dictionary<int, float>();
 
         private static UiThemeTokens T => UiTheme.Tokens;
 
@@ -287,17 +285,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
         {
             // Windows 10 ToggleSwitch：44×20 圆角胶囊轮廓（关态 2px 描边，开态 Accent 实心）+ 10px 圆形滑块；
             // 空间充足时在开关右侧显示本地化「开 / 关」。
-            float target = value ? 1f : 0f;
-            float animated = switchAnimationProgress.TryGetValue(switchId, out float current) ? current : target;
-            if (UiAnim.IsRepaint)
-            {
-                animated = UiAnim.Toward01(animated, target, 18f, UiAnim.Dt);
-                if (Mathf.Abs(animated - target) < 0.001f)
-                {
-                    animated = target;
-                }
-                switchAnimationProgress[switchId] = animated;
-            }
+            float animated = UiAnim.Bool(switchId, value, 18f);
             float hoverT = UiAnim.State(switchId + 7300, Mouse.IsOver(rect), 22f);
 
             const float trackWidth = 44f;
@@ -354,30 +342,12 @@ namespace MoonLightQoL.UiKit.Styles.Win10
 
         public float DrawSlider(Rect rect, float value, float min, float max, int sliderId)
         {
-            // Windows 10 Slider：2px 利落横轨 + 8×24 竖条手柄（hover 提亮为纯白）。
-            float t = Mathf.InverseLerp(min, max, value);
+            // Windows 10 Slider：2px 利落横轨 + 8×24 竖条手柄（hover 提亮为纯白）；点击跳转平滑，直接拖拽直跟。
             const float handleWidth = 8f;
             const float handleHeight = 24f;
             float trackLeft = rect.x + handleWidth * 0.5f;
             float trackWidth = Mathf.Max(1f, rect.width - handleWidth);
             float centerY = rect.y + rect.height * 0.5f;
-            bool hovered = Mouse.IsOver(rect);
-            bool dragging = draggingSliderId == sliderId;
-            float hoverT = UiAnim.State(sliderId + 7500, hovered || dragging, 22f);
-            UiAnim.State(sliderId + 7600, dragging, 28f);
-
-            float trackY = Round(centerY - 1f);
-            Rect trackRect = new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(trackWidth)), 2f);
-            UiDrawPrimitives.DrawRoundedRect(trackRect, new Color(1f, 1f, 1f, 0.28f + 0.10f * hoverT), 0f);
-            float handleCenter = trackLeft + trackWidth * t;
-            float activeWidth = handleCenter - trackLeft;
-            if (activeWidth > 0.5f)
-            {
-                UiDrawPrimitives.DrawRoundedRect(new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(activeWidth)), 2f), T.AccentFill, 0f);
-            }
-            Color handleColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, hoverT);
-            Rect handleRect = new Rect(Round(handleCenter - handleWidth * 0.5f), Round(centerY - handleHeight * 0.5f), handleWidth, handleHeight);
-            UiDrawPrimitives.DrawRoundedRect(handleRect, handleColor, 0f);
 
             bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
@@ -405,6 +375,32 @@ namespace MoonLightQoL.UiKit.Styles.Win10
                     draggingSliderId = -1;
                 }
             }
+
+            float targetT = Mathf.Clamp01(Mathf.InverseLerp(min, max, value));
+            int animId = sliderId + 7700;
+            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
+            {
+                UiAnim.ResetState(animId);
+            }
+            float t = UiAnim.Float(animId, targetT, 20f);
+
+            bool hovered = Mouse.IsOver(rect);
+            bool dragging = draggingSliderId == sliderId;
+            float hoverT = UiAnim.State(sliderId + 7500, hovered || dragging, 22f);
+            UiAnim.State(sliderId + 7600, dragging, 28f);
+
+            float trackY = Round(centerY - 1f);
+            Rect trackRect = new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(trackWidth)), 2f);
+            UiDrawPrimitives.DrawRoundedRect(trackRect, new Color(1f, 1f, 1f, 0.28f + 0.10f * hoverT), 0f);
+            float handleCenter = trackLeft + trackWidth * t;
+            float activeWidth = handleCenter - trackLeft;
+            if (activeWidth > 0.5f)
+            {
+                UiDrawPrimitives.DrawRoundedRect(new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(activeWidth)), 2f), T.AccentFill, 0f);
+            }
+            Color handleColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, hoverT);
+            Rect handleRect = new Rect(Round(handleCenter - handleWidth * 0.5f), Round(centerY - handleHeight * 0.5f), handleWidth, handleHeight);
+            UiDrawPrimitives.DrawRoundedRect(handleRect, handleColor, 0f);
             return value;
         }
 
@@ -443,55 +439,57 @@ namespace MoonLightQoL.UiKit.Styles.Win10
                 }
             }
 
+            int animId = sliderId + 7800;
+            if (Event.current.type == EventType.MouseDrag && draggingSliderId == sliderId)
+            {
+                UiAnim.ResetState(animId);
+            }
+            float animated = Mathf.Clamp(UiAnim.Float(animId, value, 20f), 0f, count - 1);
+
             UiDrawPrimitives.DrawRoundedRect(trackRect, new Color(1f, 1f, 1f, 0.28f), 0f);
-            if (value > 0)
+            if (animated > 0.0001f)
             {
                 UiDrawPrimitives.DrawRoundedRect(
-                    new Rect(trackRect.x, trackRect.y, Mathf.Max(1f, Round(step * value)), trackRect.height),
+                    new Rect(trackRect.x, trackRect.y, Mathf.Max(1f, Round(step * animated)), trackRect.height),
                     T.AccentFill,
                     0f);
             }
             for (int i = 0; i < count; i++)
             {
-                bool selected = i == value;
                 float x = Round(trackRect.x + step * i);
-                Rect tick = new Rect(x - (selected ? 4f : 1f), Round(centerY - (selected ? 10f : 6f)), selected ? 8f : 2f, selected ? 20f : 12f);
-                UiDrawPrimitives.DrawRoundedRect(tick, selected ? T.OnSurface : T.OnSurfaceVariant, 0f);
+                Rect tick = new Rect(x - 1f, Round(centerY - 6f), 2f, 12f);
+                UiDrawPrimitives.DrawRoundedRect(tick, T.OnSurfaceVariant, 0f);
             }
+            float selectedX = Round(trackRect.x + step * animated);
+            Rect selectedTick = new Rect(selectedX - 4f, Round(centerY - 10f), 8f, 20f);
+            UiDrawPrimitives.DrawRoundedRect(selectedTick, T.OnSurface, 0f);
             return value;
         }
 
         // ── 输入框 ────────────────────────────────────────────
-        public void DrawTextFieldFrame(Rect rect, bool focused, bool valid)
+        public void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId)
         {
-            // Windows 10 TextBox：直角 2px 全边框（静息 rgba(255,255,255,0.40)、hover #FFFFFF、focus Accent），底色 #141414。
+            // Windows 10 TextBox：直角 2px 全边框；hover / focus / error 均平滑过渡。
             Rect r = UiDrawPrimitives.SnapRect(rect);
             Color background = new Color32(20, 20, 20, 255);
-            Color border;
-            if (!valid)
-            {
-                border = T.Error;
-            }
-            else if (focused)
-            {
-                border = T.AccentFill;
-            }
-            else if (Mouse.IsOver(rect))
-            {
-                border = T.ControlStrongStroke;
-            }
-            else
-            {
-                border = T.ControlStroke;
-            }
+            int animId = 1500000 + fieldId * 4;
+            bool hovered = !focused && Mouse.IsOver(rect);
+            float hoverT = UiAnim.State(animId, hovered, 22f);
+            float focusT = UiAnim.State(animId + 1, focused, 20f);
+            float errorT = UiAnim.State(animId + 2, !valid, 22f);
+            Color baseBorder = Color.Lerp(T.ControlStroke, T.ControlStrongStroke, hoverT);
+            Color focusBorder = Color.Lerp(baseBorder, T.AccentFill, focusT);
+            Color border = Color.Lerp(focusBorder, T.Error, errorT);
             UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
         }
 
-        public void DrawNumberFieldFrame(Rect rect)
+        public void DrawNumberFieldFrame(Rect rect, int fieldId)
         {
             Rect r = UiDrawPrimitives.SnapRect(rect);
             Color background = new Color32(20, 20, 20, 255);
-            Color border = Mouse.IsOver(rect) ? T.ControlStrongStroke : T.ControlStroke;
+            int animId = 1500000 + fieldId * 4 + 3;
+            float hoverT = UiAnim.State(animId, Mouse.IsOver(rect), 22f);
+            Color border = Color.Lerp(T.ControlStroke, T.ControlStrongStroke, hoverT);
             UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
         }
     }

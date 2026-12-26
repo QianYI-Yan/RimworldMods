@@ -119,8 +119,8 @@
   <MLQ.NavManyCatsShort>猫箱</MLQ.NavManyCatsShort>
 
   <MLQ.FeaturesTitle>功能开关</MLQ.FeaturesTitle>
-  <MLQ.FeaturesDesc>以下开关仅影响本机行为或界面，默认关闭，不写入存档。</MLQ.FeaturesDesc>
-  <MLQ.FeaturesDetailTip>以下开关从 ModernExpandMenu 迁入并按 RimWorld 1.7 适配，默认关闭；只影响本机行为或界面，不会写入存档。\n• 禁用开发者模式伪翻译：未翻译文本直接显示原文；关闭面板后刷新界面。\n• 跳过创意工坊上传确认等待倒计时：带交互延迟的确认框可立即确认。\n• 强制显示「上传/更新到创意工坊」按钮：跳过开发者模式与作者校验，仍需手动确认上传。\n• 空格键仅暂停、不解除暂停：仍可用其他方式解除暂停。</MLQ.FeaturesDetailTip>
+  <MLQ.FeaturesDesc>本机功能开关，界面动画默认开启、其余默认关闭，不写入存档。</MLQ.FeaturesDesc>
+  <MLQ.FeaturesDetailTip>以下开关仅影响本机行为或界面，不会写入存档；界面动画默认开启，其余默认关闭。\n• 界面动画：统一控制页面、悬停、滑条、输入框、滚动与弹窗过渡；关闭后立即吸附目标值，开启时游戏暂停也流畅。\n• 禁用开发者模式伪翻译：未翻译文本直接显示原文；关闭面板后刷新界面。\n• 跳过创意工坊上传确认等待倒计时：带交互延迟的确认框可立即确认。\n• 强制显示「上传/更新到创意工坊」按钮：跳过开发者模式与作者校验，仍需手动确认上传。\n• 空格键仅暂停、不解除暂停：仍可用其他方式解除暂停。</MLQ.FeaturesDetailTip>
   <MLQ.FeatureDisablePseudoTranslation>禁用开发者模式伪翻译</MLQ.FeatureDisablePseudoTranslation>
   <MLQ.FeatureDisablePseudoTranslationDesc>开启后，开发者模式下未翻译文本直接显示原文，不再替换为带重音的伪翻译字符；关闭面板后刷新界面文本生效。</MLQ.FeatureDisablePseudoTranslationDesc>
   <MLQ.FeatureSkipUploadWait>跳过创意工坊上传确认等待倒计时</MLQ.FeatureSkipUploadWait>
@@ -129,6 +129,8 @@
   <MLQ.FeatureForceWorkshopUploadDesc>在模组列表「更多操作」中强制显示上传/更新入口，跳过开发者模式与工坊作者校验；不会自动上传，点击后仍走原版上传确认流程。</MLQ.FeatureForceWorkshopUploadDesc>
   <MLQ.FeatureSpaceOnlyPauses>空格键仅暂停、不解除暂停</MLQ.FeatureSpaceOnlyPauses>
   <MLQ.FeatureSpaceOnlyPausesDesc>已暂停时再按空格不会解除暂停；使用暂停按钮、取消暂停键位等其他方式仍可恢复正常速度。</MLQ.FeatureSpaceOnlyPausesDesc>
+  <MLQ.FeatureEnableUiAnimations>界面动画</MLQ.FeatureEnableUiAnimations>
+  <MLQ.FeatureEnableUiAnimationsDesc>开启后页面切换、悬停、滑条、输入框、滚动与弹窗等过渡统一由 UiAnim 平滑驱动（游戏暂停时同样流畅）；关闭后所有动画立即吸附目标值。</MLQ.FeatureEnableUiAnimationsDesc>
   <MLQ.FeaturesNote>以上开关写入 ModSettings，不写入存档；仅「禁用开发者模式伪翻译」需关闭面板后生效。</MLQ.FeaturesNote>
 
   <MLQ.SettingsOpenPanelTitle>打开 MoonLight QoL 自由面板</MLQ.SettingsOpenPanelTitle>

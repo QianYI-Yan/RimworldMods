@@ -26,6 +26,7 @@ namespace MoonLightQoL
             Settings = GetSettings<MoonLightQoLSettings>();
             lastPseudoTranslationSetting = Settings.disableDevPseudoTranslation;
             ApplyUiStyleFromSettings();
+            ApplyUiAnimationsFromSettings();
             ManyCatsBridge.Initialize();
             Harmony harmony = new Harmony(PackageId);
             harmony.PatchAll(Assembly.GetExecutingAssembly());
@@ -129,6 +130,11 @@ namespace MoonLightQoL
                 ? UiStyleKind.Win10
                 : UiStyleKind.Material3;
             UiTheme.SetStyle(style);
+        }
+
+        public static void ApplyUiAnimationsFromSettings()
+        {
+            UiAnim.Enabled = Settings == null || Settings.enableUiAnimations;
         }
 
         public static UiStyleKind CurrentUiStyleKind => Settings != null && Settings.UiStyle == UiVisualStyle.Windows10Dark

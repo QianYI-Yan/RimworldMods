@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.7.4
+- 版本：0.7.5
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -296,6 +296,11 @@
     - **Win10 标题栏按钮满高**：`Win10Theme.CaptionButtonHeight` 32f → 36f（与 `TitleBarHeight` 一致），About / README 同步 46×36。
     - **Win10 导航 hover 边界**：`Win10Renderer.DrawNavItem` 移除 `itemRect.x - 8f` / `width + 16f` 硬编码扩展，改用 `SnapRect(itemRect)`。
     - 版本 `About.xml` / `AssemblyInfo.cs`（0.7.4.0）/ README / notes 同步 0.7.4；`dotnet build Source\MoonLightQoL\MoonLightQoL.csproj -c Release` 0 警告 0 错误。
+  - **v0.7.5：通用动画引擎重构 + 9 处缺失动画补齐**：
+    - **UiAnim 动画引擎**：`UiKit/Core/UiAnim.cs` 升级为通用零业务依赖引擎：新增 `Enabled` / `SpeedScale`（钳制 0.25..3）、`BeginFrame()` 帧号戳 + 每 600 帧清理超过 3600 帧未访问的 track；统一托管 `State` / `Bool` / `Float` / `Color` / `Rect` / `Reveal` / `SmoothScroll` / `SetFloat`（基于 `Time.unscaledDeltaTime`，仅 Repaint 推进，首次访问吸附目标；保留旧 API 兼容）；`DoWindowContents` 开头调用 `BeginFrame()`。
+    - **分散状态收口**：`Material3Renderer` / `Win10Renderer` 删除私有 `switchAnimationProgress`，开关改用 `UiAnim.Bool`；`PanelContentUI` 的 `sidebarExpand` / `pageTransition` / `navIndicatorY` 迁移为 `UiAnim.Float(900/901/902)`；`PanelPoliciesPage` 列数混合、`PanelStoragePage` 列数混合 / 启用态、`PanelManyCatsPage` 页签下划线 / 内容过渡迁移为 `UiAnim.Float`。
+    - **9 处动画补齐**：滑块 / 分段滑块点击与档位切换平滑（直接拖拽 ResetState 直跟）；MD3 / Win10 / ManyCats 搜索输入框 hover / focus / error 边框动画（`IUiStyleRenderer.DrawTextFieldFrame` / `DrawNumberFieldFrame` 增加 fieldId）；左上角月亮图标 hover / press / 系统菜单激活高亮（含圆角高亮与新月切口合成色）；通知页总开关 / 信件 / 消息开关关闭时子分组 `UiAnim.Bool` 淡暗、测试结果提示条 `Reveal` + 状态变更重启；ManyCats 搜索清空按钮淡入淡出、命中计数与空状态 `Reveal`、搜索条件变化淡入 + 微位移、列数阈值切换方向过渡；5 个可滚动页面统一平滑滚轮阻尼滚动（`UiDrawPrimitives.BeginScrollView` / `EndScrollView` 接管滚轮并绕过 GUI 内置滚轮，拖动滑块 `SyncScrollImmediate` 零延迟直跟，严格 clamp）；Policies 指标卡 hover 过渡、底部状态提示 `Reveal` + `Color`；MD3 ↔ Win10 风格切换约 0.14s 淡入脉冲（ID 6410）；`PanelFeaturesPage` 新增全局动画开关（`enableUiAnimations` 默认 true，实时写入 `UiAnim.Enabled`）。
+    - **本地化 / 文档**：中英 Keyed 各新增 2 键（`MLQ.FeatureEnableUiAnimations` / `Desc`），218 → 220；更新 `MLQ.FeaturesDesc` / `FeaturesDetailTip` 默认开启说明；About / README / AssemblyInfo（0.7.5.0）/ notes 同步 0.7.5。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

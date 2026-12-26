@@ -94,10 +94,7 @@ namespace MoonLightQoL.UI
         private object manyCatsLayoutLanguage;
         private int manyCatsLayoutColorCount = -1;
         private float manyCatsLayoutToggleWidth = -1f;
-        private float manyCatsTabIndicatorCenterX;
-        private float manyCatsTabIndicatorWidth;
-        private bool manyCatsTabIndicatorInitialized;
-        private float manyCatsContentTransition = 1f;
+        private int manyCatsLastColumnCount = -1;
         private int manyCatsContentSlideDirection = 1;
         private string manyCatsSearchQuery = string.Empty;
         private List<ManyCatsRow> manyCatsSearchRows;
@@ -146,7 +143,7 @@ namespace MoonLightQoL.UI
                         manyCatsTabIndex = i;
                         manyCatsScrollPosition = Vector2.zero;
                         manyCatsContentSlideDirection = i > oldIndex ? 1 : -1;
-                        manyCatsContentTransition = 0f;
+                        UiAnim.SetFloat(77922, 0f);
                         InvalidateManyCatsLayout();
                     }
                 }
@@ -155,18 +152,9 @@ namespace MoonLightQoL.UI
             Rect selectedTabRect = tabRects[selectedTab];
             float targetCenterX = selectedTabRect.center.x;
             float targetIndicatorWidth = UiWidgets.TabIndicatorWidth(selectedTabRect, ManyCatsText(ManyCatsTabKeys[selectedTab], true));
-            if (!manyCatsTabIndicatorInitialized)
-            {
-                manyCatsTabIndicatorCenterX = targetCenterX;
-                manyCatsTabIndicatorWidth = targetIndicatorWidth;
-                manyCatsTabIndicatorInitialized = true;
-            }
-            else if (UiAnim.IsRepaint)
-            {
-                manyCatsTabIndicatorCenterX = UiAnim.Toward(manyCatsTabIndicatorCenterX, targetCenterX, 18f, UiAnim.Dt);
-                manyCatsTabIndicatorWidth = UiAnim.Toward(manyCatsTabIndicatorWidth, targetIndicatorWidth, 18f, UiAnim.Dt);
-            }
-            UiWidgets.DrawTabIndicator(tabRow, manyCatsTabIndicatorCenterX, manyCatsTabIndicatorWidth, 1f);
+            float tabIndicatorCenterX = UiAnim.Float(77920, targetCenterX, 18f);
+            float tabIndicatorWidth = UiAnim.Float(77921, targetIndicatorWidth, 18f);
+            UiWidgets.DrawTabIndicator(tabRow, tabIndicatorCenterX, tabIndicatorWidth, 1f);
             y += tabRow.height + 10f;
 
             Rect scrollRect = new Rect(rect.x, y, rect.width, Mathf.Max(0f, rect.yMax - y));
@@ -194,23 +182,41 @@ namespace MoonLightQoL.UI
                 OnManyCatsSearchChanged();
             }
 
-            if (IsManyCatsSearchActive)
+            bool searching = IsManyCatsSearchActive;
+            float countReveal = UiAnim.Reveal(77924, searching, 18f, 22f);
+            if (searching)
             {
                 EnsureManyCatsSearchResults();
-                DrawLabelVerticallyCentered(
-                    countRect,
-                    "MLQ.ManyCatsSearchMatches".Translate(manyCatsSearchMatchCount),
-                    UiTheme.OnSurfaceVariant,
-                    TextAnchor.MiddleRight,
-                    GameFont.Tiny);
+                if (countReveal > 0.005f)
+                {
+                    float eased = UiAnim.EaseOutCubic(countReveal);
+                    Color countColor = UiAnim.WithAlphaMul(UiTheme.OnSurfaceVariant, eased);
+                    DrawLabelVerticallyCentered(
+                        new Rect(countRect.x, countRect.y + (1f - eased) * 4f, countRect.width, countRect.height),
+                        "MLQ.ManyCatsSearchMatches".Translate(manyCatsSearchMatchCount),
+                        countColor,
+                        TextAnchor.MiddleRight,
+                        GameFont.Tiny);
+                }
             }
-            bool canClear = IsManyCatsSearchActive;
-            if (DrawMiniButton(clearRect, "MLQ.ManyCatsSearchClear".Translate(), canClear, 77901))
+            bool canClear = searching;
+            float clearReveal = UiAnim.Reveal(77923, canClear, 18f, 22f);
+            if (clearReveal > 0.005f)
             {
-                manyCatsSearchQuery = string.Empty;
-                OnManyCatsSearchChanged();
+                float oldGlobalAlpha = UiTheme.GlobalAlpha;
+                UiTheme.GlobalAlpha = oldGlobalAlpha * UiAnim.EaseOutCubic(clearReveal);
+                bool clearClicked = DrawMiniButton(clearRect, "MLQ.ManyCatsSearchClear".Translate(), canClear, 77901);
+                UiTheme.GlobalAlpha = oldGlobalAlpha;
+                if (clearReveal > 0.5f)
+                {
+                    UiTooltip.Register(clearRect, "MLQ.ManyCatsSearchClearTip".Translate());
+                }
+                if (clearClicked && canClear)
+                {
+                    manyCatsSearchQuery = string.Empty;
+                    OnManyCatsSearchChanged();
+                }
             }
-            UiTooltip.Register(clearRect, "MLQ.ManyCatsSearchClearTip".Translate());
             return rowHeight;
         }
 
@@ -222,7 +228,9 @@ namespace MoonLightQoL.UI
             manyCatsSearchMatchCount = 0;
             manyCatsScrollPosition.y = 0f;
             manyCatsContentSlideDirection = 1;
-            manyCatsContentTransition = 0f;
+            UiAnim.SetFloat(77922, 0f);
+            UiAnim.SetFloat(77924, 0f);
+            UiAnim.SetFloat(77925, 0f);
             InvalidateManyCatsLayout();
         }
 
@@ -332,14 +340,17 @@ namespace MoonLightQoL.UI
             {
                 rows = GetManyCatsRows(manyCatsTabIndex);
             }
-            if (rows == null || rows.Count == 0)
+            bool empty = rows == null || rows.Count == 0;
+            float emptyReveal = UiAnim.Reveal(77925, searching && empty, 18f, 22f);
+            if (empty)
             {
-                if (searching)
+                if (searching && emptyReveal > 0.005f)
                 {
+                    float eased = UiAnim.EaseOutCubic(emptyReveal);
                     UiText.DrawLabel(
-                        new Rect(viewRect.x + 8f, viewRect.y + Mathf.Max(16f, viewRect.height * 0.28f), Mathf.Max(20f, viewRect.width - 16f), 28f),
+                        new Rect(viewRect.x + 8f, viewRect.y + Mathf.Max(16f, viewRect.height * 0.28f) + (1f - eased) * 4f, Mathf.Max(20f, viewRect.width - 16f), 28f),
                         "MLQ.ManyCatsSearchEmpty".Translate(),
-                        UiTheme.OnSurfaceVariant,
+                        UiAnim.WithAlphaMul(UiTheme.OnSurfaceVariant, eased),
                         TextAnchor.MiddleCenter,
                         GameFont.Tiny);
                 }
@@ -347,6 +358,15 @@ namespace MoonLightQoL.UI
             }
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
             int columns = ManyCatsColumnsForWidth(contentWidth);
+            if (manyCatsLastColumnCount != columns)
+            {
+                if (manyCatsLastColumnCount > 0)
+                {
+                    manyCatsContentSlideDirection = columns > manyCatsLastColumnCount ? 1 : -1;
+                    UiAnim.SetFloat(77922, 0f);
+                }
+                manyCatsLastColumnCount = columns;
+            }
             float columnWidth = columns > 1
                 ? Mathf.Max(120f, (contentWidth - ManyCatsRowGap * (columns - 1)) / columns)
                 : contentWidth;
@@ -357,20 +377,17 @@ namespace MoonLightQoL.UI
             manyCatsScrollPosition.x = 0f;
             manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
 
-            if (UiAnim.IsRepaint && manyCatsContentTransition < 1f)
-            {
-                manyCatsContentTransition = Mathf.Min(1f, manyCatsContentTransition + UiAnim.Dt / 0.18f);
-            }
-            float easedTransition = UiAnim.EaseOutCubic(manyCatsContentTransition);
-            float slideX = manyCatsContentTransition >= 0.999f
+            float contentTransition = UiAnim.Float(77922, 1f, 20f);
+            float easedTransition = UiAnim.EaseOutCubic(contentTransition);
+            float slideX = contentTransition >= 0.999f
                 ? 0f
                 : manyCatsContentSlideDirection * (1f - easedTransition) * 12f;
-            float fadeAlpha = manyCatsContentTransition >= 0.999f
+            float fadeAlpha = contentTransition >= 0.999f
                 ? 0f
                 : (1f - easedTransition) * 0.55f;
 
             Rect contentRect = new Rect(0f, 0f, contentWidth, totalHeight);
-            UiWidgets.BeginScrollView(viewRect, ref manyCatsScrollPosition, contentRect);
+            UiWidgets.BeginScrollView(viewRect, ref manyCatsScrollPosition, contentRect, 5112);
             try
             {
                 manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);

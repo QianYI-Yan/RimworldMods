@@ -119,8 +119,8 @@
   <MLQ.NavManyCatsShort>ManyCats</MLQ.NavManyCatsShort>
 
   <MLQ.FeaturesTitle>Feature Switches</MLQ.FeaturesTitle>
-  <MLQ.FeaturesDesc>Local-only switches, all off by default; nothing is written to saves.</MLQ.FeaturesDesc>
-  <MLQ.FeaturesDetailTip>These switches were moved from ModernExpandMenu and adapted for RimWorld 1.7. They are off by default and only affect local behavior or UI; they never write to saves.\n• Disable developer-mode pseudo-translation: missing translations show the original text; UI refreshes after closing the panel.\n• Skip Workshop upload confirmation delay: confirmation dialogs with an interaction delay can be accepted immediately.\n• Force show Upload/Update to Workshop button: bypasses developer mode and author checks; uploading still requires manual confirmation.\n• Space only pauses, never unpauses: other ways to unpause still work.</MLQ.FeaturesDetailTip>
+  <MLQ.FeaturesDesc>Local-only switches; UI animations are on by default, the rest are off; nothing is written to saves.</MLQ.FeaturesDesc>
+  <MLQ.FeaturesDetailTip>These switches only affect local behavior or UI and never write to saves. UI animations are on by default; the other switches are off by default.\n• UI animations: drives transitions for pages, hover states, sliders, text fields, scrolling and dialogs. Off snaps everything to its target immediately; on stays smooth even while paused.\n• Disable developer-mode pseudo-translation: missing translations show the original text; UI refreshes after closing the panel.\n• Skip Workshop upload confirmation delay: confirmation dialogs with an interaction delay can be accepted immediately.\n• Force show Upload/Update to Workshop button: bypasses developer mode and author checks; uploading still requires manual confirmation.\n• Space only pauses, never unpauses: other ways to unpause still work.</MLQ.FeaturesDetailTip>
   <MLQ.FeatureDisablePseudoTranslation>Disable developer-mode pseudo-translation</MLQ.FeatureDisablePseudoTranslation>
   <MLQ.FeatureDisablePseudoTranslationDesc>In developer mode, missing translations show the original text instead of accented pseudo-translation characters. UI text refreshes after closing this panel.</MLQ.FeatureDisablePseudoTranslationDesc>
   <MLQ.FeatureSkipUploadWait>Skip Workshop upload confirmation delay</MLQ.FeatureSkipUploadWait>
@@ -129,6 +129,8 @@
   <MLQ.FeatureForceWorkshopUploadDesc>Always shows the upload/update entry in the mod list More Actions menu, bypassing developer mode and Workshop author checks. Nothing is uploaded automatically; clicking still follows the vanilla confirmation and upload flow.</MLQ.FeatureForceWorkshopUploadDesc>
   <MLQ.FeatureSpaceOnlyPauses>Space only pauses, never unpauses</MLQ.FeatureSpaceOnlyPauses>
   <MLQ.FeatureSpaceOnlyPausesDesc>Pressing Space while paused no longer unpauses the game. Other ways to unpause, such as the pause button or the unpause key binding, still work normally.</MLQ.FeatureSpaceOnlyPausesDesc>
+  <MLQ.FeatureEnableUiAnimations>UI animations</MLQ.FeatureEnableUiAnimations>
+  <MLQ.FeatureEnableUiAnimationsDesc>When enabled, transitions for pages, hover states, sliders, text fields, scrolling and dialogs are smoothly driven by UiAnim (still fluid while paused). When disabled, every animation snaps to its target immediately.</MLQ.FeatureEnableUiAnimationsDesc>
   <MLQ.FeaturesNote>Saved in ModSettings, not in saves. Only the pseudo-translation switch needs closing the panel to take effect.</MLQ.FeaturesNote>
 
   <MLQ.SettingsOpenPanelTitle>Open MoonLight QoL Free Panel</MLQ.SettingsOpenPanelTitle>

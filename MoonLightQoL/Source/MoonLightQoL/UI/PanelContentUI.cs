@@ -60,7 +60,6 @@ namespace MoonLightQoL.UI
         private const float GridGap = 12f;
         private const float BottomBarHeight = 68f;
         private const float StorageCardPadding = 16f;
-        private const float PageTransitionDuration = 0.22f;
         private const float LayoutMorphSpeed = 11f;
         private const float PolicyReflowSpeed = 16f;
 
@@ -72,18 +71,8 @@ namespace MoonLightQoL.UI
         private Vector2 policyScrollPosition;
         private Vector2 storageScrollPosition;
         private PanelPage currentPage = PanelPage.Policies;
-        private float sidebarExpand;
-        private float pageTransition = 1f;
         private int pageSlideDirection = 1;
-        private float navIndicatorY;
-        private bool navIndicatorInitialized;
-        private float policyColumnsBlend;
-        private float storageColumnsBlend;
-        private float storageEnabledAnim = 1f;
         private string policyStatusTextAnim = string.Empty;
-        private float policyStatusVisibilityAnim;
-        private Color policyStatusColor = UiTheme.OnSurfaceVariant;
-        private bool policyStatusColorInitialized;
         private string policySnapshotStatusText = string.Empty;
         private bool policySnapshotStatusError;
 
@@ -113,19 +102,13 @@ namespace MoonLightQoL.UI
             }
 
             bool expandedTarget = contentRect.width >= SidebarExpandedBreakpoint;
-            if (UiAnim.IsRepaint)
-            {
-                sidebarExpand = UiAnim.Toward01(sidebarExpand, expandedTarget ? 1f : 0f, 12f, UiAnim.Dt);
-                if (pageTransition < 1f)
-                {
-                    pageTransition = Mathf.Min(1f, pageTransition + UiAnim.Dt / PageTransitionDuration);
-                }
-            }
+            float sidebarExpand = UiAnim.Float(900, expandedTarget ? 1f : 0f, 12f);
 
             float navT = UiAnim.SmoothStep(sidebarExpand);
             float navWidth = Mathf.Lerp(SidebarCompactWidth, SidebarExpandedWidth, navT);
             Rect navRect = new Rect(contentRect.x, contentRect.y, navWidth, contentRect.height);
             DrawNavigation(navRect, navT);
+            float pageTransition = UiAnim.Float(901, 1f, 18f);
 
             float navGap = UiTheme.NavContentGap;
             Rect mainRect = new Rect(
@@ -236,19 +219,7 @@ namespace MoonLightQoL.UI
             }
 
             float targetIndicatorY = itemRects[selectedIndex].y;
-            if (!navIndicatorInitialized)
-            {
-                navIndicatorY = targetIndicatorY;
-                navIndicatorInitialized = true;
-            }
-            else if (UiAnim.IsRepaint)
-            {
-                navIndicatorY = UiAnim.Toward(navIndicatorY, targetIndicatorY, 18f, UiAnim.Dt);
-                if (Mathf.Abs(navIndicatorY - targetIndicatorY) < 0.05f)
-                {
-                    navIndicatorY = targetIndicatorY;
-                }
-            }
+            float navIndicatorY = UiAnim.Float(902, targetIndicatorY, 18f);
             Rect indicatorItemRect = new Rect(rect.x + 8f, navIndicatorY, itemWidth, itemHeight);
             // 选中指示器由渲染器统一绘制（支持跨导航项垂直平滑滑动）。
             UiWidgets.DrawNavIndicator(rect, indicatorItemRect, t, 1f);
@@ -323,7 +294,7 @@ namespace MoonLightQoL.UI
             if (Widgets.ButtonInvisible(itemRect) && currentPage != page)
             {
                 pageSlideDirection = pageIndex > (int)currentPage ? 1 : -1;
-                pageTransition = 0f;
+                UiAnim.SetFloat(901, 0f);
                 currentPage = page;
             }
         }

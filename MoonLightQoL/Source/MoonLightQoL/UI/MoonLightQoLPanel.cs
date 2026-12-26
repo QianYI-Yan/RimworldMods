@@ -479,8 +479,9 @@ namespace MoonLightQoL.UI
         {
             base.PostOpen();
             UiAnim.ResetAll();
-            navIndicatorInitialized = false;
-            manyCatsTabIndicatorInitialized = false;
+            manyCatsLastColumnCount = -1;
+            manyCatsContentSlideDirection = 1;
+            notificationsLastTestStatusKey = string.Empty;
             keyboardMode = WindowKeyboardMode.None;
             EnsureScanned();
             StartOpenAnimation();
@@ -537,6 +538,7 @@ namespace MoonLightQoL.UI
                 return;
             }
 
+            UiAnim.BeginFrame();
             UiTooltip.BeginFrame();
 
             const float border = 1f;
@@ -644,6 +646,15 @@ namespace MoonLightQoL.UI
                 {
                     DrawPanelContent(body);
                 }
+            }
+
+            // MD3 ↔ Win10 风格切换：约 0.14s 的轻盈过渡脉冲，避免整窗 1 帧硬闪。
+            float stylePulse = UiAnim.Float(6410, 1f, 28f);
+            if (Event.current.type == EventType.Repaint && stylePulse < 0.999f)
+            {
+                Color pulse = Color.Lerp(UiTheme.Surface, UiTheme.OnSurface, 0.25f);
+                pulse.a = (1f - stylePulse) * 0.16f;
+                Widgets.DrawRectFast(innerCard, pulse);
             }
 
             UiTooltip.DrawOverlay(innerCard);
@@ -914,6 +925,7 @@ namespace MoonLightQoL.UI
             if (Widgets.ButtonInvisible(rect))
             {
                 MoonLightQoLMod.ToggleUiStyle();
+                UiAnim.SetFloat(6410, 0f);
                 Event.current.Use();
             }
         }
@@ -927,9 +939,31 @@ namespace MoonLightQoL.UI
                 Mathf.Round(titleBar.y + (titleBar.height - iconSize) * 0.5f),
                 iconSize,
                 iconSize);
-            UiWidgets.DrawRoundedRect(iconRect, UiTheme.Primary, iconSize * 0.5f);
+            Rect iconHitRect = new Rect(iconX - 6f, titleBar.y, iconSize + 12f, titleBar.height);
+
+            bool interactive = !windowAnimating && !closing;
+            bool hovered = interactive && Mouse.IsOver(iconHitRect);
+            bool menuOpen = Find.WindowStack != null && Find.WindowStack.WindowOfType<SystemMenuWindow>() != null;
+            float hoverT = UiAnim.State(6405, hovered || menuOpen, 22f);
+            float pressT = UiAnim.State(6406, hovered && Input.GetMouseButton(0), 32f);
+            float activeT = UiAnim.State(6407, menuOpen, 18f);
+            Color highlight = Color.Lerp(UiTheme.HoverStateLayer, UiTheme.SecondaryContainer, activeT);
+            highlight.a = Mathf.Lerp(highlight.a, Mathf.Max(highlight.a, 0.24f), pressT);
+            highlight.a *= Mathf.Max(hoverT, activeT);
+            if (highlight.a > 0.002f)
+            {
+                UiWidgets.DrawRoundedRect(iconHitRect, highlight, UiTheme.ControlCornerRadius);
+            }
+            Color cutoutColor = new Color(
+                Mathf.Lerp(titleBarColor.r, highlight.r, highlight.a),
+                Mathf.Lerp(titleBarColor.g, highlight.g, highlight.a),
+                Mathf.Lerp(titleBarColor.b, highlight.b, highlight.a),
+                titleBarColor.a);
+
+            Color iconColor = Color.Lerp(UiTheme.Primary, Color.Lerp(UiTheme.Primary, UiTheme.OnSurface, 0.45f), Mathf.Clamp01(pressT * 0.6f + hoverT * 0.18f));
+            UiWidgets.DrawRoundedRect(iconRect, iconColor, iconSize * 0.5f);
             Rect cutout = new Rect(iconRect.x + 7f, iconRect.y - 3f, 18f, 18f);
-            UiWidgets.DrawRoundedRect(cutout, titleBarColor, 9f);
+            UiWidgets.DrawRoundedRect(cutout, cutoutColor, 9f);
 
             float textX = iconRect.xMax + 12f;
             float textWidth = Mathf.Max(40f, titleAreaMaxX - textX);
@@ -942,7 +976,7 @@ namespace MoonLightQoL.UI
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.WordWrap = true;
-            return new Rect(iconX - 6f, titleBar.y, iconSize + 12f, titleBar.height);
+            return iconHitRect;
         }
 
         private void DrawGlyph(Rect rect, Texture2D glyph, Color color)
