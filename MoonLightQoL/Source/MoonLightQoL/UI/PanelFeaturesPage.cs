@@ -60,31 +60,18 @@ namespace MoonLightQoL.UI
             };
 
             int columns = FeaturesColumnsForWidth(contentWidth);
-            float cardWidth = (contentWidth - gap * (columns - 1)) / columns;
-            float[] heights = new float[labelKeys.Length];
-            for (int i = 0; i < heights.Length; i++)
-            {
-                heights[i] = MeasureFeatureCardHeight(cardWidth, labelKeys[i], descKeys[i]);
-            }
-
-            Rect[] cardRects = new Rect[labelKeys.Length];
-            float y = 0f;
-            for (int start = 0; start < labelKeys.Length; start += columns)
-            {
-                int count = Mathf.Min(columns, labelKeys.Length - start);
-                float rowHeight = 0f;
-                for (int k = 0; k < count; k++)
-                {
-                    rowHeight = Mathf.Max(rowHeight, heights[start + k]);
-                }
-                for (int k = 0; k < count; k++)
-                {
-                    cardRects[start + k] = new Rect(k * (cardWidth + gap), y, cardWidth, rowHeight);
-                }
-                y += rowHeight + gap;
-            }
+            UiFlowLayout.ComputeColumns(contentWidth, columns, gap, null, null, featuresSlotWidths);
+            float cardWidth = featuresSlotWidths[0];
             float noteHeight = UiText.CalcCaptionHeight("MLQ.FeaturesNote".Translate(), contentWidth - FeatureCardPadding * 2f) + FeatureCardPadding * 2f;
-            float totalHeight = y + noteHeight;
+
+            featuresFlowItems.Clear();
+            for (int i = 0; i < labelKeys.Length; i++)
+            {
+                featuresFlowItems.Add(new UiFlowItem(MeasureFeatureCardHeight(cardWidth, labelKeys[i], descKeys[i])));
+            }
+            featuresFlowItems.Add(new UiFlowItem(noteHeight, fullWidth: true));
+            featuresFlow.Update(contentWidth, columns, featuresFlowItems, gap);
+            float totalHeight = Mathf.Max(1f, featuresFlow.EffectiveHeight);
 
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
             featuresScrollPosition.x = 0f;
@@ -96,23 +83,49 @@ namespace MoonLightQoL.UI
             {
                 for (int i = 0; i < labelKeys.Length; i++)
                 {
-                    Rect card = cardRects[i];
-                    bool newValue = DrawFeatureCard(card, labelKeys[i], descKeys[i], values[i], 76010 + i);
+                    Rect drawRect = featuresFlow.DrawRect(i);
+                    Rect targetRect = featuresFlow.TargetRect(i);
+                    UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+                    bool newValue;
+                    GUI.BeginGroup(drawRect);
+                    try
+                    {
+                        newValue = DrawFeatureCardContent(
+                            UiFlowLayout.LocalContentRect(targetRect),
+                            labelKeys[i],
+                            descKeys[i],
+                            values[i],
+                            76010 + i);
+                    }
+                    finally
+                    {
+                        GUI.EndGroup();
+                    }
                     if (newValue != values[i] && MoonLightQoLMod.Settings != null)
                     {
                         ApplyFeatureSetting(i, newValue);
                     }
                 }
 
-                Rect noteRect = new Rect(0f, y, contentWidth, noteHeight);
-                UiWidgets.DrawCard(noteRect, UiTheme.SurfaceContainer, 12f);
-                UiText.DrawWrappedCaption(
-                    new Rect(
-                        noteRect.x + FeatureCardPadding,
-                        noteRect.y + FeatureCardPadding,
-                        noteRect.width - FeatureCardPadding * 2f,
-                        noteRect.height - FeatureCardPadding * 2f),
-                    "MLQ.FeaturesNote".Translate());
+                Rect noteDrawRect = featuresFlow.DrawRect(labelKeys.Length);
+                Rect noteTargetRect = featuresFlow.TargetRect(labelKeys.Length);
+                UiWidgets.DrawCard(noteDrawRect, UiTheme.SurfaceContainer, 12f);
+                GUI.BeginGroup(noteDrawRect);
+                try
+                {
+                    Rect noteContent = UiFlowLayout.LocalContentRect(noteTargetRect);
+                    UiText.DrawWrappedCaption(
+                        new Rect(
+                            noteContent.x + FeatureCardPadding,
+                            noteContent.y + FeatureCardPadding,
+                            Mathf.Max(1f, noteContent.width - FeatureCardPadding * 2f),
+                            Mathf.Max(1f, noteContent.height - FeatureCardPadding * 2f)),
+                        "MLQ.FeaturesNote".Translate());
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
             }
             finally
             {
@@ -157,9 +170,8 @@ namespace MoonLightQoL.UI
             return y + FeatureCardPadding;
         }
 
-        private bool DrawFeatureCard(Rect card, string labelKey, string descKey, bool value, int switchId)
+        private bool DrawFeatureCardContent(Rect card, string labelKey, string descKey, bool value, int switchId)
         {
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + FeatureCardPadding;
             float innerWidth = Mathf.Max(40f, card.width - FeatureCardPadding * 2f);
             float y = card.y + FeatureCardPadding;

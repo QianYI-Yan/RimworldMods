@@ -20,6 +20,7 @@
     <Compile Include="UiKit\Core\UiWidgets.cs" />
     <Compile Include="UiKit\Core\UiText.cs" />
     <Compile Include="UiKit\Core\UiAnim.cs" />
+    <Compile Include="UiKit\Core\UiFlowLayout.cs" />
     <Compile Include="UiKit\Core\UiTooltip.cs" />
     <Compile Include="UiKit\Core\Dialog_UiConfirm.cs" />
     <Compile Include="UiKit\Styles\Material3\Material3Theme.cs" />

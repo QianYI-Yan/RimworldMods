@@ -136,9 +136,10 @@
   <MLQ.FeatureEnableUiAnimations>界面动画</MLQ.FeatureEnableUiAnimations>
   <MLQ.FeatureEnableUiAnimationsDesc>开启后页面切换、悬停、滑条、输入框、滚动与弹窗等过渡统一由 UiAnim 平滑驱动（游戏暂停时同样流畅）；关闭后所有动画立即吸附目标值。</MLQ.FeatureEnableUiAnimationsDesc>
   <MLQ.FeatureConfirmAltF4Quit>Alt+F4 退出游戏二次确认</MLQ.FeatureConfirmAltF4Quit>
-  <MLQ.FeatureConfirmAltF4QuitDesc>开启后，通过 Alt+F4 或窗口关闭按钮退出游戏时会弹出风格化二次确认框，避免误按直接关闭游戏；游戏内正常菜单退出不受影响。</MLQ.FeatureConfirmAltF4QuitDesc>
+  <MLQ.FeatureConfirmAltF4QuitDesc>开启后，通过 Alt+F4 或窗口关闭按钮退出游戏时会弹出风格化二次确认框，避免误按直接关闭游戏；游戏内正常菜单退出与系统关机 / 注销不受影响。</MLQ.FeatureConfirmAltF4QuitDesc>
   <MLQ.QuitConfirmTitle>确认退出游戏？</MLQ.QuitConfirmTitle>
   <MLQ.QuitConfirmText>通过 Alt+F4 或窗口关闭按钮退出游戏可能丢失尚未保存的进度。\n确定要退出 RimWorld 吗？</MLQ.QuitConfirmText>
+  <MLQ.QuitConfirmTextMenu>确定要退出 RimWorld 吗？</MLQ.QuitConfirmTextMenu>
   <MLQ.QuitConfirmExit>退出游戏</MLQ.QuitConfirmExit>
   <MLQ.FeaturesNote>以上开关写入 ModSettings，不写入存档；仅「禁用开发者模式伪翻译」需关闭面板后生效。</MLQ.FeaturesNote>
 

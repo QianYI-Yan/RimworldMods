@@ -27,28 +27,17 @@ namespace MoonLightQoL.UI
         private void DrawStorageContent(Rect viewRect)
         {
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
-            bool twoColumnTarget = contentWidth >= StorageTwoColumnBreakpoint;
-            float storageColumnsBlend = UiAnim.Float(5190, twoColumnTarget ? 1f : 0f, LayoutMorphSpeed);
+            int columns = contentWidth >= StorageTwoColumnBreakpoint ? 2 : 1;
+            float[] weights = columns == 2 ? StorageColumnWeights : null;
+            UiFlowLayout.ComputeColumns(contentWidth, columns, GridGap, weights, null, storageSlotWidths);
+            float cardWidth = columns == 2 ? storageSlotWidths[0] : Mathf.Round(contentWidth);
+            float infoWidth = columns == 2 ? storageSlotWidths[1] : Mathf.Round(contentWidth);
 
-            float gap = GridGap;
-            float mainSingleHeight = MeasureStorageMainCardHeight(contentWidth);
-            float infoSingleHeight = MeasureStorageInfoCardHeight(contentWidth);
-            Rect mainSingle = new Rect(0f, 0f, contentWidth, mainSingleHeight);
-            Rect infoSingle = new Rect(0f, mainSingleHeight + gap, contentWidth, infoSingleHeight);
-
-            float mainTwoWidth = Mathf.Round((contentWidth - gap) * 0.54f);
-            float infoTwoWidth = contentWidth - gap - mainTwoWidth;
-            float twoHeight = Mathf.Max(MeasureStorageMainCardHeight(mainTwoWidth), MeasureStorageInfoCardHeight(infoTwoWidth));
-            Rect mainTwo = new Rect(0f, 0f, mainTwoWidth, twoHeight);
-            Rect infoTwo = new Rect(mainTwoWidth + gap, 0f, infoTwoWidth, twoHeight);
-
-            Rect mainRect = LerpRect(mainSingle, mainTwo, storageColumnsBlend);
-            Rect infoRect = LerpRect(infoSingle, infoTwo, storageColumnsBlend);
-            float mainTargetHeight = Mathf.Max(mainRect.height, MeasureStorageMainCardHeight(mainRect.width));
-            float infoTargetHeight = Mathf.Max(infoRect.height, MeasureStorageInfoCardHeight(infoRect.width));
-            Rect mainAnimated = new Rect(mainRect.x, mainRect.y, mainRect.width, UiAnim.Float(5192, mainTargetHeight, 14f));
-            Rect infoAnimated = new Rect(infoRect.x, infoRect.y, infoRect.width, UiAnim.Float(5193, infoTargetHeight, 14f));
-            float totalHeight = Mathf.Max(mainAnimated.yMax, infoAnimated.yMax);
+            storageFlowItems.Clear();
+            storageFlowItems.Add(new UiFlowItem(MeasureStorageMainCardHeight(cardWidth)));
+            storageFlowItems.Add(new UiFlowItem(MeasureStorageInfoCardHeight(infoWidth)));
+            storageFlow.Update(contentWidth, columns, storageFlowItems, GridGap, weights);
+            float totalHeight = Mathf.Max(1f, storageFlow.EffectiveHeight);
 
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
             storageScrollPosition.x = 0f;
@@ -58,39 +47,34 @@ namespace MoonLightQoL.UI
             UiWidgets.BeginScrollView(viewRect, ref storageScrollPosition, contentRect, 5102);
             try
             {
-                // 卡片内容按目标高度绘制、容器按动画高度裁切，让高度过渡平滑且内容不越出卡片。
-                GUI.BeginGroup(mainAnimated);
-                try
+                for (int i = 0; i < 2; i++)
                 {
-                    DrawStorageMainCard(new Rect(0f, 0f, mainAnimated.width, mainTargetHeight));
-                }
-                finally
-                {
-                    GUI.EndGroup();
-                }
-                GUI.BeginGroup(infoAnimated);
-                try
-                {
-                    DrawStorageInfoCard(new Rect(0f, 0f, infoAnimated.width, infoTargetHeight));
-                }
-                finally
-                {
-                    GUI.EndGroup();
+                    Rect drawRect = storageFlow.DrawRect(i);
+                    Rect targetRect = storageFlow.TargetRect(i);
+                    UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+                    GUI.BeginGroup(drawRect);
+                    try
+                    {
+                        Rect contentRectLocal = UiFlowLayout.LocalContentRect(targetRect);
+                        if (i == 0)
+                        {
+                            DrawStorageMainCardContent(contentRectLocal);
+                        }
+                        else
+                        {
+                            DrawStorageInfoCardContent(contentRectLocal);
+                        }
+                    }
+                    finally
+                    {
+                        GUI.EndGroup();
+                    }
                 }
             }
             finally
             {
                 UiWidgets.EndScrollView(viewRect, ref storageScrollPosition, totalHeight, 5102, 8f);
             }
-        }
-
-        private static Rect LerpRect(Rect from, Rect to, float t)
-        {
-            return new Rect(
-                Mathf.Lerp(from.x, to.x, t),
-                Mathf.Lerp(from.y, to.y, t),
-                Mathf.Lerp(from.width, to.width, t),
-                Mathf.Lerp(from.height, to.height, t));
         }
 
         private bool IsStorageResetEnabled()
@@ -132,9 +116,8 @@ namespace MoonLightQoL.UI
             return 12f + 20f + 4f + UiText.CalcCaptionHeight("MLQ.StorageResetCommandDesc".Translate(), textWidth) + 12f;
         }
 
-        private void DrawStorageMainCard(Rect card)
+        private void DrawStorageMainCardContent(Rect card)
         {
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + StorageCardPadding;
             float innerWidth = card.width - StorageCardPadding * 2f;
             float y = card.y + StorageCardPadding;
@@ -200,9 +183,8 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private void DrawStorageInfoCard(Rect card)
+        private void DrawStorageInfoCardContent(Rect card)
         {
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + StorageCardPadding;
             float innerWidth = card.width - StorageCardPadding * 2f;
             float y = card.y + StorageCardPadding;

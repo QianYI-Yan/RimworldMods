@@ -24,21 +24,13 @@ namespace MoonLightQoL.UI
         private readonly MoonLightQoLPanel owner;
         private readonly Rect targetScreenRect;
         private readonly Vector2 menuSize;
-        private readonly bool openedFromAppIcon;
-        private readonly float openedTime;
-        private readonly int openedFrame;
         private readonly int openAnimId;
         private bool closedByAction;
-        private bool waitForMouseRelease;
 
         public SystemMenuWindow(MoonLightQoLPanel owner, Rect targetScreenRect, bool openedFromAppIcon)
         {
             this.owner = owner;
             this.targetScreenRect = targetScreenRect;
-            this.openedFromAppIcon = openedFromAppIcon;
-            openedTime = Time.realtimeSinceStartup;
-            openedFrame = Time.frameCount;
-            waitForMouseRelease = openedFromAppIcon && Input.GetMouseButton(0);
             menuSize = ComputeWindowSize();
             openAnimId = nextOpenAnimId;
             nextOpenAnimId += 2;
@@ -55,7 +47,9 @@ namespace MoonLightQoL.UI
             drawShadow = false;
             doCloseX = false;
             doCloseButton = false;
-            closeOnClickedOutside = true;
+            // 由 Notify_ClickOutsideWindow 自行接管外部点击：避免 WindowStack 在第二次点击图标时
+            // 先一步按 closeOnClickedOutside 移除菜单，导致系统级双击关窗永远收不到事件。
+            closeOnClickedOutside = false;
             closeOnCancel = true;
             closeOnAccept = false;
             onlyOneOfTypeAllowed = true;
@@ -186,27 +180,29 @@ namespace MoonLightQoL.UI
             TryActivateByKey(KeyCode.X);
             if (closedByAction) return;
             TryActivateByKey(KeyCode.C);
-            if (closedByAction) return;
-            if (openedFromAppIcon && owner != null && Time.frameCount != openedFrame)
+        }
+
+        public override void Notify_ClickOutsideWindow()
+        {
+            base.Notify_ClickOutsideWindow();
+            if (closedByAction)
             {
-                if (waitForMouseRelease)
-                {
-                    if (!Input.GetMouseButton(0))
-                    {
-                        waitForMouseRelease = false;
-                    }
-                }
-                else if (Input.GetMouseButtonDown(0))
-                {
-                    Vector2 mouse = Verse.UI.MousePositionOnUIInverted;
-                    if (!windowRect.Contains(mouse)
-                        && owner.IsScreenPointOnAppIcon(mouse)
-                        && Time.realtimeSinceStartup - openedTime <= 0.6f)
-                    {
-                        Close();
-                        owner.HandleAppIconDoubleClick();
-                    }
-                }
+                return;
+            }
+            Event current = Event.current;
+            int clickCount = current != null ? current.clickCount : 1;
+            bool leftClick = current == null || current.button == 0;
+            Vector2 mouse = Verse.UI.MousePositionOnUIInverted;
+            bool doubleClickOnIcon = leftClick
+                && clickCount >= 2
+                && owner != null
+                && owner.IsScreenPointOnAppIcon(mouse);
+            // 与原生 closeOnClickedOutside 一致：单次外部点击只关闭菜单并吞掉事件，不透传到下层窗口。
+            current?.Use();
+            Close();
+            if (doubleClickOnIcon)
+            {
+                owner.HandleAppIconDoubleClick();
             }
         }
 

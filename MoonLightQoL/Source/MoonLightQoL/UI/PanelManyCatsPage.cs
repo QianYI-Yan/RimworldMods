@@ -85,6 +85,11 @@ namespace MoonLightQoL.UI
         private readonly Dictionary<ManyCatsRow, string> manyCatsLabelCache = new Dictionary<ManyCatsRow, string>();
         private readonly Dictionary<ManyCatsRow, string> manyCatsTooltipCache = new Dictionary<ManyCatsRow, string>();
         private readonly List<ManyCatsLayoutEntry> manyCatsLayoutEntries = new List<ManyCatsLayoutEntry>();
+        private readonly UiFlowLayout manyCatsFlow = new UiFlowLayout(6840, 15f);
+        private readonly List<Rect> manyCatsTargetRects = new List<Rect>();
+        private readonly List<ManyCatsRow> manyCatsDrawRows = new List<ManyCatsRow>();
+        private readonly List<int> manyCatsDrawIndices = new List<int>();
+        private bool suppressManyCatsRowSurface;
         private bool manyCatsLayoutValid;
         private List<ManyCatsRow> manyCatsLayoutRows;
         private int manyCatsLayoutRowCount = -1;
@@ -377,11 +382,11 @@ namespace MoonLightQoL.UI
                 manyCatsLastColumnCount = columns;
             }
             float columnWidth = columns > 1
-                ? Mathf.Max(120f, (contentWidth - ManyCatsRowGap * (columns - 1)) / columns)
-                : contentWidth;
+                ? Mathf.Max(120f, Mathf.Floor((contentWidth - ManyCatsRowGap * (columns - 1)) / columns))
+                : Mathf.Round(contentWidth);
             EnsureManyCatsLayout(rows, contentWidth, columns, columnWidth);
-
-            float totalHeight = manyCatsLayoutTotalHeight;
+            manyCatsFlow.UpdateTargets(columns, contentWidth, manyCatsTargetRects, manyCatsLayoutTotalHeight);
+            float totalHeight = Mathf.Max(1f, manyCatsFlow.EffectiveHeight);
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
             manyCatsScrollPosition.x = 0f;
             manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
@@ -402,26 +407,18 @@ namespace MoonLightQoL.UI
                 manyCatsScrollPosition.y = Mathf.Clamp(manyCatsScrollPosition.y, 0f, maxScroll);
                 float viewTop = manyCatsScrollPosition.y;
                 float viewBottom = viewTop + viewRect.height;
-                List<ManyCatsLayoutEntry> layout = manyCatsLayoutEntries;
-                for (int i = 0; i < layout.Count; i++)
+                int count = Mathf.Min(manyCatsFlow.Count, manyCatsDrawRows.Count);
+                for (int i = 0; i < count; i++)
                 {
-                    ManyCatsLayoutEntry entry = layout[i];
-                    if (entry.Y + entry.Height < viewTop - 1f || entry.Y > viewBottom + 1f)
+                    Rect drawRect = manyCatsFlow.DrawRect(i);
+                    Rect targetRect = manyCatsFlow.TargetRect(i);
+                    if (Mathf.Max(drawRect.yMax, targetRect.yMax) < viewTop - 1f
+                        || Mathf.Min(drawRect.y, targetRect.y) > viewBottom + 1f)
                     {
                         continue;
                     }
-                    if (entry.FullWidth)
-                    {
-                        DrawManyCatsRow(new Rect(slideX, entry.Y, contentWidth, entry.Height), entry.Rows[0], entry.Indices[0]);
-                    }
-                    else
-                    {
-                        for (int k = 0; k < entry.Rows.Length; k++)
-                        {
-                            Rect rowRect = new Rect(k * (columnWidth + ManyCatsRowGap) + slideX, entry.Y, columnWidth, entry.Height);
-                            DrawManyCatsRow(rowRect, entry.Rows[k], entry.Indices[k]);
-                        }
-                    }
+                    Rect shiftedDraw = new Rect(Mathf.Round(drawRect.x + slideX), drawRect.y, drawRect.width, drawRect.height);
+                    DrawManyCatsRowClipped(shiftedDraw, targetRect, manyCatsDrawRows[i], manyCatsDrawIndices[i]);
                 }
                 if (fadeAlpha > 0.004f)
                 {
@@ -433,6 +430,37 @@ namespace MoonLightQoL.UI
             finally
             {
                 UiWidgets.EndScrollView(viewRect, ref manyCatsScrollPosition, totalHeight, 5112, 8f);
+            }
+        }
+
+        private void DrawManyCatsRowClipped(Rect drawRect, Rect targetRect, ManyCatsRow row, int index)
+        {
+            if (!UiFlowLayout.NeedsClip(drawRect, targetRect))
+            {
+                DrawManyCatsRow(drawRect, row, index);
+                return;
+            }
+            bool hasSurface = row.Kind != ManyCatsRowKind.Header
+                && row.Kind != ManyCatsRowKind.Info
+                && row.Kind != ManyCatsRowKind.ColorList;
+            if (hasSurface)
+            {
+                Color surfaceColor = row.Kind == ManyCatsRowKind.Bool && row.Indent
+                    ? UiTheme.SurfaceContainerHigh
+                    : UiTheme.SurfaceContainer;
+                UiWidgets.DrawSurfaceTile(drawRect, surfaceColor, 8f);
+            }
+            bool previousSuppress = suppressManyCatsRowSurface;
+            suppressManyCatsRowSurface = true;
+            GUI.BeginGroup(drawRect);
+            try
+            {
+                DrawManyCatsRow(UiFlowLayout.LocalContentRect(targetRect), row, index);
+            }
+            finally
+            {
+                GUI.EndGroup();
+                suppressManyCatsRowSurface = previousSuppress;
             }
         }
 
@@ -464,6 +492,11 @@ namespace MoonLightQoL.UI
         private void RebuildManyCatsLayout(List<ManyCatsRow> rows, float contentWidth, int columns, float columnWidth)
         {
             manyCatsLayoutEntries.Clear();
+            manyCatsTargetRects.Clear();
+            manyCatsDrawRows.Clear();
+            manyCatsDrawIndices.Clear();
+            float fullWidth = Mathf.Max(1f, Mathf.Round(contentWidth));
+            float snappedColumnWidth = Mathf.Max(1f, Mathf.Round(columnWidth));
             float y = 0f;
             for (int i = 0; i < rows.Count; i++)
             {
@@ -479,6 +512,9 @@ namespace MoonLightQoL.UI
                         Height = fullHeight,
                         FullWidth = true
                     });
+                    manyCatsTargetRects.Add(new Rect(0f, Mathf.Round(y), fullWidth, Mathf.Max(1f, Mathf.Round(fullHeight))));
+                    manyCatsDrawRows.Add(row);
+                    manyCatsDrawIndices.Add(i);
                     y += fullHeight + ManyCatsRowGap;
                     continue;
                 }
@@ -505,6 +541,16 @@ namespace MoonLightQoL.UI
                     Height = rowHeight,
                     FullWidth = false
                 });
+                for (int k = 0; k < count; k++)
+                {
+                    manyCatsTargetRects.Add(new Rect(
+                        Mathf.Round(k * (snappedColumnWidth + ManyCatsRowGap)),
+                        Mathf.Round(y),
+                        snappedColumnWidth,
+                        Mathf.Max(1f, Mathf.Round(rowHeight))));
+                    manyCatsDrawRows.Add(groupRows[k]);
+                    manyCatsDrawIndices.Add(groupIndices[k]);
+                }
                 y += rowHeight + ManyCatsRowGap;
                 i += count - 1;
             }
@@ -533,6 +579,7 @@ namespace MoonLightQoL.UI
         private void InvalidateManyCatsLayout()
         {
             manyCatsLayoutValid = false;
+            manyCatsFlow.Reset();
         }
 
         private static int ManyCatsColumnsForWidth(float width)

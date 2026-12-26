@@ -60,11 +60,22 @@ namespace MoonLightQoL.UI
         private const float GridGap = 12f;
         private const float BottomBarHeight = 68f;
         private const float StorageCardPadding = 16f;
-        private const float LayoutMorphSpeed = 11f;
-        private const float PolicyReflowSpeed = 16f;
 
         private readonly List<Rect> chipLayoutScratch = new List<Rect>();
-        private readonly List<Rect> chipTargetLayoutScratch = new List<Rect>();
+        private readonly List<Rect> chipMeasureScratch = new List<Rect>();
+        private readonly List<UiFlowItem> policyFlowItems = new List<UiFlowItem>();
+        private readonly List<UiWrapItem> policyWrapItems = new List<UiWrapItem>();
+        private readonly UiFlowLayout policyCardFlow = new UiFlowLayout(6800, 15f);
+        private readonly UiFlowLayout storageFlow = new UiFlowLayout(6810, 15f);
+        private readonly List<UiFlowItem> storageFlowItems = new List<UiFlowItem>();
+        private readonly float[] storageSlotWidths = new float[2];
+        private static readonly float[] StorageColumnWeights = { 0.54f, 0.46f };
+        private readonly UiFlowLayout featuresFlow = new UiFlowLayout(6820, 15f);
+        private readonly List<UiFlowItem> featuresFlowItems = new List<UiFlowItem>();
+        private readonly float[] featuresSlotWidths = new float[4];
+        private readonly UiFlowLayout notificationsFlow = new UiFlowLayout(6830, 15f);
+        private readonly List<Rect> notificationsTargetRects = new List<Rect>(6);
+        private readonly float[] notificationsSlotWidths = new float[2];
         private readonly int[] lastMetricValues = new int[5];
         private bool metricValuesInitialized;
         private int lastActionSelectedCount = -1;
@@ -131,7 +142,11 @@ namespace MoonLightQoL.UI
                 contentRect.y,
                 Mathf.Max(0f, contentRect.xMax - navRect.xMax - navGap),
                 contentRect.height);
-            if (mainRect.width > 80f && mainRect.height > 40f)
+            // 页面布局按侧边栏最终状态的宽度计算（不随 sidebarExpand 动画逐帧变化），
+            // 使页面内文本截断 / 卡片推容保持稳定；过渡由裁切动画 + UiFlowLayout 统一完成。
+            float targetNavWidth = expandedTarget ? SidebarExpandedWidth : SidebarCompactWidth;
+            float targetMainWidth = Mathf.Max(0f, contentRect.xMax - (contentRect.x + targetNavWidth) - navGap);
+            if (mainRect.width > 80f && mainRect.height > 40f && targetMainWidth > 80f)
             {
                 float layerPad = UiTheme.MainContentPadding;
                 // 风格渲染器负责主内容区容器（Win10 为纯平面 + 1px 分割线；MD3 直接铺 Surface）。
@@ -141,11 +156,9 @@ namespace MoonLightQoL.UI
                 GUI.BeginGroup(mainRect);
                 try
                 {
-                    Rect pageRect = new Rect(
-                        slide + layerPad,
-                        layerPad,
-                        Mathf.Max(1f, mainRect.width - layerPad * 2f),
-                        Mathf.Max(1f, mainRect.height - layerPad * 2f));
+                    float pageWidth = Mathf.Max(1f, targetMainWidth - layerPad * 2f);
+                    float pageHeight = Mathf.Max(1f, mainRect.height - layerPad * 2f);
+                    Rect pageRect = new Rect(slide + layerPad, layerPad, pageWidth, pageHeight);
                     switch (currentPage)
                     {
                         case PanelPage.Policies:
@@ -175,9 +188,7 @@ namespace MoonLightQoL.UI
                     {
                         Color overlay = UiTheme.Surface;
                         overlay.a = (1f - eased) * 0.72f;
-                        Widgets.DrawRectFast(
-                            new Rect(layerPad, layerPad, Mathf.Max(0f, mainRect.width - layerPad * 2f), Mathf.Max(0f, mainRect.height - layerPad * 2f)),
-                            overlay);
+                        Widgets.DrawRectFast(new Rect(layerPad, layerPad, pageWidth, pageHeight), overlay);
                     }
                 }
                 finally

@@ -2,18 +2,21 @@ using System;
 using MoonLightQoL.UiKit.Core;
 using UnityEngine;
 using Verse;
+using Waylith;
 
 namespace MoonLightQoL.Patches
 {
     /// <summary>
-    /// 拦截 Alt+F4 / 操作系统关闭窗口触发的退出请求，使用游戏内主题化二次确认框确认后再退出。
-    /// 游戏内正常菜单退出走 Root.Shutdown，会自动放行。
+    /// 拦截 Waylith 的 WindowClose 退出请求（Alt+F4 / 窗口 X），使用游戏内主题化二次确认框确认后再退出。
+    /// 游戏内正常菜单退出走 Root.Shutdown / Quit(0)，会自动放行；系统关机 / 注销的 SessionEnding / Terminating 不拦截。
     /// </summary>
     public static class QuitConfirmationGuard
     {
+        private const string WindowCloseReason = "WindowClose";
         private static bool initialized;
         private static bool pendingDialog;
         private static Dialog_UiConfirm activeDialog;
+        private static EngineApplication pendingApplication;
         private static float bypassUntilRealtime = -1f;
 
         public static void Initialize()
@@ -23,23 +26,29 @@ namespace MoonLightQoL.Patches
                 return;
             }
             initialized = true;
+            // 兼容仍走 Unity wantsToQuit 的退出路径；Waylith 1.7 主路径为 EngineApplication.RequestShutdown("WindowClose")。
             Application.wantsToQuit += OnWantsToQuit;
         }
 
         public static void BypassNextQuit()
         {
-            bypassUntilRealtime = Time.realtimeSinceStartup + 2f;
+            bypassUntilRealtime = UnityEngine.Time.realtimeSinceStartup + 2f;
         }
 
         public static void Reset()
         {
             pendingDialog = false;
             activeDialog = null;
+            pendingApplication = null;
         }
 
-        private static bool OnWantsToQuit()
+        public static bool InterceptShutdownRequest(EngineApplication application, string reason)
         {
-            if (Time.realtimeSinceStartup <= bypassUntilRealtime)
+            if (!string.Equals(reason, WindowCloseReason, StringComparison.Ordinal))
+            {
+                return true;
+            }
+            if (UnityEngine.Time.realtimeSinceStartup <= bypassUntilRealtime)
             {
                 return true;
             }
@@ -57,6 +66,31 @@ namespace MoonLightQoL.Patches
                 return false;
             }
             pendingDialog = true;
+            pendingApplication = application;
+            return false;
+        }
+
+        private static bool OnWantsToQuit()
+        {
+            if (UnityEngine.Time.realtimeSinceStartup <= bypassUntilRealtime)
+            {
+                return true;
+            }
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            if (settings == null || !settings.confirmAltF4Quit)
+            {
+                return true;
+            }
+            if (Find.WindowStack == null)
+            {
+                return true;
+            }
+            if (pendingDialog || activeDialog != null)
+            {
+                return false;
+            }
+            pendingDialog = true;
+            pendingApplication = null;
             return false;
         }
 
@@ -80,23 +114,45 @@ namespace MoonLightQoL.Patches
             pendingDialog = false;
             if (Find.WindowStack == null)
             {
+                pendingApplication = null;
                 return;
             }
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             if (settings == null || !settings.confirmAltF4Quit)
             {
+                pendingApplication = null;
                 return;
             }
+            EngineApplication application = pendingApplication;
+            pendingApplication = null;
+            string textKey = Current.ProgramState == ProgramState.Playing
+                ? "MLQ.QuitConfirmText"
+                : "MLQ.QuitConfirmTextMenu";
             Dialog_UiConfirm dialog = new Dialog_UiConfirm(
                 "MLQ.QuitConfirmTitle".Translate(),
-                "MLQ.QuitConfirmText".Translate(),
+                textKey.Translate(),
                 "MLQ.QuitConfirmExit".Translate(),
                 "MLQ.DialogCancel".Translate(),
                 () =>
                 {
                     activeDialog = null;
                     BypassNextQuit();
-                    Root.Shutdown();
+                    try
+                    {
+                        if (application != null)
+                        {
+                            application.RequestShutdown(WindowCloseReason);
+                        }
+                        else
+                        {
+                            Root.Shutdown();
+                        }
+                    }
+                    catch
+                    {
+                        BypassNextQuit();
+                        Root.Shutdown();
+                    }
                 },
                 () =>
                 {
@@ -104,6 +160,16 @@ namespace MoonLightQoL.Patches
                 });
             activeDialog = dialog;
             Find.WindowStack.Add(dialog);
+        }
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(EngineApplication), nameof(EngineApplication.RequestShutdown))]
+    public static class Patch_Waylith_RequestShutdown_QuitConfirmation
+    {
+        [HarmonyLib.HarmonyPrefix]
+        private static bool Prefix(EngineApplication __instance, string reason)
+        {
+            return QuitConfirmationGuard.InterceptShutdownRequest(__instance, reason);
         }
     }
 

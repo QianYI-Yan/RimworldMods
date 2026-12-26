@@ -38,6 +38,10 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsRowSurface(Rect rect, Color surfaceColor, int animBase)
         {
+            if (suppressManyCatsRowSurface)
+            {
+                return;
+            }
             UiWidgets.DrawSurfaceTile(rect, surfaceColor, 8f);
             float hover = UiAnim.State(animBase + 4, Mouse.IsOver(rect), 22f);
             float pressed = UiAnim.State(animBase + 5, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);

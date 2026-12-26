@@ -122,15 +122,10 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             Rect hoverRect = UiDrawPrimitives.SnapRect(itemRect);
             if (hover > 0.005f && active < 0.995f)
             {
+                // Win10 NavigationView：悬停只给柔和浅亮填充，不画矩形白框；选中态由左侧 Accent 竖条 + 底色表达。
                 Color hoverFill = T.HoverStateLayer;
                 hoverFill.a *= hover * (1f - active);
                 UiDrawPrimitives.DrawRoundedRectNoSnap(hoverRect, hoverFill, 0f);
-                UiDrawPrimitives.DrawRoundedRectOutline(
-                    hoverRect,
-                    new Color(1f, 1f, 1f, 0.20f * hover * (1f - active)),
-                    0f,
-                    1f,
-                    Transparent);
             }
 
             Color iconColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, active);
@@ -257,23 +252,24 @@ namespace MoonLightQoL.UiKit.Styles.Win10
                 : (pressedInput ? 1f : 0f);
 
             Color baseFill = emphasized ? T.AccentFill : T.ControlFill;
-            if (pressed > 0.001f)
+            if (emphasized)
             {
-                baseFill = Color.Lerp(baseFill, emphasized ? T.AccentFillPressed : Color.black, pressed * 0.85f);
+                baseFill = Color.Lerp(baseFill, T.AccentFillHover, hover * 0.85f);
+                baseFill = Color.Lerp(baseFill, T.AccentFillPressed, pressed * 0.9f);
+            }
+            else
+            {
+                baseFill = Color.Lerp(baseFill, T.OnSurface, hover * 0.045f);
+                if (pressed > 0.001f)
+                {
+                    baseFill = Color.Lerp(baseFill, Color.black, pressed * 0.35f);
+                }
             }
             Color fill = Color.Lerp(T.SurfaceContainer, baseFill, enabledT);
             Rect r = UiDrawPrimitives.SnapRect(rect);
             UiDrawPrimitives.DrawRoundedRectNoSnap(r, fill, 0f);
-            if (!emphasized)
-            {
-                UiDrawPrimitives.DrawRoundedRectOutline(
-                    r,
-                    UiThemeTokens.WithAlpha(T.ControlStroke, 0.45f * enabledT),
-                    0f,
-                    1f,
-                    Transparent);
-            }
-            if (hover > 0.005f)
+            // UWP Dark 普通按钮默认无边框，仅 Hover 时浮现 2px 半透明 Reveal 边框。
+            if (!emphasized && hover > 0.005f)
             {
                 Color reveal = new Color(1f, 1f, 1f, 0.45f * hover * enabledT);
                 UiDrawPrimitives.DrawRoundedRectOutline(r, reveal, 0f, 2f, Transparent);
@@ -290,14 +286,19 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             // 空间充足时在开关右侧显示本地化「开 / 关」。
             float animated = UiAnim.Bool(switchId, value, 18f);
             float hoverT = UiAnim.State(switchId + 7300, Mouse.IsOver(rect), 22f);
+            float pressedT = UiAnim.State(switchId + 7310, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);
 
             const float trackWidth = 44f;
             const float trackHeight = 20f;
             Rect track = new Rect(rect.x, Round(rect.y + (rect.height - trackHeight) * 0.5f), trackWidth, trackHeight);
             Rect snappedTrack = UiDrawPrimitives.SnapRect(track);
             float radius = trackHeight * 0.5f;
-            // Windows 10 Dark：关闭态为深灰 #2B2B2B 轨道 + 亮描边 + 浅色圆形滑块；开启态为 Accent #0078D7 实心。
-            Color trackFill = Color.Lerp(T.ControlFill, T.AccentFill, animated);
+            // Windows 10 Dark：关闭态为深灰 #2B2B2B 轨道 + 亮描边 + 浅色圆形滑块；开启态为 Accent #0078D7 实心，
+            // 开态悬停提亮到 #1A88E0、按下加深。
+            Color offFill = Color.Lerp(T.ControlFill, T.OnSurface, hoverT * 0.06f);
+            Color onFill = Color.Lerp(T.AccentFill, T.AccentFillHover, hoverT * 0.95f);
+            onFill = Color.Lerp(onFill, T.AccentFillPressed, pressedT * 0.85f);
+            Color trackFill = Color.Lerp(offFill, onFill, animated);
             if (animated < 0.995f)
             {
                 Color outline = Color.Lerp(T.OnSurface, T.AccentFill, animated);
@@ -396,7 +397,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             bool hovered = Mouse.IsOver(rect);
             bool dragging = draggingSliderId == sliderId;
             float hoverT = UiAnim.State(sliderId + 7500, hovered || dragging, 22f);
-            UiAnim.State(sliderId + 7600, dragging, 28f);
+            float pressT = UiAnim.State(sliderId + 7600, dragging, 28f);
 
             float trackY = Round(centerY - 1f);
             Rect trackRect = new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(trackWidth)), 2f);
@@ -405,11 +406,15 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             float activeWidth = handleCenter - trackLeft;
             if (activeWidth > 0.5f)
             {
-                UiDrawPrimitives.DrawRoundedRect(new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(activeWidth)), 2f), T.AccentFill, 0f);
+                UiDrawPrimitives.DrawRoundedRect(
+                    new Rect(Round(trackLeft), trackY, Mathf.Max(1f, Round(activeWidth)), 2f),
+                    Color.Lerp(T.AccentFill, T.AccentFillHover, pressT * 0.5f),
+                    0f);
             }
-            Color handleColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, hoverT);
+            // UWP Slider Handle：8×24px 圆角胶囊竖条（radius 4），默认 Accent #0078D7，Hover 提亮纯白。
+            Color handleColor = Color.Lerp(T.AccentFill, T.OnSurface, hoverT);
             Rect handleRect = new Rect(Round(handleCenter - handleWidth * 0.5f), Round(centerY - handleHeight * 0.5f), handleWidth, handleHeight);
-            UiDrawPrimitives.DrawRoundedRect(handleRect, handleColor, 0f);
+            UiDrawPrimitives.DrawRoundedRect(handleRect, handleColor, 4f);
             return value;
         }
 
@@ -471,8 +476,10 @@ namespace MoonLightQoL.UiKit.Styles.Win10
                 UiDrawPrimitives.DrawRoundedRect(tick, T.OnSurfaceVariant, 0f);
             }
             float selectedX = Round(trackRect.x + step * animated);
-            Rect selectedTick = new Rect(selectedX - 4f, Round(centerY - 10f), 8f, 20f);
-            UiDrawPrimitives.DrawRoundedRect(selectedTick, T.OnSurface, 0f);
+            float segmentHover = UiAnim.State(sliderId + 7900, Mouse.IsOver(rect) || draggingSliderId == sliderId, 22f);
+            Color selectedColor = Color.Lerp(T.AccentFill, T.OnSurface, segmentHover);
+            Rect selectedTick = new Rect(selectedX - 4f, Round(centerY - 12f), 8f, 24f);
+            UiDrawPrimitives.DrawRoundedRect(selectedTick, selectedColor, 4f);
             return value;
         }
 

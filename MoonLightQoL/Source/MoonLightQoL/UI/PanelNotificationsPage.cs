@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MoonLightQoL.Notifications;
 using MoonLightQoL.UiKit.Core;
 using RimWorld;
@@ -120,9 +121,9 @@ namespace MoonLightQoL.UI
         {
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
             bool twoColumn = contentWidth >= NotificationsTwoColumnBreakpoint;
-            float cardWidth = twoColumn
-                ? Mathf.Floor((contentWidth - NotificationsCardGap) * 0.5f)
-                : contentWidth;
+            int columns = twoColumn ? 2 : 1;
+            UiFlowLayout.ComputeColumns(contentWidth, columns, NotificationsCardGap, null, null, notificationsSlotWidths);
+            float cardWidth = notificationsSlotWidths[0];
 
             float[] heights =
             {
@@ -134,21 +135,23 @@ namespace MoonLightQoL.UI
                 MeasureNotificationActionsCard(cardWidth)
             };
 
-            Rect[] cardRects = new Rect[heights.Length];
+            notificationsTargetRects.Clear();
+            for (int i = 0; i < heights.Length; i++)
+            {
+                notificationsTargetRects.Add(Rect.zero);
+            }
             float totalHeight;
             if (twoColumn)
             {
-                // 左列：通用 / 合并 / 测试操作；右列：推送范围 / 信件类型 / 消息类型。
-                // 按两列自然高度差把余量均匀摊到较短列的行间距，使左右末卡底边精确对齐。
-                int[] leftIndices = { NotificationCardGeneral, NotificationCardMerge, NotificationCardActions };
-                int[] rightIndices = { NotificationCardScope, NotificationCardLetter, NotificationCardMessage };
+                // 左列：通用 / 推送范围 / 测试操作；右列：合并窗口 / 信件类型 / 消息类型。
+                // 两列保持统一卡片间距，把较短列的余量加到最后一张卡片高度上，使左右末卡底边严格对齐。
+                int[] leftIndices = { NotificationCardGeneral, NotificationCardScope, NotificationCardActions };
+                int[] rightIndices = { NotificationCardMerge, NotificationCardLetter, NotificationCardMessage };
                 float leftNatural = NotificationColumnHeight(leftIndices, heights);
                 float rightNatural = NotificationColumnHeight(rightIndices, heights);
                 float targetColumnHeight = Mathf.Max(leftNatural, rightNatural);
-                float leftExtraGap = NotificationExtraGap(leftIndices.Length, targetColumnHeight - leftNatural);
-                float rightExtraGap = NotificationExtraGap(rightIndices.Length, targetColumnHeight - rightNatural);
-                PlaceNotificationColumn(cardRects, leftIndices, heights, 0f, cardWidth, leftExtraGap);
-                PlaceNotificationColumn(cardRects, rightIndices, heights, cardWidth + NotificationsCardGap, cardWidth, rightExtraGap);
+                PlaceNotificationColumn(notificationsTargetRects, leftIndices, heights, 0f, cardWidth, targetColumnHeight - leftNatural);
+                PlaceNotificationColumn(notificationsTargetRects, rightIndices, heights, notificationsSlotWidths[0] + NotificationsCardGap, notificationsSlotWidths[1], targetColumnHeight - rightNatural);
                 totalHeight = targetColumnHeight + NotificationsContentBottomPad;
             }
             else
@@ -156,7 +159,7 @@ namespace MoonLightQoL.UI
                 float y = 0f;
                 for (int i = 0; i < heights.Length; i++)
                 {
-                    cardRects[i] = new Rect(0f, y, cardWidth, heights[i]);
+                    notificationsTargetRects[i] = new Rect(0f, Mathf.Round(y), Mathf.Round(contentWidth), Mathf.Max(1f, Mathf.Round(heights[i])));
                     y += heights[i];
                     if (i < heights.Length - 1)
                     {
@@ -165,7 +168,8 @@ namespace MoonLightQoL.UI
                 }
                 totalHeight = y + NotificationsContentBottomPad;
             }
-            totalHeight = Mathf.Max(1f, totalHeight);
+            notificationsFlow.UpdateTargets(columns, contentWidth, notificationsTargetRects, Mathf.Max(1f, totalHeight));
+            totalHeight = Mathf.Max(1f, notificationsFlow.EffectiveHeight);
 
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
             notificationsScrollPosition.x = 0f;
@@ -175,9 +179,9 @@ namespace MoonLightQoL.UI
             UiWidgets.BeginScrollView(viewRect, ref notificationsScrollPosition, contentRect, NotificationsScrollbarId);
             try
             {
-                for (int i = 0; i < cardRects.Length; i++)
+                for (int i = 0; i < 6; i++)
                 {
-                    DrawNotificationCard(i, cardRects[i]);
+                    DrawNotificationCard(i, notificationsFlow.DrawRect(i), notificationsFlow.TargetRect(i));
                 }
             }
             finally
@@ -200,29 +204,24 @@ namespace MoonLightQoL.UI
             return height;
         }
 
-        private static float NotificationExtraGap(int count, float availableExtra)
-        {
-            if (count <= 1 || availableExtra <= 0.5f)
-            {
-                return 0f;
-            }
-            return availableExtra / (count - 1);
-        }
-
-        private static float PlaceNotificationColumn(Rect[] cards, int[] indices, float[] heights, float x, float width, float extraGap)
+        private static void PlaceNotificationColumn(List<Rect> cards, int[] indices, float[] heights, float x, float width, float extraHeight)
         {
             float y = 0f;
             for (int i = 0; i < indices.Length; i++)
             {
                 int index = indices[i];
-                cards[index] = new Rect(x, y, width, heights[index]);
+                float height = heights[index];
+                if (i == indices.Length - 1)
+                {
+                    height += Mathf.Max(0f, extraHeight);
+                }
+                cards[index] = new Rect(Mathf.Round(x), Mathf.Round(y), Mathf.Max(1f, Mathf.Round(width)), Mathf.Max(1f, Mathf.Round(height)));
                 y += heights[index];
                 if (i < indices.Length - 1)
                 {
-                    y += NotificationsCardGap + extraGap;
+                    y += NotificationsCardGap;
                 }
             }
-            return y;
         }
 
         private static bool IsNotificationSubgroupEnabled(int cardIndex)
@@ -251,35 +250,45 @@ namespace MoonLightQoL.UI
             return true;
         }
 
-        private void DrawNotificationCard(int cardIndex, Rect card)
+        private void DrawNotificationCard(int cardIndex, Rect drawRect, Rect targetRect)
         {
             float enabledT = UiAnim.Bool(201200 + cardIndex * 2, IsNotificationSubgroupEnabled(cardIndex), 18f);
-            switch (cardIndex)
+            UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+            GUI.BeginGroup(drawRect);
+            try
             {
-                case NotificationCardGeneral:
-                    DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.GeneralCardTitle", NotificationGeneralLabelKeys, NotificationGeneralDescKeys);
-                    break;
-                case NotificationCardScope:
-                    DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.PushScopeCardTitle", NotificationScopeLabelKeys, NotificationScopeDescKeys);
-                    break;
-                case NotificationCardMerge:
-                    DrawNotificationMergeCard(card);
-                    break;
-                case NotificationCardLetter:
-                    DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.LetterTypesCardTitle", NotificationLetterLabelKeys, NotificationLetterDescKeys);
-                    break;
-                case NotificationCardMessage:
-                    DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.MessageTypesCardTitle", NotificationMessageLabelKeys, NotificationMessageDescKeys);
-                    break;
-                case NotificationCardActions:
-                    DrawNotificationActionsCard(card);
-                    break;
+                Rect card = UiFlowLayout.LocalContentRect(targetRect);
+                switch (cardIndex)
+                {
+                    case NotificationCardGeneral:
+                        DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.GeneralCardTitle", NotificationGeneralLabelKeys, NotificationGeneralDescKeys);
+                        break;
+                    case NotificationCardScope:
+                        DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.PushScopeCardTitle", NotificationScopeLabelKeys, NotificationScopeDescKeys);
+                        break;
+                    case NotificationCardMerge:
+                        DrawNotificationMergeCard(card);
+                        break;
+                    case NotificationCardLetter:
+                        DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.LetterTypesCardTitle", NotificationLetterLabelKeys, NotificationLetterDescKeys);
+                        break;
+                    case NotificationCardMessage:
+                        DrawNotificationToggleCard(card, cardIndex, "MLQ.Notifications.MessageTypesCardTitle", NotificationMessageLabelKeys, NotificationMessageDescKeys);
+                        break;
+                    case NotificationCardActions:
+                        DrawNotificationActionsCard(card);
+                        break;
+                }
+                if (enabledT < 0.995f)
+                {
+                    Color dim = UiTheme.Surface;
+                    dim.a = (1f - enabledT) * 0.58f;
+                    UiWidgets.DrawSurfaceTile(new Rect(0f, 0f, drawRect.width, drawRect.height), dim, 12f);
+                }
             }
-            if (enabledT < 0.995f)
+            finally
             {
-                Color dim = UiTheme.Surface;
-                dim.a = (1f - enabledT) * 0.58f;
-                UiWidgets.DrawSurfaceTile(card, dim, 12f);
+                GUI.EndGroup();
             }
         }
 
@@ -355,7 +364,6 @@ namespace MoonLightQoL.UI
 
         private void DrawNotificationToggleCard(Rect card, int cardIndex, string titleKey, string[] labelKeys, string[] descKeys)
         {
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + NotificationsCardPadding;
             float innerWidth = Mathf.Max(60f, card.width - NotificationsCardPadding * 2f);
             float y = card.y + NotificationsCardPadding;
@@ -451,7 +459,6 @@ namespace MoonLightQoL.UI
 
         private void DrawNotificationMergeCard(Rect card)
         {
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + NotificationsCardPadding;
             float innerWidth = Mathf.Max(60f, card.width - NotificationsCardPadding * 2f);
             float y = card.y + NotificationsCardPadding;
@@ -520,7 +527,6 @@ namespace MoonLightQoL.UI
 
         private void DrawNotificationActionsCard(Rect card)
         {
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
             float innerX = card.x + NotificationsCardPadding;
             float innerWidth = Mathf.Max(60f, card.width - NotificationsCardPadding * 2f);
             float y = card.y + NotificationsCardPadding;
@@ -561,7 +567,9 @@ namespace MoonLightQoL.UI
             }
 
             float statusHeight = NotificationStatusHeight();
-            Rect statusRect = new Rect(innerX, y, innerWidth, statusHeight);
+            // 状态横幅贴卡片底部，卡片因双栏配平被拉伸时多余空间留在按钮与状态条之间。
+            float statusY = Mathf.Max(y, card.yMax - NotificationsCardPadding - statusHeight);
+            Rect statusRect = new Rect(innerX, statusY, innerWidth, statusHeight);
             string statusKey = ((int)testState).ToString() + "|" + (statusText ?? string.Empty);
             if (statusKey != notificationsLastTestStatusKey)
             {

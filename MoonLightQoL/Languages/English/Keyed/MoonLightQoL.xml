@@ -136,9 +136,10 @@
   <MLQ.FeatureEnableUiAnimations>UI animations</MLQ.FeatureEnableUiAnimations>
   <MLQ.FeatureEnableUiAnimationsDesc>When enabled, transitions for pages, hover states, sliders, text fields, scrolling and dialogs are smoothly driven by UiAnim (still fluid while paused). When disabled, every animation snaps to its target immediately.</MLQ.FeatureEnableUiAnimationsDesc>
   <MLQ.FeatureConfirmAltF4Quit>Confirm quit on Alt+F4</MLQ.FeatureConfirmAltF4Quit>
-  <MLQ.FeatureConfirmAltF4QuitDesc>When enabled, pressing Alt+F4 or the window close button opens a themed confirmation dialog before quitting, preventing accidental exits. Normal in-game menu exits are unaffected.</MLQ.FeatureConfirmAltF4QuitDesc>
+  <MLQ.FeatureConfirmAltF4QuitDesc>When enabled, pressing Alt+F4 or the window close button opens a themed confirmation dialog before quitting, preventing accidental exits. Normal in-game menu exits and Windows shutdown/sign-out are unaffected.</MLQ.FeatureConfirmAltF4QuitDesc>
   <MLQ.QuitConfirmTitle>Quit RimWorld?</MLQ.QuitConfirmTitle>
   <MLQ.QuitConfirmText>Closing the game with Alt+F4 or the window close button may discard unsaved progress.\nAre you sure you want to quit RimWorld?</MLQ.QuitConfirmText>
+  <MLQ.QuitConfirmTextMenu>Are you sure you want to quit RimWorld?</MLQ.QuitConfirmTextMenu>
   <MLQ.QuitConfirmExit>Quit game</MLQ.QuitConfirmExit>
   <MLQ.FeaturesNote>Saved in ModSettings, not in saves. Only the pseudo-translation switch needs closing the panel to take effect.</MLQ.FeaturesNote>
 

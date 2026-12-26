@@ -107,7 +107,7 @@ namespace MoonLightQoL.UI
                 }
                 Color labelColor = UiWidgets.MetricLabelColor(isTotal);
                 Color valueColor = UiWidgets.MetricValueColor(isTotal);
-                float animatedValue = UiAnim.Float(6600 + i, values[i], 14f);
+                // 数字直接显示真实统计值（不做数值缓动），避免推容 / 重排期间出现数字抖动与误读。
                 float pulseIn = UiAnim.Float(6610 + i, 1f, 9f);
                 float pulseGlow = 1f - UiAnim.EaseOutCubic(pulseIn);
                 if (pulseGlow > 0.005f)
@@ -119,14 +119,14 @@ namespace MoonLightQoL.UI
                     valueColor = Color.Lerp(valueColor, UiTheme.OnSurface, hover * 0.12f);
                 }
                 DrawLabelVerticallyCentered(
-                    new Rect(card.x + 12f, card.y + 4f, Mathf.Max(10f, card.width - 24f), 16f),
+                    new Rect(Mathf.Round(card.x + 12f), Mathf.Round(card.y + 4f), Mathf.Max(10f, card.width - 24f), 16f),
                     labels[i],
                     labelColor,
                     TextAnchor.MiddleLeft,
                     GameFont.Small);
                 DrawLabelVerticallyCentered(
-                    new Rect(card.x + 12f, card.y + 20f, Mathf.Max(10f, card.width - 24f), 26f),
-                    Mathf.Max(0, Mathf.RoundToInt(animatedValue)).ToString(),
+                    new Rect(Mathf.Round(card.x + 12f), Mathf.Round(card.y + 20f), Mathf.Max(10f, card.width - 24f), 26f),
+                    values[i].ToString(),
                     valueColor,
                     TextAnchor.MiddleLeft,
                     GameFont.Medium);
@@ -141,10 +141,20 @@ namespace MoonLightQoL.UI
         {
             float contentWidth = Mathf.Max(120f, viewRect.width - ScrollbarReserve);
             bool twoColumnTarget = contentWidth >= TwoColumnBreakpoint;
-            float policyColumnsBlend = UiAnim.Float(6000, twoColumnTarget ? 1f : 0f, LayoutMorphSpeed);
+            int columns = twoColumnTarget ? 2 : 1;
+            float[] slots = new float[columns];
+            float[] slotWidths = new float[columns];
+            UiFlowLayout.ComputeColumns(contentWidth, columns, GridGap, null, slots, slotWidths);
+            float columnWidth = slotWidths[0];
 
             List<PolicyCategoryPreview> categories = GetOrderedCategories();
-            List<Rect> cardRects = ComputePolicyCardRects(categories, contentWidth, policyColumnsBlend, out float totalHeight);
+            policyFlowItems.Clear();
+            for (int i = 0; i < categories.Count; i++)
+            {
+                policyFlowItems.Add(new UiFlowItem(MeasurePolicyCategoryCardHeight(categories[i], columnWidth)));
+            }
+            policyCardFlow.Update(contentWidth, columns, policyFlowItems, GridGap);
+            float totalHeight = Mathf.Max(1f, policyCardFlow.EffectiveHeight);
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
             policyScrollPosition.x = 0f;
             policyScrollPosition.y = Mathf.Clamp(policyScrollPosition.y, 0f, maxScroll);
@@ -156,14 +166,16 @@ namespace MoonLightQoL.UI
                 policyScrollPosition.y = Mathf.Clamp(policyScrollPosition.y, 0f, maxScroll);
                 float viewTop = policyScrollPosition.y;
                 float viewBottom = viewTop + viewRect.height;
-                for (int i = 0; i < categories.Count && i < cardRects.Count; i++)
+                for (int i = 0; i < categories.Count && i < policyCardFlow.Count; i++)
                 {
-                    Rect card = cardRects[i];
-                    if (card.yMax < viewTop - 4f || card.y > viewBottom + 4f)
+                    Rect drawRect = policyCardFlow.DrawRect(i);
+                    Rect targetRect = policyCardFlow.TargetRect(i);
+                    if (Mathf.Max(drawRect.yMax, targetRect.yMax) < viewTop - 4f
+                        || Mathf.Min(drawRect.y, targetRect.y) > viewBottom + 4f)
                     {
                         continue;
                     }
-                    DrawPolicyCategoryCard(card, categories[i], viewTop, viewBottom);
+                    DrawPolicyCategoryCard(drawRect, targetRect, categories[i], viewTop, viewBottom);
                 }
             }
             finally
@@ -190,107 +202,6 @@ namespace MoonLightQoL.UI
             return list;
         }
 
-        private List<Rect> ComputePolicyCardRects(List<PolicyCategoryPreview> categories, float contentWidth, float blend, out float totalHeight)
-        {
-            List<Rect> result = new List<Rect>(categories.Count);
-            if (categories.Count == 0)
-            {
-                totalHeight = 0f;
-                return result;
-            }
-
-            if (blend <= 0.001f || blend >= 0.999f)
-            {
-                bool twoColumns = blend >= 0.999f;
-                float columnWidth = twoColumns ? (contentWidth - GridGap) * 0.5f : contentWidth;
-                float[] heights = new float[categories.Count];
-                for (int i = 0; i < categories.Count; i++)
-                {
-                    float targetHeight = MeasurePolicyCategoryCardHeight(categories[i], columnWidth);
-                    heights[i] = AnimatePolicyCardHeight(categories[i], targetHeight);
-                }
-
-                float y = 0f;
-                if (!twoColumns)
-                {
-                    for (int i = 0; i < categories.Count; i++)
-                    {
-                        result.Add(new Rect(0f, y, columnWidth, heights[i]));
-                        y += heights[i] + (i < categories.Count - 1 ? GridGap : 0f);
-                    }
-                }
-                else
-                {
-                    for (int row = 0; row * 2 < categories.Count; row++)
-                    {
-                        int left = row * 2;
-                        int right = left + 1;
-                        float rowHeight = right < categories.Count ? Mathf.Max(heights[left], heights[right]) : heights[left];
-                        result.Add(new Rect(0f, y, columnWidth, rowHeight));
-                        if (right < categories.Count)
-                        {
-                            result.Add(new Rect(columnWidth + GridGap, y, columnWidth, rowHeight));
-                        }
-                        y += rowHeight + (row * 2 + 2 < categories.Count ? GridGap : 0f);
-                    }
-                }
-                totalHeight = y;
-                return result;
-            }
-
-            float[] singleHeights = new float[categories.Count];
-            float[] singleY = new float[categories.Count];
-            float singleTotal = 0f;
-            for (int i = 0; i < categories.Count; i++)
-            {
-                singleHeights[i] = MeasurePolicyCategoryCardHeight(categories[i], contentWidth);
-                singleY[i] = singleTotal;
-                singleTotal += singleHeights[i] + (i < categories.Count - 1 ? GridGap : 0f);
-            }
-
-            float twoWidth = (contentWidth - GridGap) * 0.5f;
-            float[] twoContentHeights = new float[categories.Count];
-            for (int i = 0; i < categories.Count; i++)
-            {
-                twoContentHeights[i] = MeasurePolicyCategoryCardHeight(categories[i], twoWidth);
-            }
-            float[] twoHeights = new float[categories.Count];
-            float[] twoY = new float[categories.Count];
-            float twoTotal = 0f;
-            for (int row = 0; row * 2 < categories.Count; row++)
-            {
-                int left = row * 2;
-                int right = left + 1;
-                float rowHeight = right < categories.Count
-                    ? Mathf.Max(twoContentHeights[left], twoContentHeights[right])
-                    : twoContentHeights[left];
-                twoHeights[left] = rowHeight;
-                twoY[left] = twoTotal;
-                if (right < categories.Count)
-                {
-                    twoHeights[right] = rowHeight;
-                    twoY[right] = twoTotal;
-                }
-                twoTotal += rowHeight + (row * 2 + 2 < categories.Count ? GridGap : 0f);
-            }
-
-            float maxBottom = 0f;
-            for (int i = 0; i < categories.Count; i++)
-            {
-                float x = Mathf.Lerp(0f, (i % 2) * (twoWidth + GridGap), blend);
-                float y = Mathf.Lerp(singleY[i], twoY[i], blend);
-                float width = Mathf.Lerp(contentWidth, twoWidth, blend);
-                float targetHeight = Mathf.Max(
-                    Mathf.Lerp(singleHeights[i], twoHeights[i], blend),
-                    MeasurePolicyCategoryCardHeight(categories[i], width));
-                float height = AnimatePolicyCardHeight(categories[i], targetHeight);
-                result.Add(new Rect(x, y, width, height));
-                maxBottom = Mathf.Max(maxBottom, y + height);
-            }
-            totalHeight = maxBottom;
-            return result;
-        }
-
         private static int PolicyCategorySlot(PolicyCategory category)
         {
             switch (category)
@@ -303,28 +214,9 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private static int PolicyCardHeightAnimId(PolicyCategory category)
-        {
-            return 3000000 + PolicyCategorySlot(category);
-        }
-
-        private static int PolicyChipLayoutAnimId(PolicyCategory category, int index, int offset)
-        {
-            return 3100000 + PolicyCategorySlot(category) * 100000 + index * 4 + offset;
-        }
-
         private static int PolicyEntryStateAnimId(PolicyCategory category, int index)
         {
             return 3500000 + PolicyCategorySlot(category) * 100000 + index * 2;
-        }
-
-        private static float AnimatePolicyCardHeight(PolicyCategoryPreview preview, float targetHeight)
-        {
-            if (preview == null)
-            {
-                return targetHeight;
-            }
-            return UiAnim.Float(PolicyCardHeightAnimId(preview.Category), targetHeight, PolicyReflowSpeed);
         }
 
         private float MeasurePolicyCategoryCardHeight(PolicyCategoryPreview preview, float cardWidth)
@@ -341,28 +233,20 @@ namespace MoonLightQoL.UI
             }
             else
             {
-                y += LayoutPolicyChips(preview, innerWidth, null, null);
+                y += LayoutPolicyChips(preview, innerWidth, chipMeasureScratch);
             }
             return y + PolicyCardPadding;
         }
 
-        private float LayoutPolicyChips(PolicyCategoryPreview preview, float innerWidth, List<Rect> output, List<Rect> targetOutput)
+        private float LayoutPolicyChips(PolicyCategoryPreview preview, float innerWidth, List<Rect> output)
         {
-            if (output != null)
-            {
-                output.Clear();
-            }
-            if (targetOutput != null)
-            {
-                targetOutput.Clear();
-            }
             if (preview == null || preview.Entries.Count == 0)
             {
+                output?.Clear();
                 return 0f;
             }
-            float maxWidth = Mathf.Max(48f, innerWidth);
-            float x = 0f;
-            float y = 0f;
+            float maxWidth = Mathf.Max(EntryChipMinWidth, Mathf.Floor(innerWidth));
+            policyWrapItems.Clear();
             for (int i = 0; i < preview.Entries.Count; i++)
             {
                 PolicyPreviewEntry entry = preview.Entries[i];
@@ -371,24 +255,15 @@ namespace MoonLightQoL.UI
                 float desired = EntryChipPadLeft + EntryChipBoxSize + EntryChipBoxGap + labelWidth
                     + EntrySourceGap + sourceWidth + EntryChipPadRight;
                 float width = Mathf.Clamp(desired, EntryChipMinWidth, maxWidth);
-                if (x > 0f && x + width > maxWidth)
-                {
-                    x = 0f;
-                    y += EntryChipHeight + EntryChipGapY;
-                }
-                targetOutput?.Add(new Rect(x, y, width, EntryChipHeight));
-                if (output != null)
-                {
-                    int layoutId = PolicyChipLayoutAnimId(preview.Category, entry.Index, 0);
-                    float layoutX = UiAnim.Float(layoutId, x, PolicyReflowSpeed);
-                    float layoutY = UiAnim.Float(layoutId + 1, y, PolicyReflowSpeed);
-                    float layoutWidth = UiAnim.Float(layoutId + 2, width, PolicyReflowSpeed);
-                    float layoutHeight = UiAnim.Float(layoutId + 3, EntryChipHeight, PolicyReflowSpeed);
-                    output.Add(new Rect(layoutX, layoutY, layoutWidth, layoutHeight));
-                }
-                x += width + EntryChipGapX;
+                policyWrapItems.Add(new UiWrapItem(width, EntryChipHeight));
             }
-            return y + EntryChipHeight;
+            if (output == null)
+            {
+                UiFlowLayout.ArrangeWrap(maxWidth, EntryChipGapX, EntryChipGapY, policyWrapItems, chipMeasureScratch, out float measuredHeight);
+                return measuredHeight;
+            }
+            UiFlowLayout.ArrangeWrap(maxWidth, EntryChipGapX, EntryChipGapY, policyWrapItems, output, out float height);
+            return height;
         }
 
         private float GetEntryLabelWidth(string label)
@@ -425,19 +300,36 @@ namespace MoonLightQoL.UI
             return width;
         }
 
-        private void DrawPolicyCategoryCard(Rect card, PolicyCategoryPreview preview, float viewTop, float viewBottom)
+        private void DrawPolicyCategoryCard(Rect drawRect, Rect targetRect, PolicyCategoryPreview preview, float viewTop, float viewBottom)
         {
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
             int slot = PolicyCategorySlot(preview.Category);
             float cardPulseIn = UiAnim.Float(6620 + slot, 1f, 8f);
             float cardPulse = 1f - UiAnim.EaseOutCubic(cardPulseIn);
             if (cardPulse > 0.005f)
             {
                 UiWidgets.DrawRoundedRect(
-                    card,
+                    drawRect,
                     UiAnim.WithAlphaMul(UiTheme.Primary, 0.10f * cardPulse),
                     12f);
             }
+            GUI.BeginGroup(drawRect);
+            try
+            {
+                DrawPolicyCategoryCardContent(
+                    new Rect(0f, 0f, Mathf.Max(1f, targetRect.width), Mathf.Max(1f, targetRect.height)),
+                    preview,
+                    viewTop - drawRect.y,
+                    viewBottom - drawRect.y);
+            }
+            finally
+            {
+                GUI.EndGroup();
+            }
+        }
+
+        private void DrawPolicyCategoryCardContent(Rect card, PolicyCategoryPreview preview, float viewTop, float viewBottom)
+        {
             float innerX = card.x + PolicyCardPadding;
             float innerWidth = Mathf.Max(40f, card.width - PolicyCardPadding * 2f);
             Rect headerRect = new Rect(innerX, card.y + PolicyCardPadding, innerWidth, PolicyCardHeaderHeight);
@@ -485,22 +377,21 @@ namespace MoonLightQoL.UI
             }
             else
             {
-                LayoutPolicyChips(preview, innerWidth, chipLayoutScratch, chipTargetLayoutScratch);
+                LayoutPolicyChips(preview, innerWidth, chipLayoutScratch);
                 for (int i = 0; i < preview.Entries.Count && i < chipLayoutScratch.Count; i++)
                 {
                     Rect local = chipLayoutScratch[i];
-                    float targetWidth = i < chipTargetLayoutScratch.Count ? chipTargetLayoutScratch[i].width : local.width;
                     var chipRect = new Rect(innerX + local.x, y + local.y, local.width, local.height);
                     if (chipRect.yMax < viewTop - 1f || chipRect.y > viewBottom + 1f)
                     {
                         continue;
                     }
-                    DrawPolicyEntryChip(chipRect, preview.Entries[i], targetWidth);
+                    DrawPolicyEntryChip(chipRect, preview.Entries[i]);
                 }
             }
         }
 
-        private void DrawPolicyEntryChip(Rect chip, PolicyPreviewEntry entry, float layoutWidth)
+        private void DrawPolicyEntryChip(Rect chip, PolicyPreviewEntry entry)
         {
             bool hovered = Mouse.IsOver(chip);
             int stateAnimId = PolicyEntryStateAnimId(entry.Category, entry.Index);
@@ -525,26 +416,7 @@ namespace MoonLightQoL.UI
                 UiWidgets.DrawRoundedRect(chip, selectedBg, chipRadius);
             }
 
-            // 文本始终按最终目标宽度截断（缓存键稳定），过渡期间用 chip 容器裁切，避免逐帧改变截断宽度导致文字闪烁。
-            float stableWidth = Mathf.Max(1f, layoutWidth);
-            bool needsClip = Mathf.Abs(chip.width - stableWidth) > 0.5f;
-            Rect contentChip = needsClip ? new Rect(0f, 0f, chip.width, chip.height) : chip;
-            if (needsClip)
-            {
-                GUI.BeginGroup(chip);
-                try
-                {
-                    DrawPolicyEntryChipContent(contentChip, stableWidth, entry, selected);
-                }
-                finally
-                {
-                    GUI.EndGroup();
-                }
-            }
-            else
-            {
-                DrawPolicyEntryChipContent(contentChip, stableWidth, entry, selected);
-            }
+            DrawPolicyEntryChipContent(chip, chip.width, entry, selected);
 
             if (Widgets.ButtonInvisible(chip))
             {
@@ -557,7 +429,7 @@ namespace MoonLightQoL.UI
             Rect box = new Rect(chip.x + EntryChipPadLeft, chip.center.y - EntryChipBoxSize * 0.5f, EntryChipBoxSize, EntryChipBoxSize);
             Color boxFill = Color.Lerp(UiTheme.SurfaceContainer, UiTheme.Primary, selected);
             Color boxOutline = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, selected);
-            UiWidgets.DrawRoundedRectOutline(box, boxOutline, Mathf.Min(4f, UiTheme.ControlCornerRadius), 1.5f, boxFill);
+            UiWidgets.DrawRoundedRectOutline(box, boxOutline, Mathf.Min(2.5f, UiTheme.ControlCornerRadius), 1.5f, boxFill);
 
             if (selected > 0.01f)
             {
