@@ -64,6 +64,10 @@ namespace MoonLightQoL.UI
         private const float PolicyReflowSpeed = 16f;
 
         private readonly List<Rect> chipLayoutScratch = new List<Rect>();
+        private readonly List<Rect> chipTargetLayoutScratch = new List<Rect>();
+        private readonly int[] lastMetricValues = new int[5];
+        private bool metricValuesInitialized;
+        private int lastActionSelectedCount = -1;
         private readonly Dictionary<string, float> labelWidthCache = new Dictionary<string, float>();
         private readonly Dictionary<string, float> sourceWidthCache = new Dictionary<string, float>();
         private PolicyScanResult scanResult;
@@ -92,6 +96,17 @@ namespace MoonLightQoL.UI
             policySnapshotStatusError = false;
             labelWidthCache.Clear();
             sourceWidthCache.Clear();
+            if (scanResult != null)
+            {
+                for (int i = 0; i < scanResult.Categories.Count; i++)
+                {
+                    PolicyCategoryPreview preview = scanResult.Categories[i];
+                    if (preview != null)
+                    {
+                        UiAnim.SetFloat(6620 + PolicyCategorySlot(preview.Category), 0f);
+                    }
+                }
+            }
         }
 
         private void DrawPanelContent(Rect contentRect)

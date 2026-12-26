@@ -15,6 +15,7 @@ namespace MoonLightQoL.Patches
             StorageResetUtility.ClearGameState();
             PolicyRegenerator.ClearBaselineState();
             NotificationCenter.CancelPending();
+            QuitConfirmationGuard.Reset();
         }
     }
 }

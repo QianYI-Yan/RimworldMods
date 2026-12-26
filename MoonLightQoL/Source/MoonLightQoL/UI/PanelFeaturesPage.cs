@@ -36,7 +36,8 @@ namespace MoonLightQoL.UI
                 "MLQ.FeatureSkipUploadWait",
                 "MLQ.FeatureForceWorkshopUpload",
                 "MLQ.FeatureSpaceOnlyPauses",
-                "MLQ.FeatureEnableUiAnimations"
+                "MLQ.FeatureEnableUiAnimations",
+                "MLQ.FeatureConfirmAltF4Quit"
             };
             string[] descKeys =
             {
@@ -44,7 +45,8 @@ namespace MoonLightQoL.UI
                 "MLQ.FeatureSkipUploadWaitDesc",
                 "MLQ.FeatureForceWorkshopUploadDesc",
                 "MLQ.FeatureSpaceOnlyPausesDesc",
-                "MLQ.FeatureEnableUiAnimationsDesc"
+                "MLQ.FeatureEnableUiAnimationsDesc",
+                "MLQ.FeatureConfirmAltF4QuitDesc"
             };
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             bool[] values =
@@ -53,7 +55,8 @@ namespace MoonLightQoL.UI
                 settings != null && settings.skipUploadWait,
                 settings != null && settings.forceWorkshopUpload,
                 settings != null && settings.spaceOnlyPauses,
-                settings == null || settings.enableUiAnimations
+                settings == null || settings.enableUiAnimations,
+                settings == null || settings.confirmAltF4Quit
             };
 
             int columns = FeaturesColumnsForWidth(contentWidth);
@@ -218,6 +221,9 @@ namespace MoonLightQoL.UI
                 case 4:
                     settings.enableUiAnimations = value;
                     MoonLightQoLMod.ApplyUiAnimationsFromSettings();
+                    break;
+                case 5:
+                    settings.confirmAltF4Quit = value;
                     break;
             }
             MoonLightQoLMod.Instance?.MarkSettingsDirty();

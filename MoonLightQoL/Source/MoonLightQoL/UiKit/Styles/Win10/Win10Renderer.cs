@@ -6,9 +6,9 @@ namespace MoonLightQoL.UiKit.Styles.Win10
 {
     /// <summary>
     /// Windows 10 Dark（UWP / Fluent 1）专属渲染器：
-    /// 全直角几何、纯平 #1F1F1F 导航 + #0C0C0C/#121212 内容平面、1px 分割线、
+    /// 全直角几何、纯平 #1F1F1F 导航 + #0C0C0C/#111111 内容平面、1px 分割线、
     /// 3×24px 贴边 Accent 竖条、Pivot 2px 下划线页签、44×20 胶囊开关、2px 轨道 + 8×24 竖条手柄滑块、
-    /// 2px 全边框 TextBox 与 #333333 + Reveal 2px 高亮边按钮。
+    /// 2px 全边框 TextBox 与 #2B2B2B + Reveal 2px 高亮边按钮。
     /// </summary>
     public sealed class Win10Renderer : IUiStyleRenderer
     {
@@ -296,11 +296,12 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             Rect track = new Rect(rect.x, Round(rect.y + (rect.height - trackHeight) * 0.5f), trackWidth, trackHeight);
             Rect snappedTrack = UiDrawPrimitives.SnapRect(track);
             float radius = trackHeight * 0.5f;
-            Color trackFill = Color.Lerp(T.SurfaceContainerLow, T.AccentFill, animated);
+            // Windows 10 Dark：关闭态为深灰 #2B2B2B 轨道 + 亮描边 + 浅色圆形滑块；开启态为 Accent #0078D7 实心。
+            Color trackFill = Color.Lerp(T.ControlFill, T.AccentFill, animated);
             if (animated < 0.995f)
             {
                 Color outline = Color.Lerp(T.OnSurface, T.AccentFill, animated);
-                float outlineAlpha = Mathf.Lerp(0.72f + 0.12f * hoverT, 0f, animated);
+                float outlineAlpha = Mathf.Lerp(0.78f + 0.10f * hoverT, 0f, animated);
                 UiDrawPrimitives.DrawRoundedRectOutline(
                     snappedTrack,
                     UiThemeTokens.WithAlpha(outline, outlineAlpha),
@@ -317,22 +318,26 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             float knobCenterX = Mathf.Lerp(track.x + 5f + knobSize * 0.5f, track.xMax - 5f - knobSize * 0.5f, animated);
             Rect knob = new Rect(Round(knobCenterX - knobSize * 0.5f), Round(track.center.y - knobSize * 0.5f), knobSize, knobSize);
             Rect snappedKnob = UiDrawPrimitives.SnapRect(knob);
-            Color knobColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, Mathf.Max(animated, hoverT * 0.55f));
+            Color knobColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, Mathf.Max(animated, hoverT * 0.6f));
             UiDrawPrimitives.DrawRoundedRectNoSnap(snappedKnob, knobColor, UiDrawPrimitives.SnapRadius(knobSize * 0.5f, snappedKnob));
 
-            string stateLabel = value ? onLabel : offLabel;
-            if (!string.IsNullOrEmpty(stateLabel))
+            if (!string.IsNullOrEmpty(onLabel) || !string.IsNullOrEmpty(offLabel))
             {
-                float labelWidth = UiText.MeasureTextWidth(stateLabel, GameFont.Small);
+                float onWidth = string.IsNullOrEmpty(onLabel) ? 0f : UiText.MeasureTextWidth(onLabel, GameFont.Small);
+                float offWidth = string.IsNullOrEmpty(offLabel) ? 0f : UiText.MeasureTextWidth(offLabel, GameFont.Small);
+                float labelWidth = Mathf.Max(onWidth, offWidth);
                 float labelX = track.xMax + 8f;
-                if (labelX + labelWidth <= rect.xMax + 0.5f)
+                if (labelWidth > 0f && labelX + labelWidth <= rect.xMax + 0.5f)
                 {
-                    UiText.DrawLabel(
-                        new Rect(Round(labelX), rect.y, Mathf.Ceil(labelWidth), rect.height),
-                        stateLabel,
-                        T.OnSurface,
-                        TextAnchor.MiddleLeft,
-                        GameFont.Small);
+                    Rect labelRect = new Rect(Round(labelX), rect.y, Mathf.Ceil(labelWidth), rect.height);
+                    if (!string.IsNullOrEmpty(offLabel) && animated < 0.995f)
+                    {
+                        UiText.DrawLabel(labelRect, offLabel, UiAnim.WithAlphaMul(T.OnSurface, 1f - animated), TextAnchor.MiddleLeft, GameFont.Small);
+                    }
+                    if (!string.IsNullOrEmpty(onLabel) && animated > 0.005f)
+                    {
+                        UiText.DrawLabel(labelRect, onLabel, UiAnim.WithAlphaMul(T.OnSurface, animated), TextAnchor.MiddleLeft, GameFont.Small);
+                    }
                 }
             }
 

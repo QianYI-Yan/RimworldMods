@@ -18,6 +18,9 @@ namespace MoonLightQoL.UI
         private const float NotificationsRowMinHeight = 46f;
         private const float NotificationsRowGap = 8f;
         private const float NotificationsActionButtonHeight = 38f;
+        private const float NotificationsStatusPadX = 10f;
+        private const float NotificationsStatusPadY = 7f;
+        private const float NotificationsContentBottomPad = 10f;
         private const int NotificationsAnimBase = 200000;
         private const int NotificationsSwitchBase = 200400;
         private const int NotificationsTestButtonAnim = 200800;
@@ -135,14 +138,18 @@ namespace MoonLightQoL.UI
             float totalHeight;
             if (twoColumn)
             {
-                float leftY = PlaceNotificationColumn(cardRects, new[] { NotificationCardGeneral, NotificationCardScope, NotificationCardMerge }, heights, 0f, cardWidth);
-                float rightY = PlaceNotificationColumn(
-                    cardRects,
-                    new[] { NotificationCardLetter, NotificationCardMessage, NotificationCardActions },
-                    heights,
-                    cardWidth + NotificationsCardGap,
-                    cardWidth);
-                totalHeight = Mathf.Max(leftY, rightY);
+                // 左列：通用 / 合并 / 测试操作；右列：推送范围 / 信件类型 / 消息类型。
+                // 按两列自然高度差把余量均匀摊到较短列的行间距，使左右末卡底边精确对齐。
+                int[] leftIndices = { NotificationCardGeneral, NotificationCardMerge, NotificationCardActions };
+                int[] rightIndices = { NotificationCardScope, NotificationCardLetter, NotificationCardMessage };
+                float leftNatural = NotificationColumnHeight(leftIndices, heights);
+                float rightNatural = NotificationColumnHeight(rightIndices, heights);
+                float targetColumnHeight = Mathf.Max(leftNatural, rightNatural);
+                float leftExtraGap = NotificationExtraGap(leftIndices.Length, targetColumnHeight - leftNatural);
+                float rightExtraGap = NotificationExtraGap(rightIndices.Length, targetColumnHeight - rightNatural);
+                PlaceNotificationColumn(cardRects, leftIndices, heights, 0f, cardWidth, leftExtraGap);
+                PlaceNotificationColumn(cardRects, rightIndices, heights, cardWidth + NotificationsCardGap, cardWidth, rightExtraGap);
+                totalHeight = targetColumnHeight + NotificationsContentBottomPad;
             }
             else
             {
@@ -156,7 +163,7 @@ namespace MoonLightQoL.UI
                         y += NotificationsCardGap;
                     }
                 }
-                totalHeight = y;
+                totalHeight = y + NotificationsContentBottomPad;
             }
             totalHeight = Mathf.Max(1f, totalHeight);
 
@@ -179,7 +186,30 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private static float PlaceNotificationColumn(Rect[] cards, int[] indices, float[] heights, float x, float width)
+        private static float NotificationColumnHeight(int[] indices, float[] heights)
+        {
+            float height = 0f;
+            for (int i = 0; i < indices.Length; i++)
+            {
+                height += heights[indices[i]];
+                if (i < indices.Length - 1)
+                {
+                    height += NotificationsCardGap;
+                }
+            }
+            return height;
+        }
+
+        private static float NotificationExtraGap(int count, float availableExtra)
+        {
+            if (count <= 1 || availableExtra <= 0.5f)
+            {
+                return 0f;
+            }
+            return availableExtra / (count - 1);
+        }
+
+        private static float PlaceNotificationColumn(Rect[] cards, int[] indices, float[] heights, float x, float width, float extraGap)
         {
             float y = 0f;
             for (int i = 0; i < indices.Length; i++)
@@ -189,7 +219,7 @@ namespace MoonLightQoL.UI
                 y += heights[index];
                 if (i < indices.Length - 1)
                 {
-                    y += NotificationsCardGap;
+                    y += NotificationsCardGap + extraGap;
                 }
             }
             return y;
@@ -306,8 +336,7 @@ namespace MoonLightQoL.UI
 
         private static float MeasureNotificationActionsCard(float cardWidth)
         {
-            float innerWidth = Mathf.Max(60f, cardWidth - NotificationsCardPadding * 2f);
-            float statusHeight = Mathf.Max(18f, Text.LineHeightOf(GameFont.Tiny) * 2f + 2f);
+            float statusHeight = NotificationStatusHeight();
             return NotificationsCardPadding
                 + NotificationsTitleHeight
                 + 8f
@@ -317,6 +346,11 @@ namespace MoonLightQoL.UI
                 + 10f
                 + statusHeight
                 + NotificationsCardPadding;
+        }
+
+        private static float NotificationStatusHeight()
+        {
+            return Mathf.Max(32f, Text.LineHeightOf(GameFont.Tiny) * 2f + NotificationsStatusPadY * 2f);
         }
 
         private void DrawNotificationToggleCard(Rect card, int cardIndex, string titleKey, string[] labelKeys, string[] descKeys)
@@ -392,6 +426,19 @@ namespace MoonLightQoL.UI
                 if (newValue != values[i])
                 {
                     SetNotificationToggleValue(cardIndex, i, newValue);
+                }
+
+                // 通用卡第 0 行为总开关，其余子行随总开关关闭平滑淡暗（其他卡片整体淡暗）。
+                if (cardIndex == NotificationCardGeneral && i > 0)
+                {
+                    bool masterOn = labelKeys.Length > 0 && values[0];
+                    float rowEnabledT = UiAnim.Bool(201240 + i * 2, masterOn, 18f);
+                    if (rowEnabledT < 0.995f)
+                    {
+                        Color rowDim = UiTheme.Surface;
+                        rowDim.a = (1f - rowEnabledT) * 0.58f;
+                        UiWidgets.DrawSurfaceTile(row, rowDim, 10f);
+                    }
                 }
 
                 y += rowHeight;
@@ -513,7 +560,7 @@ namespace MoonLightQoL.UI
                 statusColor = UiTheme.Error;
             }
 
-            float statusHeight = Mathf.Max(18f, Text.LineHeightOf(GameFont.Tiny) * 2f + 2f);
+            float statusHeight = NotificationStatusHeight();
             Rect statusRect = new Rect(innerX, y, innerWidth, statusHeight);
             string statusKey = ((int)testState).ToString() + "|" + (statusText ?? string.Empty);
             if (statusKey != notificationsLastTestStatusKey)
@@ -530,9 +577,19 @@ namespace MoonLightQoL.UI
                 stripColor.a *= eased;
                 UiWidgets.DrawSurfaceTile(statusRect, stripColor, 8f);
                 float slide = (1f - eased) * 4f;
-                Rect textRect = new Rect(statusRect.x + 8f, statusRect.y + slide, Mathf.Max(10f, statusRect.width - 16f), statusRect.height);
+                Rect textRect = new Rect(
+                    statusRect.x + NotificationsStatusPadX,
+                    statusRect.y + NotificationsStatusPadY + slide,
+                    Mathf.Max(10f, statusRect.width - NotificationsStatusPadX * 2f),
+                    statusRect.height - NotificationsStatusPadY * 2f);
                 string clamped = UiText.ClampToLines(display, textRect.width, GameFont.Tiny, 2);
-                UiText.DrawLabel(textRect, clamped, UiAnim.WithAlphaMul(animatedStatusColor, eased), TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
+                UiText.DrawLabel(
+                    textRect,
+                    clamped,
+                    UiAnim.WithAlphaMul(animatedStatusColor, eased),
+                    TextAnchor.MiddleLeft,
+                    GameFont.Tiny,
+                    wrap: true);
                 if (!string.Equals(clamped, display, StringComparison.Ordinal))
                 {
                     UiTooltip.Register(statusRect, display);

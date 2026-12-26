@@ -1,6 +1,7 @@
 using System.Reflection;
 using HarmonyLib;
 using MoonLightQoL.ManyCats;
+using MoonLightQoL.Patches;
 using MoonLightQoL.UiKit.Core;
 using MoonLightQoL.UI;
 using RimWorld;
@@ -28,6 +29,7 @@ namespace MoonLightQoL
             ApplyUiStyleFromSettings();
             ApplyUiAnimationsFromSettings();
             ManyCatsBridge.Initialize();
+            QuitConfirmationGuard.Initialize();
             Harmony harmony = new Harmony(PackageId);
             harmony.PatchAll(Assembly.GetExecutingAssembly());
         }

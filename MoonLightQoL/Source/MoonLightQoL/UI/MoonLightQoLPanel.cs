@@ -172,6 +172,21 @@ namespace MoonLightQoL.UI
                 }
             }
 
+            string focusedControl = GUI.GetNameOfFocusedControl();
+            if (focusedControl != null && focusedControl.StartsWith("UiTextField"))
+            {
+                // 文本输入框聚焦时不抢占 Ctrl+W。
+            }
+            else if (Input.GetKeyDown(KeyCode.W)
+                && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
+            {
+                draggingWindow = false;
+                resizing = false;
+                UpdateResizeCursor(ResizeEdges.None);
+                BeginCloseAnimation();
+                return;
+            }
+
             if (!maximized)
             {
                 pendingMaximizedDrag = false;
@@ -644,7 +659,24 @@ namespace MoonLightQoL.UI
                     innerCard.yMax - titleBar.yMax - bodyPadding * 2f);
                 if (body.width > 10f && body.height > 10f)
                 {
-                    DrawPanelContent(body);
+                    // 窗口几何动画期间按稳定（最大）布局尺寸绘制内容并用动画窗口裁切，
+                    // 避免最大化 / 还原 / 展开过程中每帧按动画宽度重排导致文本高频闪烁。
+                    if (windowAnimating && TryGetStableContentLayout(body, out Rect stableLayoutSize))
+                    {
+                        GUI.BeginGroup(body);
+                        try
+                        {
+                            DrawPanelContent(stableLayoutSize);
+                        }
+                        finally
+                        {
+                            GUI.EndGroup();
+                        }
+                    }
+                    else
+                    {
+                        DrawPanelContent(body);
+                    }
                 }
             }
 
@@ -658,6 +690,27 @@ namespace MoonLightQoL.UI
             }
 
             UiTooltip.DrawOverlay(innerCard);
+        }
+
+        private bool TryGetStableContentLayout(Rect body, out Rect layoutRect)
+        {
+            layoutRect = new Rect(0f, 0f, body.width, body.height);
+            if (!windowAnimating || windowAnimKind == WindowAnimKind.None)
+            {
+                return false;
+            }
+            float stableWindowWidth = Mathf.Max(windowAnimStartRect.width, windowAnimTargetRect.width);
+            float stableWindowHeight = Mathf.Max(windowAnimStartRect.height, windowAnimTargetRect.height);
+            float frameOffsetWidth = windowRect.width - body.width;
+            float frameOffsetHeight = windowRect.height - body.height;
+            float stableBodyWidth = Mathf.Max(1f, stableWindowWidth - frameOffsetWidth);
+            float stableBodyHeight = Mathf.Max(1f, stableWindowHeight - frameOffsetHeight);
+            if (Mathf.Abs(stableBodyWidth - body.width) < 0.5f && Mathf.Abs(stableBodyHeight - body.height) < 0.5f)
+            {
+                return false;
+            }
+            layoutRect = new Rect(0f, 0f, stableBodyWidth, stableBodyHeight);
+            return true;
         }
 
         private static Rect GetTitleBarDragArea(Rect titleBar)
@@ -692,7 +745,8 @@ namespace MoonLightQoL.UI
             string maximizeTip = maximized ? "MLQ.WindowRestore".Translate() : "MLQ.WindowMaximize".Translate();
             float minimizeGlyphT = UiAnim.State(6311, minimized, 24f);
             float maximizeGlyphT = UiAnim.State(6312, maximized && !minimized, 24f);
-            bool interactive = !windowAnimating && !closing;
+            bool inputAllowed = Find.WindowStack == null || Find.WindowStack.GetsInput(this);
+            bool interactive = !windowAnimating && !closing && inputAllowed;
             DrawUiStyleToggle(styleRect, interactive);
             bool minimizeClicked = DrawCaptionButton(
                 minimizeRect,
@@ -941,26 +995,9 @@ namespace MoonLightQoL.UI
                 iconSize);
             Rect iconHitRect = new Rect(iconX - 6f, titleBar.y, iconSize + 12f, titleBar.height);
 
-            bool interactive = !windowAnimating && !closing;
-            bool hovered = interactive && Mouse.IsOver(iconHitRect);
-            bool menuOpen = Find.WindowStack != null && Find.WindowStack.WindowOfType<SystemMenuWindow>() != null;
-            float hoverT = UiAnim.State(6405, hovered || menuOpen, 22f);
-            float pressT = UiAnim.State(6406, hovered && Input.GetMouseButton(0), 32f);
-            float activeT = UiAnim.State(6407, menuOpen, 18f);
-            Color highlight = Color.Lerp(UiTheme.HoverStateLayer, UiTheme.SecondaryContainer, activeT);
-            highlight.a = Mathf.Lerp(highlight.a, Mathf.Max(highlight.a, 0.24f), pressT);
-            highlight.a *= Mathf.Max(hoverT, activeT);
-            if (highlight.a > 0.002f)
-            {
-                UiWidgets.DrawRoundedRect(iconHitRect, highlight, UiTheme.ControlCornerRadius);
-            }
-            Color cutoutColor = new Color(
-                Mathf.Lerp(titleBarColor.r, highlight.r, highlight.a),
-                Mathf.Lerp(titleBarColor.g, highlight.g, highlight.a),
-                Mathf.Lerp(titleBarColor.b, highlight.b, highlight.a),
-                titleBarColor.a);
-
-            Color iconColor = Color.Lerp(UiTheme.Primary, Color.Lerp(UiTheme.Primary, UiTheme.OnSurface, 0.45f), Mathf.Clamp01(pressT * 0.6f + hoverT * 0.18f));
+            // 原生 Windows 10 标题栏应用图标没有悬停背景高亮块；图标保持静态绘制。
+            Color cutoutColor = titleBarColor;
+            Color iconColor = UiTheme.Primary;
             UiWidgets.DrawRoundedRect(iconRect, iconColor, iconSize * 0.5f);
             Rect cutout = new Rect(iconRect.x + 7f, iconRect.y - 3f, 18f, 18f);
             UiWidgets.DrawRoundedRect(cutout, cutoutColor, 9f);

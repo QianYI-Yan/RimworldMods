@@ -12,15 +12,16 @@ namespace MoonLightQoL.UiKit.Core
     [StaticConstructorOnStartup]
     public static class UiDrawPrimitives
     {
-        // 圆角矩形纹理：64x64，四角圆角半径 16（采样基准）。
+        // 圆角矩形纹理：128x128，四角圆角半径 32（像素中心 SDF 采样，抗锯齿更平滑）。
         // StaticConstructorOnStartup 保证静态字段在游戏启动时于主线程初始化，
         // 满足 Unity 纹理必须主线程创建的要求（消除 RimWorld 启动警告）
-        private const int TextureSize = 64;
-        private const float TextureCorner = 16f;
+        private const int TextureSize = 128;
+        private const float TextureCorner = 32f;
         private const int GlyphTextureSize = 32;
         private const float GlyphCoordinateSize = 16f;
 
         private static readonly Texture2D roundedRectTexture = CreateRoundedRectTexture();
+        private static readonly Dictionary<int, Texture2D> ringTextureCache = new Dictionary<int, Texture2D>();
         private static readonly Texture2D whiteTexture = CreateWhiteTexture();
         private static readonly Texture2D fadeTopTexture = CreateFadeTexture(opaqueAtBottom: false);
         private static readonly Texture2D fadeBottomTexture = CreateFadeTexture(opaqueAtBottom: true);
@@ -105,14 +106,24 @@ namespace MoonLightQoL.UiKit.Core
         }
 
         /// <summary>
-        /// 绘制圆角矩形描边：先整块填充 outlineColor，再用 fillColor 内缩覆盖中间，留出描边环。
+        /// 绘制圆角矩形描边：不透明填充沿用外层描边 + 内缩填充；
+        /// 半透明 / 透明填充改为先填充背景再绘制真正的外框线，避免把整块区域叠成描边色。
         /// </summary>
         public static void DrawRoundedRectOutline(Rect rect, Color outlineColor, float radius, float thickness, Color fillColor)
         {
             Rect snapped = SnapRect(rect);
             float snappedRadius = SnapRadius(radius, snapped);
-            DrawRoundedRectNoSnap(snapped, outlineColor, snappedRadius);
             int inset = Mathf.Max(1, Mathf.RoundToInt(thickness));
+            if (fillColor.a < 0.999f)
+            {
+                if (fillColor.a > 0.001f)
+                {
+                    DrawRoundedRectNoSnap(snapped, fillColor, snappedRadius);
+                }
+                DrawOutlineFrame(snapped, outlineColor, snappedRadius, inset);
+                return;
+            }
+            DrawRoundedRectNoSnap(snapped, outlineColor, snappedRadius);
             float innerWidth = snapped.width - inset * 2f;
             float innerHeight = snapped.height - inset * 2f;
             if (innerWidth < 1f || innerHeight < 1f)
@@ -121,6 +132,76 @@ namespace MoonLightQoL.UiKit.Core
             }
             Rect inner = new Rect(snapped.x + inset, snapped.y + inset, innerWidth, innerHeight);
             DrawRoundedRectNoSnap(inner, fillColor, Mathf.Max(0f, snappedRadius - inset));
+        }
+
+        private static void DrawOutlineFrame(Rect snapped, Color color, float radius, int thickness)
+        {
+            if (color.a <= 0.001f || snapped.width < 1f || snapped.height < 1f)
+            {
+                return;
+            }
+            float t = Mathf.Min(thickness, Mathf.Min(snapped.width, snapped.height) * 0.5f);
+            if (radius <= 0.01f)
+            {
+                DrawRoundedRectNoSnap(new Rect(snapped.x, snapped.y, snapped.width, t), color, 0f);
+                DrawRoundedRectNoSnap(new Rect(snapped.x, snapped.yMax - t, snapped.width, t), color, 0f);
+                DrawRoundedRectNoSnap(new Rect(snapped.x, snapped.y + t, t, Mathf.Max(0f, snapped.height - t * 2f)), color, 0f);
+                DrawRoundedRectNoSnap(new Rect(snapped.xMax - t, snapped.y + t, t, Mathf.Max(0f, snapped.height - t * 2f)), color, 0f);
+                return;
+            }
+            float scale = TextureCorner / Mathf.Max(1f, radius);
+            int thicknessPx = Mathf.Clamp(Mathf.RoundToInt(thickness * scale), 1, Mathf.RoundToInt(TextureCorner));
+            Texture2D ringTexture = GetRingTexture(thicknessPx);
+            if (ringTexture != null)
+            {
+                Color oldColor = GUI.color;
+                GUI.color = UiTheme.ApplyAlpha(color);
+                DrawNineSlice(ringTexture, snapped, radius);
+                GUI.color = oldColor;
+                return;
+            }
+            // 纹理创建失败时的兜底：至少绘制四条直边，避免整块覆盖。
+            DrawRoundedRectNoSnap(new Rect(snapped.x + radius, snapped.y, Mathf.Max(0f, snapped.width - radius * 2f), t), color, 0f);
+            DrawRoundedRectNoSnap(new Rect(snapped.x + radius, snapped.yMax - t, Mathf.Max(0f, snapped.width - radius * 2f), t), color, 0f);
+            DrawRoundedRectNoSnap(new Rect(snapped.x, snapped.y + radius, t, Mathf.Max(0f, snapped.height - radius * 2f)), color, 0f);
+            DrawRoundedRectNoSnap(new Rect(snapped.xMax - t, snapped.y + radius, t, Mathf.Max(0f, snapped.height - radius * 2f)), color, 0f);
+        }
+
+        private static Texture2D GetRingTexture(int thicknessPx)
+        {
+            if (ringTextureCache.TryGetValue(thicknessPx, out Texture2D cached) && cached != null)
+            {
+                return cached;
+            }
+            if (thicknessPx <= 0 || thicknessPx >= TextureSize / 2)
+            {
+                return null;
+            }
+            var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, mipChain: false);
+            var pixels = new Color[TextureSize * TextureSize];
+            float innerRadius = Mathf.Max(0f, TextureCorner - thicknessPx);
+            for (int y = 0; y < TextureSize; y++)
+            {
+                float py = y + 0.5f;
+                for (int x = 0; x < TextureSize; x++)
+                {
+                    float px = x + 0.5f;
+                    float outer = RoundedRectMaskAt(px, py, 0f, TextureCorner);
+                    float inner = RoundedRectMaskAt(px, py, thicknessPx, innerRadius);
+                    float alpha = Mathf.Clamp01(outer - inner);
+                    pixels[y * TextureSize + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.Apply();
+            if (ringTextureCache.Count >= 32)
+            {
+                ringTextureCache.Clear();
+            }
+            ringTextureCache[thicknessPx] = texture;
+            return texture;
         }
 
         /// <summary>绘制圆角矩形（九宫格拉伸，圆角形状保持正确）。</summary>
@@ -174,8 +255,8 @@ namespace MoonLightQoL.UiKit.Core
         }
 
         /// <summary>
-        /// 生成四角圆角矩形纹理：中心与边全不透明，四角按到圆心的距离场
-        /// 计算 alpha，得到平滑圆角遮罩。
+        /// 生成四角圆角矩形纹理：使用像素中心采样的圆角矩形 SDF，
+        /// 四角与四边对称衔接，避免整数索引造成的 1px 错位与底边台阶。
         /// </summary>
         private static Texture2D CreateRoundedRectTexture()
         {
@@ -183,9 +264,11 @@ namespace MoonLightQoL.UiKit.Core
             var pixels = new Color[TextureSize * TextureSize];
             for (int y = 0; y < TextureSize; y++)
             {
+                float py = y + 0.5f;
                 for (int x = 0; x < TextureSize; x++)
                 {
-                    pixels[y * TextureSize + x] = new Color(1f, 1f, 1f, CornerAlphaAt(x, y));
+                    float px = x + 0.5f;
+                    pixels[y * TextureSize + x] = new Color(1f, 1f, 1f, RoundedRectMaskAt(px, py, 0f, TextureCorner));
                 }
             }
             texture.SetPixels(pixels);
@@ -195,49 +278,23 @@ namespace MoonLightQoL.UiKit.Core
             return texture;
         }
 
-        /// <summary>计算纹理中某像素的圆角遮罩 alpha（0~1，radius 为圆角半径）。</summary>
-        private static float CornerAlphaAt(int x, int y, float radius)
+        /// <summary>像素中心 SDF：返回内缩 inset、圆角 radius 的圆角矩形覆盖率（0~1，1px 抗锯齿）。</summary>
+        private static float RoundedRectMaskAt(float px, float py, float inset, float radius)
         {
-            float dx = 0f;
-            float dy = 0f;
-            bool insideCorner = true;
-
-            if (x < radius && y < radius)
+            float half = TextureSize * 0.5f - inset;
+            if (half <= 0f)
             {
-                dx = radius - x;
-                dy = radius - y;
+                return 0f;
             }
-            else if (x >= TextureSize - radius && y < radius)
-            {
-                dx = x - (TextureSize - radius);
-                dy = radius - y;
-            }
-            else if (x < radius && y >= TextureSize - radius)
-            {
-                dx = radius - x;
-                dy = y - (TextureSize - radius);
-            }
-            else if (x >= TextureSize - radius && y >= TextureSize - radius)
-            {
-                dx = x - (TextureSize - radius);
-                dy = y - (TextureSize - radius);
-            }
-            else
-            {
-                insideCorner = false;
-            }
-
-            if (!insideCorner)
-            {
-                return 1f;
-            }
-            float distance = Mathf.Sqrt(dx * dx + dy * dy);
-            return Mathf.Clamp01(radius - distance);
-        }
-
-        private static float CornerAlphaAt(int x, int y)
-        {
-            return CornerAlphaAt(x, y, TextureCorner);
+            float r = Mathf.Clamp(radius, 0f, half);
+            float qx = Mathf.Abs(px - TextureSize * 0.5f) - (half - r);
+            float qy = Mathf.Abs(py - TextureSize * 0.5f) - (half - r);
+            float outsideX = Mathf.Max(qx, 0f);
+            float outsideY = Mathf.Max(qy, 0f);
+            float outside = Mathf.Sqrt(outsideX * outsideX + outsideY * outsideY);
+            float inside = Mathf.Min(Mathf.Max(qx, qy), 0f);
+            float distance = outside + inside - r;
+            return Mathf.Clamp01(0.5f - distance);
         }
 
         public static Rect SnapRect(Rect rect)
@@ -286,41 +343,46 @@ namespace MoonLightQoL.UiKit.Core
                 return;
             }
 
-            float cornerUv = TextureCorner / TextureSize;
-            float centerUv = 1f - cornerUv * 2f;
-
             GUI.color = color;
 
-            // 中心主体（全实心，UV 任意）
-            DrawTextureWithUv(new Rect(rect.x + radius, rect.y + radius, rect.width - radius * 2f, rect.height - radius * 2f),
-                new Rect(cornerUv, cornerUv, centerUv, centerUv));
-            // 四条边（GUI 纹理 v=0 在底部：目标顶部 ← v 大，目标底部 ← v 小）
-            DrawTextureWithUv(new Rect(rect.x + radius, rect.y, rect.width - radius * 2f, radius),
-                new Rect(cornerUv, 1f - cornerUv, centerUv, cornerUv));
-            DrawTextureWithUv(new Rect(rect.x + radius, rect.yMax - radius, rect.width - radius * 2f, radius),
-                new Rect(cornerUv, 0f, centerUv, cornerUv));
-            DrawTextureWithUv(new Rect(rect.x, rect.y + radius, radius, rect.height - radius * 2f),
-                new Rect(0f, cornerUv, cornerUv, centerUv));
-            DrawTextureWithUv(new Rect(rect.xMax - radius, rect.y + radius, radius, rect.height - radius * 2f),
-                new Rect(1f - cornerUv, cornerUv, cornerUv, centerUv));
-            // 四角：圆角尖端必须朝外（目标角的外侧），
-            // 目标左上角取纹理视觉左上角（v 方向已正确翻转）
-            DrawTextureWithUv(new Rect(rect.x, rect.y, radius, radius),
-                new Rect(0f, 1f - cornerUv, cornerUv, cornerUv));
-            DrawTextureWithUv(new Rect(rect.xMax - radius, rect.y, radius, radius),
-                new Rect(1f - cornerUv, 1f - cornerUv, cornerUv, cornerUv));
-            DrawTextureWithUv(new Rect(rect.x, rect.yMax - radius, radius, radius),
-                new Rect(0f, 0f, cornerUv, cornerUv));
-            DrawTextureWithUv(new Rect(rect.xMax - radius, rect.yMax - radius, radius, radius),
-                new Rect(1f - cornerUv, 0f, cornerUv, cornerUv));
+            DrawNineSlice(roundedRectTexture, rect, radius);
 
             GUI.color = oldColor;
         }
 
-        /// <summary>按 UV 子区域绘制圆角纹理。</summary>
-        private static void DrawTextureWithUv(Rect rect, Rect uv)
+        private static void DrawNineSlice(Texture2D texture, Rect rect, float radius)
         {
-            GUI.DrawTextureWithTexCoords(rect, roundedRectTexture, uv);
+            float cornerUv = TextureCorner / TextureSize;
+            float centerUv = 1f - cornerUv * 2f;
+
+            // 中心主体（全实心，UV 任意）
+            DrawTextureWithUv(texture, new Rect(rect.x + radius, rect.y + radius, rect.width - radius * 2f, rect.height - radius * 2f),
+                new Rect(cornerUv, cornerUv, centerUv, centerUv));
+            // 四条边（GUI 纹理 v=0 在底部：目标顶部 ← v 大，目标底部 ← v 小）
+            DrawTextureWithUv(texture, new Rect(rect.x + radius, rect.y, rect.width - radius * 2f, radius),
+                new Rect(cornerUv, 1f - cornerUv, centerUv, cornerUv));
+            DrawTextureWithUv(texture, new Rect(rect.x + radius, rect.yMax - radius, rect.width - radius * 2f, radius),
+                new Rect(cornerUv, 0f, centerUv, cornerUv));
+            DrawTextureWithUv(texture, new Rect(rect.x, rect.y + radius, radius, rect.height - radius * 2f),
+                new Rect(0f, cornerUv, cornerUv, centerUv));
+            DrawTextureWithUv(texture, new Rect(rect.xMax - radius, rect.y + radius, radius, rect.height - radius * 2f),
+                new Rect(1f - cornerUv, cornerUv, cornerUv, centerUv));
+            // 四角：圆角尖端必须朝外（目标角的外侧），
+            // 目标左上角取纹理视觉左上角（v 方向已正确翻转）
+            DrawTextureWithUv(texture, new Rect(rect.x, rect.y, radius, radius),
+                new Rect(0f, 1f - cornerUv, cornerUv, cornerUv));
+            DrawTextureWithUv(texture, new Rect(rect.xMax - radius, rect.y, radius, radius),
+                new Rect(1f - cornerUv, 1f - cornerUv, cornerUv, cornerUv));
+            DrawTextureWithUv(texture, new Rect(rect.x, rect.yMax - radius, radius, radius),
+                new Rect(0f, 0f, cornerUv, cornerUv));
+            DrawTextureWithUv(texture, new Rect(rect.xMax - radius, rect.yMax - radius, radius, radius),
+                new Rect(1f - cornerUv, 0f, cornerUv, cornerUv));
+        }
+
+        /// <summary>按 UV 子区域绘制圆角纹理。</summary>
+        private static void DrawTextureWithUv(Texture2D texture, Rect rect, Rect uv)
+        {
+            GUI.DrawTextureWithTexCoords(rect, texture, uv);
         }
 
         // 当前正在拖动的滚动条滑块 id（-1 表示无），避免多个滚动条拖动互相冲突

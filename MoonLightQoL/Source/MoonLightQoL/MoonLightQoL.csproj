@@ -65,6 +65,7 @@
     <Compile Include="Patches\Patch_SkipUploadDelay.cs" />
     <Compile Include="Patches\Patch_ForceWorkshopUpload.cs" />
     <Compile Include="Patches\Patch_SpaceOnlyPause.cs" />
+    <Compile Include="Patches\Patch_QuitConfirmation.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

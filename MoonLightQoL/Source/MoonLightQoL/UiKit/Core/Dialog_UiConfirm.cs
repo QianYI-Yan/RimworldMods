@@ -23,18 +23,25 @@ namespace MoonLightQoL.UiKit.Core
         private readonly string confirmLabel;
         private readonly string cancelLabel;
         private readonly Action onConfirm;
+        private readonly Action onCancel;
         private readonly int animBase;
         private bool closing;
         private bool closeCompleted;
         private Action pendingCloseAction;
 
         public Dialog_UiConfirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm)
+            : this(title, text, confirmLabel, cancelLabel, onConfirm, null)
+        {
+        }
+
+        public Dialog_UiConfirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm, Action onCancel)
         {
             this.title = title ?? string.Empty;
             this.text = text ?? string.Empty;
             this.confirmLabel = confirmLabel ?? string.Empty;
             this.cancelLabel = cancelLabel ?? string.Empty;
             this.onConfirm = onConfirm;
+            this.onCancel = onCancel;
             animBase = nextAnimBase;
             nextAnimBase += 4;
             if (nextAnimBase > 999000)
@@ -125,7 +132,7 @@ namespace MoonLightQoL.UiKit.Core
                 {
                     if (UiWidgets.Button(cancelRect, cancelLabel, false, animBase + 1))
                     {
-                        BeginClose(null);
+                        BeginClose(onCancel);
                         return;
                     }
                     if (UiWidgets.Button(confirmRect, confirmLabel, true, animBase + 2))
@@ -153,7 +160,7 @@ namespace MoonLightQoL.UiKit.Core
         {
             if (!closing)
             {
-                BeginClose(null);
+                BeginClose(onCancel);
             }
             Event.current?.Use();
         }

@@ -17,7 +17,7 @@ namespace MoonLightQoL.UI
     /// <summary>Windows 经典系统菜单（顶层独立窗口）：点击菜单外、Esc 或条目自动关闭。</summary>
     internal sealed class SystemMenuWindow : Window
     {
-        private const string CloseShortcut = "Alt+F4";
+        private const string CloseShortcut = "Ctrl+W";
         public const float ShadowInset = 4f;
         private static int nextOpenAnimId = 940000;
 
@@ -26,8 +26,10 @@ namespace MoonLightQoL.UI
         private readonly Vector2 menuSize;
         private readonly bool openedFromAppIcon;
         private readonly float openedTime;
+        private readonly int openedFrame;
         private readonly int openAnimId;
         private bool closedByAction;
+        private bool waitForMouseRelease;
 
         public SystemMenuWindow(MoonLightQoLPanel owner, Rect targetScreenRect, bool openedFromAppIcon)
         {
@@ -35,6 +37,8 @@ namespace MoonLightQoL.UI
             this.targetScreenRect = targetScreenRect;
             this.openedFromAppIcon = openedFromAppIcon;
             openedTime = Time.realtimeSinceStartup;
+            openedFrame = Time.frameCount;
+            waitForMouseRelease = openedFromAppIcon && Input.GetMouseButton(0);
             menuSize = ComputeWindowSize();
             openAnimId = nextOpenAnimId;
             nextOpenAnimId += 2;
@@ -166,6 +170,11 @@ namespace MoonLightQoL.UI
                 Close();
                 return;
             }
+            if (Input.GetKeyDown(KeyCode.W) && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
+            {
+                Activate(SystemMenuAction.Close);
+                return;
+            }
             TryActivateByKey(KeyCode.R);
             if (closedByAction) return;
             TryActivateByKey(KeyCode.M);
@@ -178,15 +187,25 @@ namespace MoonLightQoL.UI
             if (closedByAction) return;
             TryActivateByKey(KeyCode.C);
             if (closedByAction) return;
-            if (Input.GetMouseButtonDown(0) && openedFromAppIcon && owner != null)
+            if (openedFromAppIcon && owner != null && Time.frameCount != openedFrame)
             {
-                Vector2 mouse = Verse.UI.MousePositionOnUIInverted;
-                if (!windowRect.Contains(mouse)
-                    && owner.IsScreenPointOnAppIcon(mouse)
-                    && Time.realtimeSinceStartup - openedTime <= 0.6f)
+                if (waitForMouseRelease)
                 {
-                    Close();
-                    owner.HandleAppIconDoubleClick();
+                    if (!Input.GetMouseButton(0))
+                    {
+                        waitForMouseRelease = false;
+                    }
+                }
+                else if (Input.GetMouseButtonDown(0))
+                {
+                    Vector2 mouse = Verse.UI.MousePositionOnUIInverted;
+                    if (!windowRect.Contains(mouse)
+                        && owner.IsScreenPointOnAppIcon(mouse)
+                        && Time.realtimeSinceStartup - openedTime <= 0.6f)
+                    {
+                        Close();
+                        owner.HandleAppIconDoubleClick();
+                    }
                 }
             }
         }

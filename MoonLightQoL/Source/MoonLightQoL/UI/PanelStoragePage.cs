@@ -44,9 +44,11 @@ namespace MoonLightQoL.UI
 
             Rect mainRect = LerpRect(mainSingle, mainTwo, storageColumnsBlend);
             Rect infoRect = LerpRect(infoSingle, infoTwo, storageColumnsBlend);
-            mainRect.height = Mathf.Max(mainRect.height, MeasureStorageMainCardHeight(mainRect.width));
-            infoRect.height = Mathf.Max(infoRect.height, MeasureStorageInfoCardHeight(infoRect.width));
-            float totalHeight = Mathf.Max(mainRect.yMax, infoRect.yMax);
+            float mainTargetHeight = Mathf.Max(mainRect.height, MeasureStorageMainCardHeight(mainRect.width));
+            float infoTargetHeight = Mathf.Max(infoRect.height, MeasureStorageInfoCardHeight(infoRect.width));
+            Rect mainAnimated = new Rect(mainRect.x, mainRect.y, mainRect.width, UiAnim.Float(5192, mainTargetHeight, 14f));
+            Rect infoAnimated = new Rect(infoRect.x, infoRect.y, infoRect.width, UiAnim.Float(5193, infoTargetHeight, 14f));
+            float totalHeight = Mathf.Max(mainAnimated.yMax, infoAnimated.yMax);
 
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
             storageScrollPosition.x = 0f;
@@ -56,8 +58,25 @@ namespace MoonLightQoL.UI
             UiWidgets.BeginScrollView(viewRect, ref storageScrollPosition, contentRect, 5102);
             try
             {
-                DrawStorageMainCard(mainRect);
-                DrawStorageInfoCard(infoRect);
+                // 卡片内容按目标高度绘制、容器按动画高度裁切，让高度过渡平滑且内容不越出卡片。
+                GUI.BeginGroup(mainAnimated);
+                try
+                {
+                    DrawStorageMainCard(new Rect(0f, 0f, mainAnimated.width, mainTargetHeight));
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
+                GUI.BeginGroup(infoAnimated);
+                try
+                {
+                    DrawStorageInfoCard(new Rect(0f, 0f, infoAnimated.width, infoTargetHeight));
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
             }
             finally
             {
@@ -82,12 +101,19 @@ namespace MoonLightQoL.UI
         private float MeasureStorageMainCardHeight(float cardWidth)
         {
             float innerWidth = cardWidth - StorageCardPadding * 2f;
-            string state = (IsStorageResetEnabled() ? "MLQ.StorageStateOn" : "MLQ.StorageStateOff").Translate();
             float y = StorageCardPadding;
             y += 30f + 10f;
             y += 58f + 10f;
-            y += UiText.CalcCaptionHeight(state, Mathf.Max(40f, innerWidth));
+            y += MeasureStorageStateTextHeight(innerWidth);
             return y + StorageCardPadding;
+        }
+
+        private static float MeasureStorageStateTextHeight(float innerWidth)
+        {
+            float width = Mathf.Max(40f, innerWidth);
+            return Mathf.Max(
+                UiText.CalcCaptionHeight("MLQ.StorageStateOn".Translate(), width),
+                UiText.CalcCaptionHeight("MLQ.StorageStateOff".Translate(), width));
         }
 
         private float MeasureStorageInfoCardHeight(float cardWidth)
@@ -154,11 +180,24 @@ namespace MoonLightQoL.UI
             }
             y += 58f + 10f;
 
-            string state = (enabled ? "MLQ.StorageStateOn" : "MLQ.StorageStateOff").Translate();
+            string stateOn = "MLQ.StorageStateOn".Translate();
+            string stateOff = "MLQ.StorageStateOff".Translate();
             float storageEnabledAnim = UiAnim.State(5191, enabled, 16f);
+            float onAlpha = UiAnim.EaseOutCubic(storageEnabledAnim);
+            float offAlpha = 1f - onAlpha;
             Color stateColor = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, storageEnabledAnim);
-            float stateHeight = UiText.CalcCaptionHeight(state, Mathf.Max(40f, innerWidth));
-            UiText.DrawLabel(new Rect(innerX, y, innerWidth, stateHeight), state, stateColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
+            float stateHeight = MeasureStorageStateTextHeight(innerWidth);
+            Rect stateRect = new Rect(innerX, y, innerWidth, stateHeight);
+            if (offAlpha > 0.005f)
+            {
+                Color offColor = UiAnim.WithAlphaMul(UiTheme.OnSurfaceVariant, offAlpha);
+                UiText.DrawLabel(stateRect, stateOff, offColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
+            }
+            if (onAlpha > 0.005f)
+            {
+                Color onColor = UiAnim.WithAlphaMul(stateColor, onAlpha);
+                UiText.DrawLabel(stateRect, stateOn, onColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
+            }
         }
 
         private void DrawStorageInfoCard(Rect card)
@@ -175,6 +214,12 @@ namespace MoonLightQoL.UI
             float previewHeight = MeasureStorageCommandPreviewHeight(innerWidth);
             Rect previewRect = new Rect(innerX, y, innerWidth, previewHeight);
             UiWidgets.DrawSurfaceTile(previewRect, UiTheme.SurfaceContainerHigh, 10f);
+            float previewHover = UiAnim.State(5220, Mouse.IsOver(previewRect), 22f);
+            float previewPressed = UiAnim.State(5221, Mouse.IsOver(previewRect) && Input.GetMouseButton(0), 30f);
+            if (previewHover > 0.005f || previewPressed > 0.005f)
+            {
+                UiWidgets.DrawInteractiveHover(previewRect, 10f, previewHover, previewPressed);
+            }
 
             Rect iconRect = new Rect(previewRect.x + 12f, previewRect.y + 12f, 36f, 36f);
             Texture2D commandIcon = StorageResetUtility.CommandIcon;

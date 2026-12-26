@@ -70,6 +70,27 @@ namespace MoonLightQoL.UI
                 GetCategoryCount(PolicyCategory.Reading)
             };
 
+            if (!metricValuesInitialized)
+            {
+                metricValuesInitialized = true;
+                for (int i = 0; i < 5; i++)
+                {
+                    lastMetricValues[i] = values[i];
+                    UiAnim.SetFloat(6610 + i, 1f);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    if (values[i] != lastMetricValues[i])
+                    {
+                        lastMetricValues[i] = values[i];
+                        UiAnim.SetFloat(6610 + i, 0f);
+                    }
+                }
+            }
+
             float gap = 8f;
             float cardWidth = Mathf.Max(40f, (rect.width - gap * 4f) / 5f);
             for (int i = 0; i < 5; i++)
@@ -86,6 +107,17 @@ namespace MoonLightQoL.UI
                 }
                 Color labelColor = UiWidgets.MetricLabelColor(isTotal);
                 Color valueColor = UiWidgets.MetricValueColor(isTotal);
+                float animatedValue = UiAnim.Float(6600 + i, values[i], 14f);
+                float pulseIn = UiAnim.Float(6610 + i, 1f, 9f);
+                float pulseGlow = 1f - UiAnim.EaseOutCubic(pulseIn);
+                if (pulseGlow > 0.005f)
+                {
+                    valueColor = Color.Lerp(valueColor, UiTheme.Primary, pulseGlow * 0.65f);
+                }
+                if (hover > 0.005f)
+                {
+                    valueColor = Color.Lerp(valueColor, UiTheme.OnSurface, hover * 0.12f);
+                }
                 DrawLabelVerticallyCentered(
                     new Rect(card.x + 12f, card.y + 4f, Mathf.Max(10f, card.width - 24f), 16f),
                     labels[i],
@@ -94,7 +126,7 @@ namespace MoonLightQoL.UI
                     GameFont.Small);
                 DrawLabelVerticallyCentered(
                     new Rect(card.x + 12f, card.y + 20f, Mathf.Max(10f, card.width - 24f), 26f),
-                    values[i].ToString(),
+                    Mathf.Max(0, Mathf.RoundToInt(animatedValue)).ToString(),
                     valueColor,
                     TextAnchor.MiddleLeft,
                     GameFont.Medium);
@@ -309,16 +341,20 @@ namespace MoonLightQoL.UI
             }
             else
             {
-                y += LayoutPolicyChips(preview, innerWidth, null);
+                y += LayoutPolicyChips(preview, innerWidth, null, null);
             }
             return y + PolicyCardPadding;
         }
 
-        private float LayoutPolicyChips(PolicyCategoryPreview preview, float innerWidth, List<Rect> output)
+        private float LayoutPolicyChips(PolicyCategoryPreview preview, float innerWidth, List<Rect> output, List<Rect> targetOutput)
         {
             if (output != null)
             {
                 output.Clear();
+            }
+            if (targetOutput != null)
+            {
+                targetOutput.Clear();
             }
             if (preview == null || preview.Entries.Count == 0)
             {
@@ -340,6 +376,7 @@ namespace MoonLightQoL.UI
                     x = 0f;
                     y += EntryChipHeight + EntryChipGapY;
                 }
+                targetOutput?.Add(new Rect(x, y, width, EntryChipHeight));
                 if (output != null)
                 {
                     int layoutId = PolicyChipLayoutAnimId(preview.Category, entry.Index, 0);
@@ -391,6 +428,16 @@ namespace MoonLightQoL.UI
         private void DrawPolicyCategoryCard(Rect card, PolicyCategoryPreview preview, float viewTop, float viewBottom)
         {
             UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
+            int slot = PolicyCategorySlot(preview.Category);
+            float cardPulseIn = UiAnim.Float(6620 + slot, 1f, 8f);
+            float cardPulse = 1f - UiAnim.EaseOutCubic(cardPulseIn);
+            if (cardPulse > 0.005f)
+            {
+                UiWidgets.DrawRoundedRect(
+                    card,
+                    UiAnim.WithAlphaMul(UiTheme.Primary, 0.10f * cardPulse),
+                    12f);
+            }
             float innerX = card.x + PolicyCardPadding;
             float innerWidth = Mathf.Max(40f, card.width - PolicyCardPadding * 2f);
             Rect headerRect = new Rect(innerX, card.y + PolicyCardPadding, innerWidth, PolicyCardHeaderHeight);
@@ -438,32 +485,38 @@ namespace MoonLightQoL.UI
             }
             else
             {
-                LayoutPolicyChips(preview, innerWidth, chipLayoutScratch);
+                LayoutPolicyChips(preview, innerWidth, chipLayoutScratch, chipTargetLayoutScratch);
                 for (int i = 0; i < preview.Entries.Count && i < chipLayoutScratch.Count; i++)
                 {
                     Rect local = chipLayoutScratch[i];
+                    float targetWidth = i < chipTargetLayoutScratch.Count ? chipTargetLayoutScratch[i].width : local.width;
                     var chipRect = new Rect(innerX + local.x, y + local.y, local.width, local.height);
                     if (chipRect.yMax < viewTop - 1f || chipRect.y > viewBottom + 1f)
                     {
                         continue;
                     }
-                    DrawPolicyEntryChip(chipRect, preview.Entries[i]);
+                    DrawPolicyEntryChip(chipRect, preview.Entries[i], targetWidth);
                 }
             }
         }
 
-        private void DrawPolicyEntryChip(Rect chip, PolicyPreviewEntry entry)
+        private void DrawPolicyEntryChip(Rect chip, PolicyPreviewEntry entry, float layoutWidth)
         {
             bool hovered = Mouse.IsOver(chip);
             int stateAnimId = PolicyEntryStateAnimId(entry.Category, entry.Index);
             float selected = UiAnim.State(stateAnimId, entry.Selected, 18f);
             float hover = UiAnim.State(stateAnimId + 1, hovered, 22f);
+            float pressed = UiAnim.State(stateAnimId + 2, hovered && Input.GetMouseButton(0), 32f);
 
             float chipRadius = Mathf.Min(EntryChipRadius, UiTheme.CardCornerRadius);
             UiWidgets.DrawSurfaceTile(chip, UiTheme.SurfaceContainerHigh, chipRadius);
             if (hover > 0.005f)
             {
                 UiWidgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(UiTheme.HoverStateLayer, hover), chipRadius);
+            }
+            if (pressed > 0.005f)
+            {
+                UiWidgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(UiTheme.PressedStateLayer, pressed), chipRadius);
             }
             if (selected > 0.005f)
             {
@@ -472,6 +525,35 @@ namespace MoonLightQoL.UI
                 UiWidgets.DrawRoundedRect(chip, selectedBg, chipRadius);
             }
 
+            // 文本始终按最终目标宽度截断（缓存键稳定），过渡期间用 chip 容器裁切，避免逐帧改变截断宽度导致文字闪烁。
+            float stableWidth = Mathf.Max(1f, layoutWidth);
+            bool needsClip = Mathf.Abs(chip.width - stableWidth) > 0.5f;
+            Rect contentChip = needsClip ? new Rect(0f, 0f, chip.width, chip.height) : chip;
+            if (needsClip)
+            {
+                GUI.BeginGroup(chip);
+                try
+                {
+                    DrawPolicyEntryChipContent(contentChip, stableWidth, entry, selected);
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
+            }
+            else
+            {
+                DrawPolicyEntryChipContent(contentChip, stableWidth, entry, selected);
+            }
+
+            if (Widgets.ButtonInvisible(chip))
+            {
+                entry.Selected = !entry.Selected;
+            }
+        }
+
+        private void DrawPolicyEntryChipContent(Rect chip, float layoutWidth, PolicyPreviewEntry entry, float selected)
+        {
             Rect box = new Rect(chip.x + EntryChipPadLeft, chip.center.y - EntryChipBoxSize * 0.5f, EntryChipBoxSize, EntryChipBoxSize);
             Color boxFill = Color.Lerp(UiTheme.SurfaceContainer, UiTheme.Primary, selected);
             Color boxOutline = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, selected);
@@ -486,7 +568,7 @@ namespace MoonLightQoL.UI
             }
 
             float contentX = box.xMax + EntryChipBoxGap;
-            float available = Mathf.Max(0f, chip.xMax - EntryChipPadRight - contentX);
+            float available = Mathf.Max(0f, chip.x + layoutWidth - EntryChipPadRight - contentX);
             float labelNatural = GetEntryLabelWidth(entry.Label);
             float sourceNatural = GetEntrySourceWidth(entry.SourceLabel);
             float labelWidth = labelNatural;
@@ -514,7 +596,7 @@ namespace MoonLightQoL.UI
             {
                 Color sourceColor = UiTheme.OnSurfaceVariant;
                 sourceColor.a = 0.68f;
-                Rect sourceRect = new Rect(chip.xMax - EntryChipPadRight - sourceWidth, chip.y, sourceWidth, chip.height);
+                Rect sourceRect = new Rect(chip.x + layoutWidth - EntryChipPadRight - sourceWidth, chip.y, sourceWidth, chip.height);
                 if (sourceRect.width > 1f)
                 {
                     string truncatedSource = GetCachedTruncatedText(
@@ -525,11 +607,6 @@ namespace MoonLightQoL.UI
                         ref entry.SourceLabelTruncatedWidth);
                     UiText.DrawLabel(sourceRect, truncatedSource, sourceColor, TextAnchor.MiddleRight, GameFont.Tiny);
                 }
-            }
-
-            if (Widgets.ButtonInvisible(chip))
-            {
-                entry.Selected = !entry.Selected;
             }
         }
 
@@ -564,13 +641,15 @@ namespace MoonLightQoL.UI
             Rect allButton = new Rect(bar.xMax - pad - allWidth, buttonY, allWidth, buttonHeight);
             Rect selectedButton = new Rect(allButton.x - gap - selectedWidth, buttonY, selectedWidth, buttonHeight);
 
-            bool compactSnapshotButtons = bar.width < 860f;
-            float autoWidth = compactSnapshotButtons ? 108f : 136f;
-            float importWidth = compactSnapshotButtons ? 86f : 108f;
+            bool compactSnapshotTarget = bar.width < 860f;
+            float compactSnapshotT = UiAnim.Float(6630, compactSnapshotTarget ? 1f : 0f, 14f);
+            float autoWidth = Mathf.Lerp(136f, 108f, compactSnapshotT);
+            float importWidth = Mathf.Lerp(108f, 86f, compactSnapshotT);
             Rect autoButton = new Rect(bar.x + pad, buttonY, autoWidth, buttonHeight);
             Rect importButton = new Rect(autoButton.xMax + 8f, buttonY, importWidth, buttonHeight);
-            string autoLabel = (compactSnapshotButtons ? "MLQ.SnapshotAutoShort" : "MLQ.SnapshotAuto").Translate();
-            string importLabel = (compactSnapshotButtons ? "MLQ.SnapshotImportShort" : "MLQ.SnapshotImport").Translate();
+            bool useCompactLabel = compactSnapshotT >= 0.5f;
+            string autoLabel = (useCompactLabel ? "MLQ.SnapshotAutoShort" : "MLQ.SnapshotAuto").Translate();
+            string importLabel = (useCompactLabel ? "MLQ.SnapshotImportShort" : "MLQ.SnapshotImport").Translate();
             bool canAuto = PolicySnapshotWorkflow.CanAutoCaptureNow();
             if (DrawButton(autoButton, autoLabel, false, canAuto, 6203))
             {
@@ -598,11 +677,21 @@ namespace MoonLightQoL.UI
                 OnInsertAllClicked();
             }
 
+            if (lastActionSelectedCount >= 0 && lastActionSelectedCount != selected)
+            {
+                UiAnim.SetFloat(6631, 0f);
+            }
+            lastActionSelectedCount = selected;
+            float selectedPulseIn = UiAnim.Float(6631, 1f, 10f);
+            float selectedPulse = 1f - UiAnim.EaseOutCubic(selectedPulseIn);
+            Color selectedTextColor = selectedPulse > 0.005f
+                ? Color.Lerp(UiTheme.OnSurface, UiTheme.Primary, selectedPulse * 0.65f)
+                : UiTheme.OnSurface;
             string selectedText = "MLQ.SelectedCount".Translate(selected, total);
             DrawLabelVerticallyCentered(
                 new Rect(textRect.x, textRect.y, textRect.width, 18f),
                 selectedText,
-                UiTheme.OnSurface,
+                selectedTextColor,
                 TextAnchor.MiddleLeft,
                 GameFont.Small);
 
@@ -787,6 +876,7 @@ namespace MoonLightQoL.UI
             {
                 preview.Entries[i].Selected = selected;
             }
+            UiAnim.SetFloat(6620 + PolicyCategorySlot(preview.Category), 0f);
         }
 
         private void OnInsertAllClicked()

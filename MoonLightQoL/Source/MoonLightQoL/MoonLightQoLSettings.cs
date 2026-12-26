@@ -17,6 +17,7 @@ namespace MoonLightQoL
         public bool forceWorkshopUpload = false;
         public bool spaceOnlyPauses = false;
         public bool enableUiAnimations = true;
+        public bool confirmAltF4Quit = true;
 
         // ── 系统通知（进程内原生 WinRT Toast）──
         public bool enableWindowsNotifications = false;
@@ -104,6 +105,7 @@ namespace MoonLightQoL
             Scribe_Values.Look(ref forceWorkshopUpload, "forceWorkshopUpload", false);
             Scribe_Values.Look(ref spaceOnlyPauses, "spaceOnlyPauses", false);
             Scribe_Values.Look(ref enableUiAnimations, "enableUiAnimations", true);
+            Scribe_Values.Look(ref confirmAltF4Quit, "confirmAltF4Quit", true);
             Scribe_Values.Look(ref enableWindowsNotifications, "enableWindowsNotifications", false);
             Scribe_Values.Look(ref notifyOnlyWhenUnfocused, "notifyOnlyWhenUnfocused", true);
             Scribe_Values.Look(ref enableLetterPush, "enableLetterPush", true);
