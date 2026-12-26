@@ -7,11 +7,11 @@ namespace YourMod.UiKit.Styles.Win10
     public static class Win10Theme
     {
         private static readonly Color Surface = new Color32(12, 12, 12, 255);                      // #0C0C0C 主内容纯平面
-        private static readonly Color SurfaceLowest = new Color32(8, 8, 8, 255);
-        private static readonly Color SurfaceLow = new Color32(18, 18, 18, 255);                     // #121212 卡片
-        private static readonly Color SurfaceContainer = new Color32(18, 18, 18, 255);               // #121212
-        private static readonly Color SurfaceHigh = new Color32(31, 31, 31, 255);                    // #1F1F1F 导航 / 列表项
-        private static readonly Color SurfaceHighest = new Color32(45, 45, 45, 255);                 // #2D2D2D 选中项
+        private static readonly Color SurfaceLowest = new Color32(7, 7, 7, 255);                     // #070707
+        private static readonly Color SurfaceLow = new Color32(16, 16, 16, 255);                     // #101010 次级容器
+        private static readonly Color SurfaceContainer = new Color32(17, 17, 17, 255);               // #111111 卡片表面
+        private static readonly Color SurfaceHigh = new Color32(27, 27, 27, 255);                    // #1B1B1B 列表 / 控件容器
+        private static readonly Color SurfaceHighest = new Color32(38, 38, 38, 255);                 // #262626 强调容器
         private static readonly Color NavSurface = new Color32(31, 31, 31, 255);                     // #1F1F1F 导航全高纯平
         private static readonly Color AccentText = new Color32(76, 194, 255, 255);                   // #4CC2FF 深色文本 / 线条高亮
         private static readonly Color AccentFill = new Color32(0, 120, 215, 255);                    // #0078D7 Windows 10 Accent
@@ -22,14 +22,14 @@ namespace YourMod.UiKit.Styles.Win10
         private static readonly Color DisabledText = new Color32(122, 122, 122, 255);                // #7A7A7A
         private static readonly Color Error = new Color32(232, 17, 35, 255);                         // #E81123 Windows 红
         private static readonly Color OnError = new Color32(255, 255, 255, 255);
-        private static readonly Color WindowBorder = new Color32(46, 46, 46, 255);                   // #2E2E2E
-        private static readonly Color ControlFill = new Color32(51, 51, 51, 255);                    // #333333
+        private static readonly Color WindowBorder = new Color32(38, 38, 38, 255);                   // #262626
+        private static readonly Color ControlFill = new Color32(43, 43, 43, 255);                    // #2B2B2B 按钮 / 控件底色
         private static readonly Color Outline = new Color(1f, 1f, 1f, 0.40f);                        // rgba(255,255,255,0.40)
         private static readonly Color OutlineVariant = new Color(1f, 1f, 1f, 0.08f);                 // rgba(255,255,255,0.08)
         private static readonly Color ControlStrongStroke = new Color(1f, 1f, 1f, 1f);
-        private static readonly Color HoverLayer = new Color(1f, 1f, 1f, 0.10f);                     // hover rgba(255,255,255,0.10)
-        private static readonly Color PressedLayer = new Color(1f, 1f, 1f, 0.05f);
-        private static readonly Color SelectionFill = new Color32(45, 45, 45, 255);                  // #2D2D2D
+        private static readonly Color HoverLayer = new Color(1f, 1f, 1f, 0.09f);                     // hover rgba(255,255,255,0.09)
+        private static readonly Color PressedLayer = new Color(1f, 1f, 1f, 0.04f);
+        private static readonly Color SelectionFill = new Color32(37, 37, 37, 255);                  // #252525 选中项
         private static readonly Color Shadow = new Color(0f, 0f, 0f, 0.48f);
         private static readonly Color ScrollbarTrack = new Color32(255, 255, 255, 22);
         private static readonly Color ScrollbarThumb = new Color32(255, 255, 255, 92);
