@@ -35,6 +35,7 @@
     <Compile Include="UI\PanelPoliciesPage.cs" />
     <Compile Include="UI\PanelStoragePage.cs" />
     <Compile Include="UI\PanelFeaturesPage.cs" />
+    <Compile Include="UI\PanelNotificationsPage.cs" />
     <Compile Include="UI\PanelManyCatsPage.cs" />
     <Compile Include="UI\PanelManyCatsRows.cs" />
     <Compile Include="UI\PanelManyCatsCatalog.cs" />
@@ -49,6 +50,13 @@
     <Compile Include="Patches\Patch_PlaySettings_OpenPanelButton.cs" />
     <Compile Include="Patches\Patch_RenamePolicy.cs" />
     <Compile Include="Patches\Patch_StorageSettingsClipboard_ResetGizmo.cs" />
+    <Compile Include="Notifications\WinRtToastNative.cs" />
+    <Compile Include="Notifications\AumidRegistration.cs" />
+    <Compile Include="Notifications\WindowFocusHelper.cs" />
+    <Compile Include="Notifications\ToastXmlBuilder.cs" />
+    <Compile Include="Notifications\NotificationCenter.cs" />
+    <Compile Include="Notifications\Patch_LetterStack_ReceiveLetter.cs" />
+    <Compile Include="Notifications\Patch_Messages_Message.cs" />
     <Compile Include="Patches\Patch_Game_Dispose_ClearCache.cs" />
     <Compile Include="Patches\Patch_PolicyLifecycle.cs" />
     <Compile Include="Patches\Patch_ZoneStockpile_RecordPreset.cs" />

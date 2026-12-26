@@ -2,7 +2,7 @@
 <LanguageData>
   <MLQ.PanelTitle>MoonLight QoL</MLQ.PanelTitle>
   <MLQ.OpenPanel>MoonLight QoL</MLQ.OpenPanel>
-  <MLQ.OpenPanelDesc>打开 MoonLight QoL 面板：重新生成默认方案、储物筛选初始化设置、功能开关与好多猫工具箱设置。</MLQ.OpenPanelDesc>
+  <MLQ.OpenPanelDesc>打开 MoonLight QoL 面板：重新生成默认方案、储物筛选初始化设置、系统通知、功能开关与好多猫工具箱设置。</MLQ.OpenPanelDesc>
 
   <MLQ.WindowMinimize>最小化</MLQ.WindowMinimize>
   <MLQ.WindowMaximize>最大化</MLQ.WindowMaximize>
@@ -156,4 +156,78 @@
   <MLQ.DialogCancel>取消</MLQ.DialogCancel>
   <MLQ.ManyCatsEnableAllConfirmTitle>启用全部功能？</MLQ.ManyCatsEnableAllConfirmTitle>
   <MLQ.ManyCatsEnableAllConfirmText>这会启用 ManyCats Toolbox 的全部功能，并把相关设置立即写入其 ModSettings 配置文件；部分功能会修改运行期 Def。不会写入存档。是否继续？</MLQ.ManyCatsEnableAllConfirmText>
+
+  <MLQ.NavNotifications>系统通知</MLQ.NavNotifications>
+  <MLQ.NavNotificationsShort>通知</MLQ.NavNotificationsShort>
+  <MLQ.NotificationsTitle>系统通知</MLQ.NotificationsTitle>
+  <MLQ.NotificationsDesc>把游戏内信件与消息实时推送到 Windows 通知中心。</MLQ.NotificationsDesc>
+  <MLQ.NotificationsDetailTip>通过 RimWorld 进程内原生 WinRT COM 直接发送 Toast（无需外部 exe、WinRT DLL 或命名管道）。开启总开关后，信件与消息按类型筛选推送；默认仅在游戏窗口失焦时提醒。信件作为事件锚点，会接收 500 毫秒内先行的伴随消息，并在合并窗口（不合并 / 1 / 2 / 5 秒，默认 2 秒）内持续合并后续消息；可选 200 毫秒短时去重。正文会剥离富文本标签、压缩连续空行并去除与标题重复的首行；Toast 采用标题 / 正文 / 来源元信息三段式结构，并把最终 XML 限制在 UTF-8 4200 字节以内。开启「仅重大威胁发声」后，普通通知静音，重大威胁保留默认提示音。</MLQ.NotificationsDetailTip>
+  <MLQ.Notifications.GeneralCardTitle>常规</MLQ.Notifications.GeneralCardTitle>
+  <MLQ.Notifications.Enable>启用系统通知推送</MLQ.Notifications.Enable>
+  <MLQ.Notifications.EnableDesc>总开关：关闭后游戏内信件与消息都不会推送。</MLQ.Notifications.EnableDesc>
+  <MLQ.Notifications.OnlyWhenUnfocused>仅在游戏失焦时推送</MLQ.Notifications.OnlyWhenUnfocused>
+  <MLQ.Notifications.OnlyWhenUnfocusedDesc>游戏窗口处于前台时静默跳过，切到后台再提醒。</MLQ.Notifications.OnlyWhenUnfocusedDesc>
+  <MLQ.Notifications.MuteNonThreat>仅重大威胁发声</MLQ.Notifications.MuteNonThreat>
+  <MLQ.Notifications.MuteNonThreatDesc>普通通知静音，只有重大威胁通知播放提示音。</MLQ.Notifications.MuteNonThreatDesc>
+  <MLQ.Notifications.ShortTimeDedup>200 毫秒短时去重</MLQ.Notifications.ShortTimeDedup>
+  <MLQ.Notifications.ShortTimeDedupDesc>短时间内重复出现的相同通知只推送一次。</MLQ.Notifications.ShortTimeDedupDesc>
+  <MLQ.Notifications.PushScopeCardTitle>推送范围</MLQ.Notifications.PushScopeCardTitle>
+  <MLQ.Notifications.EnableLetterPush>推送信件（Letter）</MLQ.Notifications.EnableLetterPush>
+  <MLQ.Notifications.EnableLetterPushDesc>重大事件、任务、成长等全屏或信封通知。</MLQ.Notifications.EnableLetterPushDesc>
+  <MLQ.Notifications.EnableMessagePush>推送消息（Message）</MLQ.Notifications.EnableMessagePush>
+  <MLQ.Notifications.EnableMessagePushDesc>屏幕左下角滚动提示与事件消息。</MLQ.Notifications.EnableMessagePushDesc>
+  <MLQ.Notifications.LetterTypesCardTitle>信件类型</MLQ.Notifications.LetterTypesCardTitle>
+  <MLQ.Notifications.LetterThreat>威胁（袭击 / 虫灾）</MLQ.Notifications.LetterThreat>
+  <MLQ.Notifications.LetterThreatDesc>袭击、虫灾等威胁类信件。</MLQ.Notifications.LetterThreatDesc>
+  <MLQ.Notifications.LetterQuest>任务 / 加入</MLQ.Notifications.LetterQuest>
+  <MLQ.Notifications.LetterQuestDesc>访客、加入者、任务与选择小人信件。</MLQ.Notifications.LetterQuestDesc>
+  <MLQ.Notifications.LetterGrowth>成长（出生 / 成年）</MLQ.Notifications.LetterGrowth>
+  <MLQ.Notifications.LetterGrowthDesc>出生、童年与成年等成长事件。</MLQ.Notifications.LetterGrowthDesc>
+  <MLQ.Notifications.LetterOther>其他事件</MLQ.Notifications.LetterOther>
+  <MLQ.Notifications.LetterOtherDesc>未归入以上分类的其余信件。</MLQ.Notifications.LetterOtherDesc>
+  <MLQ.Notifications.MessageTypesCardTitle>消息类型</MLQ.Notifications.MessageTypesCardTitle>
+  <MLQ.Notifications.MessageThreat>威胁</MLQ.Notifications.MessageThreat>
+  <MLQ.Notifications.MessageThreatDesc>威胁类即时消息。</MLQ.Notifications.MessageThreatDesc>
+  <MLQ.Notifications.MessageNegative>负面（死亡 / 健康）</MLQ.Notifications.MessageNegative>
+  <MLQ.Notifications.MessageNegativeDesc>殖民者死亡、健康警报与负面事件。</MLQ.Notifications.MessageNegativeDesc>
+  <MLQ.Notifications.MessagePositive>正面（完成 / 解决）</MLQ.Notifications.MessagePositive>
+  <MLQ.Notifications.MessagePositiveDesc>任务完成、事件解决与正面消息。</MLQ.Notifications.MessagePositiveDesc>
+  <MLQ.Notifications.MessageNeutral>中性</MLQ.Notifications.MessageNeutral>
+  <MLQ.Notifications.MessageNeutralDesc>系统提示与其他中性消息。</MLQ.Notifications.MessageNeutralDesc>
+  <MLQ.Notifications.MergeCardTitle>通知合并窗口</MLQ.Notifications.MergeCardTitle>
+  <MLQ.Notifications.MergeCardDesc>同一事件在窗口内的伴随消息会合并为一条通知；关闭则逐条立即推送。</MLQ.Notifications.MergeCardDesc>
+  <MLQ.Notifications.MergeOff>不合并</MLQ.Notifications.MergeOff>
+  <MLQ.Notifications.Merge1s>1 秒</MLQ.Notifications.Merge1s>
+  <MLQ.Notifications.Merge2s>2 秒</MLQ.Notifications.Merge2s>
+  <MLQ.Notifications.Merge5s>5 秒</MLQ.Notifications.Merge5s>
+  <MLQ.Notifications.ActionsCardTitle>实用操作</MLQ.Notifications.ActionsCardTitle>
+  <MLQ.Notifications.TestButton>发送测试通知</MLQ.Notifications.TestButton>
+  <MLQ.Notifications.TestHint>发送一条三段式测试 Toast，无视「仅后台」限制。</MLQ.Notifications.TestHint>
+  <MLQ.Notifications.TestSending>正在发送测试通知……</MLQ.Notifications.TestSending>
+  <MLQ.Notifications.TestSuccess>测试通知已发送，请查看 Windows 通知中心。</MLQ.Notifications.TestSuccess>
+  <MLQ.Notifications.TestFailed>发送失败：{0}</MLQ.Notifications.TestFailed>
+  <MLQ.Notifications.TestUnsupported>当前平台不是 Windows，无法发送系统通知。</MLQ.Notifications.TestUnsupported>
+  <MLQ.Notifications.ResetButton>恢复默认设置</MLQ.Notifications.ResetButton>
+  <MLQ.Notifications.ResetConfirmTitle>恢复默认通知设置？</MLQ.Notifications.ResetConfirmTitle>
+  <MLQ.Notifications.ResetConfirmText>将把系统通知相关选项恢复为默认值（总开关关闭、仅后台推送开启、合并窗口 2 秒等），不会影响其他设置。是否继续？</MLQ.Notifications.ResetConfirmText>
+  <MLQ.Notifications.ResetConfirm>恢复默认</MLQ.Notifications.ResetConfirm>
+  <MLQ.Notifications.TestToastTitle>MoonLight QoL 测试通知</MLQ.Notifications.TestToastTitle>
+  <MLQ.Notifications.TestToastBody>原生 WinRT 三段式通知已就绪：标题、正文与来源信息。</MLQ.Notifications.TestToastBody>
+  <MLQ.Notifications.TestToastAttribution>测试 · MoonLight QoL · Windows 通知中心</MLQ.Notifications.TestToastAttribution>
+  <MLQ.Notifications.TypeLetter>信件</MLQ.Notifications.TypeLetter>
+  <MLQ.Notifications.TypeMessage>消息</MLQ.Notifications.TypeMessage>
+  <MLQ.Notifications.LetterCatThreatBig>重大威胁</MLQ.Notifications.LetterCatThreatBig>
+  <MLQ.Notifications.LetterCatThreatSmall>威胁</MLQ.Notifications.LetterCatThreatSmall>
+  <MLQ.Notifications.LetterCatQuest>任务 / 加入</MLQ.Notifications.LetterCatQuest>
+  <MLQ.Notifications.LetterCatGrowth>成长</MLQ.Notifications.LetterCatGrowth>
+  <MLQ.Notifications.LetterCatOther>其他事件</MLQ.Notifications.LetterCatOther>
+  <MLQ.Notifications.MsgCatThreatBig>重大威胁</MLQ.Notifications.MsgCatThreatBig>
+  <MLQ.Notifications.MsgCatThreatSmall>威胁</MLQ.Notifications.MsgCatThreatSmall>
+  <MLQ.Notifications.MsgCatNegative>负面</MLQ.Notifications.MsgCatNegative>
+  <MLQ.Notifications.MsgCatTaskComplete>任务完成</MLQ.Notifications.MsgCatTaskComplete>
+  <MLQ.Notifications.MsgCatResolved>事件解决</MLQ.Notifications.MsgCatResolved>
+  <MLQ.Notifications.MsgCatPositive>正面</MLQ.Notifications.MsgCatPositive>
+  <MLQ.Notifications.MsgCatNeutral>中性</MLQ.Notifications.MsgCatNeutral>
+  <MLQ.Notifications.MoreItems>……另有 {0} 条</MLQ.Notifications.MoreItems>
+  <MLQ.Notifications.EmptyBody>打开游戏查看详情。</MLQ.Notifications.EmptyBody>
 </LanguageData>

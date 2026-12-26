@@ -1,0 +1,939 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using System.Threading;
+using HarmonyLib;
+using RimWorld;
+using Verse;
+
+namespace MoonLightQoL.Notifications
+{
+    public enum NotificationTestState
+    {
+        Idle,
+        Sending,
+        Success,
+        Failed,
+        Unsupported
+    }
+
+    public static class NotificationCenter
+    {
+        private const int MaxMergedEntries = 8;
+        private const int OrphanWaitMilliseconds = 500;
+        private const int DedupWindowMilliseconds = 200;
+
+        private enum LetterCategory
+        {
+            Threat,
+            Quest,
+            Growth,
+            Other
+        }
+
+        private enum MessageCategory
+        {
+            ThreatBig,
+            ThreatSmall,
+            Negative,
+            TaskCompletion,
+            SituationResolved,
+            Positive,
+            Neutral
+        }
+
+        private sealed class ToastItem
+        {
+            public string Title;
+            public string Body;
+            public string Summary;
+            public string Attribution;
+            public bool IsMajorThreat;
+            public bool MuteNonThreat;
+            public string EmptyBodyText;
+            public string MoreItemsFormat;
+        }
+
+        private sealed class PendingGroup
+        {
+            public string Title;
+            public string Attribution;
+            public bool IsMajorThreat;
+            public bool MuteNonThreat;
+            public string EmptyBodyText;
+            public string MoreItemsFormat;
+            public readonly List<string> Entries = new List<string>();
+        }
+
+        private static readonly object SyncRoot = new object();
+        private static readonly object TestStatusLock = new object();
+        private static readonly Dictionary<string, long> RecentDedup = new Dictionary<string, long>(StringComparer.Ordinal);
+
+        private static Timer mergeTimer;
+        private static Timer orphanTimer;
+        private static PendingGroup pendingAnchor;
+        private static ToastItem orphanFirst;
+        private static readonly List<string> orphanExtras = new List<string>();
+        private static bool orphanIsMajorThreat;
+        private static bool orphanMuteNonThreat;
+        private static NotificationTestState testState = NotificationTestState.Idle;
+        private static string testStatusText = string.Empty;
+
+        public static void GetTestStatus(out NotificationTestState state, out string statusText)
+        {
+            lock (TestStatusLock)
+            {
+                state = testState;
+                statusText = testStatusText;
+            }
+        }
+
+        public static void ResetTestStatus()
+        {
+            lock (TestStatusLock)
+            {
+                testState = NotificationTestState.Idle;
+                testStatusText = string.Empty;
+            }
+        }
+
+        public static void BeginTestNotification()
+        {
+            string title = "MLQ.Notifications.TestToastTitle".Translate();
+            string body = "MLQ.Notifications.TestToastBody".Translate();
+            string attribution = "MLQ.Notifications.TestToastAttribution".Translate();
+            string sendingText = "MLQ.Notifications.TestSending".Translate();
+            string successText = "MLQ.Notifications.TestSuccess".Translate();
+            string failedFormat = "MLQ.Notifications.TestFailed".Translate();
+            string unsupportedText = "MLQ.Notifications.TestUnsupported".Translate();
+            SetTestStatus(NotificationTestState.Sending, sendingText);
+
+            string xml = ToastXmlBuilder.BuildToastXml(title, body, attribution, silent: false);
+            try
+            {
+                WinRtToastNative.EnqueueToast(xml, result =>
+                {
+                    if (result.IsSuccess)
+                    {
+                        SetTestStatus(NotificationTestState.Success, successText);
+                    }
+                    else if (result.IsUnsupported)
+                    {
+                        SetTestStatus(NotificationTestState.Unsupported, unsupportedText);
+                    }
+                    else
+                    {
+                        SetTestStatus(
+                            NotificationTestState.Failed,
+                            failedFormat.Replace("{0}", result.Error ?? string.Empty));
+                    }
+                });
+            }
+            catch (Exception exception)
+            {
+                SetTestStatus(
+                    NotificationTestState.Failed,
+                    failedFormat.Replace("{0}", exception.Message ?? string.Empty));
+            }
+        }
+
+        private static void SetTestStatus(NotificationTestState state, string statusText)
+        {
+            lock (TestStatusLock)
+            {
+                testState = state;
+                testStatusText = statusText ?? string.Empty;
+            }
+        }
+
+        public static void CancelPending()
+        {
+            lock (SyncRoot)
+            {
+                CancelMergeTimerLocked();
+                CancelOrphanTimerLocked();
+                pendingAnchor = null;
+                orphanFirst = null;
+                orphanExtras.Clear();
+                orphanIsMajorThreat = false;
+                orphanMuteNonThreat = false;
+                RecentDedup.Clear();
+            }
+        }
+
+        public static void CaptureLetter(Letter letter)
+        {
+            try
+            {
+                if (!WinRtToastNative.IsSupportedPlatform || letter == null)
+                {
+                    return;
+                }
+                MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+                if (settings == null || !settings.enableWindowsNotifications || !settings.enableLetterPush)
+                {
+                    return;
+                }
+
+                LetterCategory category = ClassifyLetter(letter.def);
+                if (!IsLetterCategoryEnabled(settings, category))
+                {
+                    return;
+                }
+                bool isMajorThreat = IsDefNamed(letter.def, "ThreatBig");
+                if (settings.notifyOnlyWhenUnfocused && WindowFocusHelper.IsGameWindowFocused())
+                {
+                    return;
+                }
+
+                string typeLabel = "MLQ.Notifications.TypeLetter".Translate();
+                string categoryLabel = GetLetterCategoryLabel(category, isMajorThreat);
+                string attribution = BuildAttribution(typeLabel, categoryLabel);
+
+                string rawTitle = string.Empty;
+                try
+                {
+                    rawTitle = letter.Label.Resolve().StripTags();
+                }
+                catch
+                {
+                    rawTitle = string.Empty;
+                }
+                string title = ToastXmlBuilder.NormalizeSingleLine(rawTitle);
+                if (string.IsNullOrEmpty(title))
+                {
+                    title = categoryLabel;
+                }
+
+                string rawBody = string.Empty;
+                try
+                {
+                    rawBody = ((IArchivable)letter).ArchivedTooltip ?? string.Empty;
+                }
+                catch
+                {
+                    try
+                    {
+                        rawBody = Traverse.Create(letter).Method("GetMouseoverText").GetValue<string>() ?? string.Empty;
+                    }
+                    catch
+                    {
+                        rawBody = string.Empty;
+                    }
+                }
+                string body = CleanLetterBody(rawBody, title);
+
+                string emptyBody = "MLQ.Notifications.EmptyBody".Translate();
+                string moreItems = "MLQ.Notifications.MoreItems".Translate();
+                string fingerprint = "L\u0001" + title + "\u0001" + body;
+                if (settings.notificationShortTimeDedup && IsDuplicateWithinWindow(fingerprint))
+                {
+                    return;
+                }
+
+                ToastItem item = new ToastItem
+                {
+                    Title = title,
+                    Body = body,
+                    Summary = body,
+                    Attribution = attribution,
+                    IsMajorThreat = isMajorThreat,
+                    MuteNonThreat = settings.notificationMuteNonThreat,
+                    EmptyBodyText = emptyBody,
+                    MoreItemsFormat = moreItems
+                };
+                SubmitLetter(item, settings.NotificationMergeWindowMilliseconds);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning("[MoonLightQoL] 捕获信件通知失败: " + exception.Message);
+            }
+        }
+
+        public static void CaptureMessage(Message message)
+        {
+            try
+            {
+                if (!WinRtToastNative.IsSupportedPlatform || message == null || string.IsNullOrEmpty(message.text))
+                {
+                    return;
+                }
+                MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+                if (settings == null || !settings.enableWindowsNotifications || !settings.enableMessagePush)
+                {
+                    return;
+                }
+
+                MessageCategory category = ClassifyMessage(message.def);
+                if (!IsMessageCategoryEnabled(settings, category))
+                {
+                    return;
+                }
+                bool isMajorThreat = category == MessageCategory.ThreatBig;
+                if (settings.notifyOnlyWhenUnfocused && WindowFocusHelper.IsGameWindowFocused())
+                {
+                    return;
+                }
+
+                string typeLabel = "MLQ.Notifications.TypeMessage".Translate();
+                string categoryLabel = GetMessageCategoryLabel(category);
+                string attribution = BuildAttribution(typeLabel, categoryLabel);
+
+                string rawText = string.Empty;
+                try
+                {
+                    rawText = message.text.StripTags();
+                }
+                catch
+                {
+                    rawText = message.text;
+                }
+                string cleaned = ToastXmlBuilder.NormalizeMultiline(rawText);
+                string title;
+                string extraBody;
+                SplitFirstLine(cleaned, out title, out extraBody);
+                if (string.IsNullOrEmpty(title))
+                {
+                    title = categoryLabel;
+                }
+
+                string defLabel = string.Empty;
+                try
+                {
+                    if (message.def != null)
+                    {
+                        defLabel = ToastXmlBuilder.NormalizeSingleLine(message.def.label.StripTags());
+                    }
+                }
+                catch
+                {
+                    defLabel = string.Empty;
+                }
+
+                string body;
+                if (!string.IsNullOrEmpty(extraBody))
+                {
+                    body = extraBody;
+                }
+                else if (!string.IsNullOrEmpty(defLabel) && !string.Equals(defLabel, title, StringComparison.OrdinalIgnoreCase))
+                {
+                    body = defLabel;
+                }
+                else
+                {
+                    body = categoryLabel;
+                }
+
+                string summary = ToastXmlBuilder.TruncateSingleLine(cleaned, 240);
+                if (string.IsNullOrEmpty(summary))
+                {
+                    summary = title;
+                }
+
+                string emptyBody = "MLQ.Notifications.EmptyBody".Translate();
+                string moreItems = "MLQ.Notifications.MoreItems".Translate();
+                string fingerprint = "M\u0001" + title + "\u0001" + body;
+                if (settings.notificationShortTimeDedup && IsDuplicateWithinWindow(fingerprint))
+                {
+                    return;
+                }
+
+                ToastItem item = new ToastItem
+                {
+                    Title = title,
+                    Body = body,
+                    Summary = summary,
+                    Attribution = attribution,
+                    IsMajorThreat = isMajorThreat,
+                    MuteNonThreat = settings.notificationMuteNonThreat,
+                    EmptyBodyText = emptyBody,
+                    MoreItemsFormat = moreItems
+                };
+                SubmitMessage(item, settings.NotificationMergeWindowMilliseconds);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning("[MoonLightQoL] 捕获消息通知失败: " + exception.Message);
+            }
+        }
+
+        private static string CleanLetterBody(string rawBody, string title)
+        {
+            string cleaned = ToastXmlBuilder.NormalizeMultiline((rawBody ?? string.Empty).StripTags());
+            if (string.IsNullOrEmpty(cleaned))
+            {
+                return string.Empty;
+            }
+
+            string[] lines = cleaned.Split('\n');
+            List<string> kept = new List<string>(lines.Length);
+            bool removedDuplicateHeading = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (!removedDuplicateHeading && !string.IsNullOrWhiteSpace(line))
+                {
+                    removedDuplicateHeading = true;
+                    if (string.Equals(line.Trim(), title.Trim(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                }
+                kept.Add(line);
+            }
+            return ToastXmlBuilder.NormalizeMultiline(string.Join("\n", kept));
+        }
+
+        private static void SplitFirstLine(string text, out string firstLine, out string rest)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                firstLine = string.Empty;
+                rest = string.Empty;
+                return;
+            }
+            int lineBreak = text.IndexOf('\n');
+            if (lineBreak < 0)
+            {
+                firstLine = ToastXmlBuilder.NormalizeSingleLine(text);
+                rest = string.Empty;
+                return;
+            }
+            firstLine = ToastXmlBuilder.NormalizeSingleLine(text.Substring(0, lineBreak));
+            rest = ToastXmlBuilder.NormalizeMultiline(text.Substring(lineBreak + 1));
+        }
+
+        private static void SubmitLetter(ToastItem item, int mergeWindowMilliseconds)
+        {
+            if (mergeWindowMilliseconds <= 0)
+            {
+                lock (SyncRoot)
+                {
+                    if (pendingAnchor != null)
+                    {
+                        PendingGroup previous = pendingAnchor;
+                        pendingAnchor = null;
+                        CancelMergeTimerLocked();
+                        EmitGroupLocked(previous);
+                    }
+                    if (orphanFirst != null)
+                    {
+                        FlushOrphanLocked();
+                    }
+                }
+                EmitSingle(item);
+                return;
+            }
+
+            lock (SyncRoot)
+            {
+                if (pendingAnchor != null)
+                {
+                    PendingGroup previous = pendingAnchor;
+                    pendingAnchor = null;
+                    CancelMergeTimerLocked();
+                    EmitGroupLocked(previous);
+                }
+
+                PendingGroup group = new PendingGroup
+                {
+                    Title = item.Title,
+                    Attribution = item.Attribution,
+                    IsMajorThreat = item.IsMajorThreat,
+                    MuteNonThreat = item.MuteNonThreat,
+                    EmptyBodyText = item.EmptyBodyText,
+                    MoreItemsFormat = item.MoreItemsFormat
+                };
+
+                if (orphanFirst != null || orphanExtras.Count > 0)
+                {
+                    if (orphanFirst != null)
+                    {
+                        if (!string.IsNullOrEmpty(orphanFirst.Summary))
+                        {
+                            AddGroupEntry(group, orphanFirst.Summary);
+                        }
+                    }
+                    for (int i = 0; i < orphanExtras.Count; i++)
+                    {
+                        AddGroupEntry(group, orphanExtras[i]);
+                    }
+                    group.IsMajorThreat |= orphanIsMajorThreat;
+                    orphanFirst = null;
+                    orphanExtras.Clear();
+                    orphanIsMajorThreat = false;
+                    orphanMuteNonThreat = false;
+                    CancelOrphanTimerLocked();
+                }
+
+                if (!string.IsNullOrEmpty(item.Body))
+                {
+                    AddGroupEntry(group, item.Body);
+                }
+                pendingAnchor = group;
+                ResetMergeTimerLocked(mergeWindowMilliseconds);
+            }
+        }
+
+        private static void SubmitMessage(ToastItem item, int mergeWindowMilliseconds)
+        {
+            if (mergeWindowMilliseconds <= 0)
+            {
+                lock (SyncRoot)
+                {
+                    if (pendingAnchor != null)
+                    {
+                        PendingGroup previous = pendingAnchor;
+                        pendingAnchor = null;
+                        CancelMergeTimerLocked();
+                        EmitGroupLocked(previous);
+                    }
+                }
+                EmitSingle(item);
+                return;
+            }
+
+            lock (SyncRoot)
+            {
+                if (pendingAnchor != null)
+                {
+                    if (!string.IsNullOrEmpty(item.Summary))
+                    {
+                        AddGroupEntry(pendingAnchor, item.Summary);
+                    }
+                    pendingAnchor.IsMajorThreat |= item.IsMajorThreat;
+                    ResetMergeTimerLocked(mergeWindowMilliseconds);
+                    return;
+                }
+
+                if (orphanFirst == null)
+                {
+                    orphanFirst = item;
+                    orphanIsMajorThreat = item.IsMajorThreat;
+                    orphanMuteNonThreat = item.MuteNonThreat;
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(item.Summary))
+                    {
+                        orphanExtras.Add(item.Summary);
+                    }
+                    orphanIsMajorThreat |= item.IsMajorThreat;
+                }
+                ResetOrphanTimerLocked();
+            }
+        }
+
+        private static void AddGroupEntry(PendingGroup group, string entry)
+        {
+            if (group == null || string.IsNullOrEmpty(entry))
+            {
+                return;
+            }
+            group.Entries.Add(entry);
+        }
+
+        private static void OnMergeTimer(object state)
+        {
+            lock (SyncRoot)
+            {
+                if (pendingAnchor == null)
+                {
+                    return;
+                }
+                PendingGroup group = pendingAnchor;
+                pendingAnchor = null;
+                CancelMergeTimerLocked();
+                EmitGroupLocked(group);
+            }
+        }
+
+        private static void OnOrphanTimer(object state)
+        {
+            lock (SyncRoot)
+            {
+                if (orphanFirst == null)
+                {
+                    return;
+                }
+                FlushOrphanLocked();
+            }
+        }
+
+        private static void FlushOrphanLocked()
+        {
+            ToastItem first = orphanFirst;
+            if (first == null)
+            {
+                return;
+            }
+
+            List<string> extras = new List<string>(orphanExtras);
+            bool isMajorThreat = orphanIsMajorThreat;
+            bool muteNonThreat = orphanMuteNonThreat;
+            orphanFirst = null;
+            orphanExtras.Clear();
+            orphanIsMajorThreat = false;
+            orphanMuteNonThreat = false;
+            CancelOrphanTimerLocked();
+
+            if (extras.Count == 0)
+            {
+                EmitSingleLocked(first);
+                return;
+            }
+
+            PendingGroup group = new PendingGroup
+            {
+                Title = first.Title,
+                Attribution = first.Attribution,
+                IsMajorThreat = isMajorThreat,
+                MuteNonThreat = muteNonThreat,
+                EmptyBodyText = first.EmptyBodyText,
+                MoreItemsFormat = first.MoreItemsFormat
+            };
+            if (!string.IsNullOrEmpty(first.Body) && !string.Equals(first.Body, first.Title, StringComparison.OrdinalIgnoreCase))
+            {
+                AddGroupEntry(group, first.Body);
+            }
+            for (int i = 0; i < extras.Count; i++)
+            {
+                AddGroupEntry(group, extras[i]);
+            }
+            EmitGroupLocked(group);
+        }
+
+        private static void EmitSingle(ToastItem item)
+        {
+            string body = !string.IsNullOrEmpty(item.Body) ? item.Body : item.EmptyBodyText;
+            bool silent = item.MuteNonThreat && !item.IsMajorThreat;
+            string xml = ToastXmlBuilder.BuildToastXml(item.Title, body, item.Attribution, silent);
+            EnqueueNormal(xml);
+        }
+
+        private static void EmitSingleLocked(ToastItem item)
+        {
+            EmitSingle(item);
+        }
+
+        private static void EmitGroupLocked(PendingGroup group)
+        {
+            if (group == null)
+            {
+                return;
+            }
+            string body = BuildGroupBody(group.Entries, group.MoreItemsFormat, group.EmptyBodyText);
+            bool silent = group.MuteNonThreat && !group.IsMajorThreat;
+            string xml = ToastXmlBuilder.BuildToastXml(group.Title, body, group.Attribution, silent);
+            EnqueueNormal(xml);
+        }
+
+        private static string BuildGroupBody(List<string> entries, string moreItemsFormat, string fallbackBody)
+        {
+            if (entries == null || entries.Count == 0)
+            {
+                return fallbackBody ?? string.Empty;
+            }
+            int shown = Math.Min(entries.Count, MaxMergedEntries);
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < shown; i++)
+            {
+                string entry = entries[i];
+                if (string.IsNullOrEmpty(entry))
+                {
+                    continue;
+                }
+                if (builder.Length > 0)
+                {
+                    builder.Append('\n');
+                }
+                builder.Append(entry);
+            }
+            int hidden = entries.Count - shown;
+            if (hidden > 0)
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Append('\n');
+                }
+                string template = string.IsNullOrEmpty(moreItemsFormat) ? "…+{0}" : moreItemsFormat;
+                builder.Append(template.Replace("{0}", hidden.ToString(CultureInfo.InvariantCulture)));
+            }
+            string result = builder.ToString();
+            return string.IsNullOrEmpty(result) ? (fallbackBody ?? string.Empty) : result;
+        }
+
+        private static void EnqueueNormal(string xml)
+        {
+            try
+            {
+                WinRtToastNative.EnqueueToast(xml, null);
+            }
+            catch
+            {
+                // 后台发送失败不应影响游戏主线程。
+            }
+        }
+
+        private static void ResetMergeTimerLocked(int milliseconds)
+        {
+            int delay = Math.Max(1, milliseconds);
+            if (mergeTimer == null)
+            {
+                mergeTimer = new Timer(OnMergeTimer, null, delay, Timeout.Infinite);
+            }
+            else
+            {
+                mergeTimer.Change(delay, Timeout.Infinite);
+            }
+        }
+
+        private static void CancelMergeTimerLocked()
+        {
+            mergeTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+        }
+
+        private static void ResetOrphanTimerLocked()
+        {
+            if (orphanTimer == null)
+            {
+                orphanTimer = new Timer(OnOrphanTimer, null, OrphanWaitMilliseconds, Timeout.Infinite);
+            }
+            else
+            {
+                orphanTimer.Change(OrphanWaitMilliseconds, Timeout.Infinite);
+            }
+        }
+
+        private static void CancelOrphanTimerLocked()
+        {
+            orphanTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+        }
+
+        private static bool IsDuplicateWithinWindow(string fingerprint)
+        {
+            long now = Environment.TickCount64;
+            lock (SyncRoot)
+            {
+                if (RecentDedup.Count > 0)
+                {
+                    List<string> expiredKeys = null;
+                    foreach (KeyValuePair<string, long> pair in RecentDedup)
+                    {
+                        if (now - pair.Value >= DedupWindowMilliseconds)
+                        {
+                            if (expiredKeys == null)
+                            {
+                                expiredKeys = new List<string>();
+                            }
+                            expiredKeys.Add(pair.Key);
+                        }
+                    }
+                    if (expiredKeys != null)
+                    {
+                        for (int i = 0; i < expiredKeys.Count; i++)
+                        {
+                            RecentDedup.Remove(expiredKeys[i]);
+                        }
+                    }
+                }
+                if (RecentDedup.TryGetValue(fingerprint, out long lastTime)
+                    && now - lastTime < DedupWindowMilliseconds)
+                {
+                    return true;
+                }
+                RecentDedup[fingerprint] = now;
+                return false;
+            }
+        }
+
+        private static string BuildAttribution(string typeLabel, string categoryLabel)
+        {
+            string attribution = string.IsNullOrEmpty(categoryLabel)
+                ? typeLabel
+                : typeLabel + " · " + categoryLabel;
+            string colonyName = GetColonyName();
+            if (!string.IsNullOrEmpty(colonyName))
+            {
+                attribution += " · " + colonyName;
+            }
+            return attribution;
+        }
+
+        private static string GetColonyName()
+        {
+            try
+            {
+                if (Current.Game == null)
+                {
+                    return string.Empty;
+                }
+                Map map = Find.AnyPlayerHomeMap ?? Find.CurrentMap;
+                string label = map?.Parent?.Label;
+                if (!string.IsNullOrWhiteSpace(label))
+                {
+                    return ToastXmlBuilder.NormalizeSingleLine(label.StripTags());
+                }
+                string worldName = Find.World?.info?.name;
+                if (!string.IsNullOrWhiteSpace(worldName))
+                {
+                    return ToastXmlBuilder.NormalizeSingleLine(worldName.StripTags());
+                }
+            }
+            catch
+            {
+                // 存档未就绪或地图已销毁时忽略殖民地名称。
+            }
+            return string.Empty;
+        }
+
+        private static bool IsLetterCategoryEnabled(MoonLightQoLSettings settings, LetterCategory category)
+        {
+            switch (category)
+            {
+                case LetterCategory.Threat:
+                    return settings.letterPushThreat;
+                case LetterCategory.Quest:
+                    return settings.letterPushQuest;
+                case LetterCategory.Growth:
+                    return settings.letterPushGrowth;
+                default:
+                    return settings.letterPushOther;
+            }
+        }
+
+        private static bool IsMessageCategoryEnabled(MoonLightQoLSettings settings, MessageCategory category)
+        {
+            switch (category)
+            {
+                case MessageCategory.ThreatBig:
+                case MessageCategory.ThreatSmall:
+                    return settings.messagePushThreat;
+                case MessageCategory.Negative:
+                    return settings.messagePushNegative;
+                case MessageCategory.TaskCompletion:
+                case MessageCategory.SituationResolved:
+                case MessageCategory.Positive:
+                    return settings.messagePushPositive;
+                default:
+                    return settings.messagePushNeutral;
+            }
+        }
+
+        private static LetterCategory ClassifyLetter(LetterDef def)
+        {
+            if (IsDefNamed(def, "ThreatBig") || IsDefNamed(def, "ThreatSmall"))
+            {
+                return LetterCategory.Threat;
+            }
+            if (IsDefNamed(def, "AcceptVisitors")
+                || IsDefNamed(def, "AcceptJoiner")
+                || IsDefNamed(def, "AcceptCreepJoiner")
+                || IsDefNamed(def, "ChoosePawn")
+                || IsDefNamed(def, "RelicHuntInstallationFound"))
+            {
+                return LetterCategory.Quest;
+            }
+            if (IsDefNamed(def, "BabyBirth")
+                || IsDefNamed(def, "BabyToChild")
+                || IsDefNamed(def, "ChildToAdult")
+                || IsDefNamed(def, "ChildBirthday"))
+            {
+                return LetterCategory.Growth;
+            }
+            return LetterCategory.Other;
+        }
+
+        private static MessageCategory ClassifyMessage(MessageTypeDef def)
+        {
+            if (IsDefNamed(def, "ThreatBig"))
+            {
+                return MessageCategory.ThreatBig;
+            }
+            if (IsDefNamed(def, "ThreatSmall"))
+            {
+                return MessageCategory.ThreatSmall;
+            }
+            if (IsDefNamed(def, "NegativeEvent")
+                || IsDefNamed(def, "NegativeHealthEvent")
+                || IsDefNamed(def, "PawnDeath"))
+            {
+                return MessageCategory.Negative;
+            }
+            if (IsDefNamed(def, "TaskCompletion"))
+            {
+                return MessageCategory.TaskCompletion;
+            }
+            if (IsDefNamed(def, "SituationResolved"))
+            {
+                return MessageCategory.SituationResolved;
+            }
+            if (IsDefNamed(def, "PositiveEvent"))
+            {
+                return MessageCategory.Positive;
+            }
+            return MessageCategory.Neutral;
+        }
+
+        private static bool IsDefNamed<T>(T def, string defName) where T : Def
+        {
+            if (def == null || string.IsNullOrEmpty(defName))
+            {
+                return false;
+            }
+            if (string.Equals(def.defName, defName, StringComparison.Ordinal))
+            {
+                return true;
+            }
+            // DLC DefOf 字段在未安装对应 DLC 时可能为空；统一走 DefDatabase 安全查询兜底。
+            try
+            {
+                T named = DefDatabase<T>.GetNamedSilentFail(defName);
+                return named != null && ReferenceEquals(def, named);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string GetLetterCategoryLabel(LetterCategory category, bool isMajorThreat)
+        {
+            switch (category)
+            {
+                case LetterCategory.Threat:
+                    return (isMajorThreat
+                        ? "MLQ.Notifications.LetterCatThreatBig"
+                        : "MLQ.Notifications.LetterCatThreatSmall").Translate();
+                case LetterCategory.Quest:
+                    return "MLQ.Notifications.LetterCatQuest".Translate();
+                case LetterCategory.Growth:
+                    return "MLQ.Notifications.LetterCatGrowth".Translate();
+                default:
+                    return "MLQ.Notifications.LetterCatOther".Translate();
+            }
+        }
+
+        private static string GetMessageCategoryLabel(MessageCategory category)
+        {
+            switch (category)
+            {
+                case MessageCategory.ThreatBig:
+                    return "MLQ.Notifications.MsgCatThreatBig".Translate();
+                case MessageCategory.ThreatSmall:
+                    return "MLQ.Notifications.MsgCatThreatSmall".Translate();
+                case MessageCategory.Negative:
+                    return "MLQ.Notifications.MsgCatNegative".Translate();
+                case MessageCategory.TaskCompletion:
+                    return "MLQ.Notifications.MsgCatTaskComplete".Translate();
+                case MessageCategory.SituationResolved:
+                    return "MLQ.Notifications.MsgCatResolved".Translate();
+                case MessageCategory.Positive:
+                    return "MLQ.Notifications.MsgCatPositive".Translate();
+                default:
+                    return "MLQ.Notifications.MsgCatNeutral".Translate();
+            }
+        }
+    }
+}

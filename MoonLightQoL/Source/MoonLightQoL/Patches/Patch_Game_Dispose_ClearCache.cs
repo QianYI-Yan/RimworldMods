@@ -1,4 +1,5 @@
 using HarmonyLib;
+using MoonLightQoL.Notifications;
 using MoonLightQoL.Policies;
 using MoonLightQoL.Storage;
 using Verse;
@@ -13,6 +14,7 @@ namespace MoonLightQoL.Patches
         {
             StorageResetUtility.ClearGameState();
             PolicyRegenerator.ClearBaselineState();
+            NotificationCenter.CancelPending();
         }
     }
 }

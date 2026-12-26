@@ -16,8 +16,26 @@ namespace MoonLightQoL.UI
             Policies,
             Storage,
             Features,
+            Notifications,
             ManyCats
         }
+
+        private static readonly PanelPage[] NavPagesWithManyCats =
+        {
+            PanelPage.Policies,
+            PanelPage.Storage,
+            PanelPage.Features,
+            PanelPage.Notifications,
+            PanelPage.ManyCats
+        };
+
+        private static readonly PanelPage[] NavPagesWithoutManyCats =
+        {
+            PanelPage.Policies,
+            PanelPage.Storage,
+            PanelPage.Features,
+            PanelPage.Notifications
+        };
 
         private const float ScrollbarReserve = 14f;
         private const float SidebarExpandedWidth = 216f;
@@ -141,6 +159,9 @@ namespace MoonLightQoL.UI
                         case PanelPage.Features:
                             DrawFeaturesPage(pageRect);
                             break;
+                        case PanelPage.Notifications:
+                            DrawNotificationsPage(pageRect);
+                            break;
                         case PanelPage.ManyCats:
                             if (ManyCatsBridge.IsAvailable)
                             {
@@ -194,7 +215,8 @@ namespace MoonLightQoL.UI
             }
             y += Mathf.Lerp(0f, 28f, t);
 
-            int count = ManyCatsBridge.IsAvailable ? 4 : 3;
+            PanelPage[] pages = ManyCatsBridge.IsAvailable ? NavPagesWithManyCats : NavPagesWithoutManyCats;
+            int count = pages.Length;
             var itemRects = new Rect[count];
             float itemHeight = Mathf.Lerp(68f, 52f, t);
             float itemWidth = Mathf.Max(0f, rect.width - 16f);
@@ -204,7 +226,7 @@ namespace MoonLightQoL.UI
             for (int i = 0; i < count; i++)
             {
                 itemRects[i] = new Rect(rect.x + 8f, currentY, itemWidth, itemHeight);
-                PanelPage page = (PanelPage)i;
+                PanelPage page = pages[i];
                 if (!selectedFound && page == currentPage)
                 {
                     selectedIndex = i;
@@ -232,12 +254,43 @@ namespace MoonLightQoL.UI
             UiWidgets.DrawNavIndicator(rect, indicatorItemRect, t, 1f);
 
             string countBadge = scanResult != null ? scanResult.TotalCount.ToString() : null;
-            DrawNavItem(itemRects[0], t, PanelPage.Policies, PanelGlyphs.Policy, "MLQ.NavPolicies", "MLQ.NavPoliciesShort", countBadge);
-            DrawNavItem(itemRects[1], t, PanelPage.Storage, PanelGlyphs.Storage, "MLQ.NavStorage", "MLQ.NavStorageShort", null);
-            DrawNavItem(itemRects[2], t, PanelPage.Features, PanelGlyphs.Features, "MLQ.NavFeatures", "MLQ.NavFeaturesShort", null);
-            if (count > 3)
+            for (int i = 0; i < count; i++)
             {
-                DrawNavItem(itemRects[3], t, PanelPage.ManyCats, PanelGlyphs.ManyCats, "MLQ.NavManyCats", "MLQ.NavManyCatsShort", null);
+                PanelPage page = pages[i];
+                Texture2D glyph;
+                string expandedKey;
+                string compactKey;
+                string badge = null;
+                switch (page)
+                {
+                    case PanelPage.Policies:
+                        glyph = PanelGlyphs.Policy;
+                        expandedKey = "MLQ.NavPolicies";
+                        compactKey = "MLQ.NavPoliciesShort";
+                        badge = countBadge;
+                        break;
+                    case PanelPage.Storage:
+                        glyph = PanelGlyphs.Storage;
+                        expandedKey = "MLQ.NavStorage";
+                        compactKey = "MLQ.NavStorageShort";
+                        break;
+                    case PanelPage.Features:
+                        glyph = PanelGlyphs.Features;
+                        expandedKey = "MLQ.NavFeatures";
+                        compactKey = "MLQ.NavFeaturesShort";
+                        break;
+                    case PanelPage.Notifications:
+                        glyph = PanelGlyphs.Notifications;
+                        expandedKey = "MLQ.NavNotifications";
+                        compactKey = "MLQ.NavNotificationsShort";
+                        break;
+                    default:
+                        glyph = PanelGlyphs.ManyCats;
+                        expandedKey = "MLQ.NavManyCats";
+                        compactKey = "MLQ.NavManyCatsShort";
+                        break;
+                }
+                DrawNavItem(itemRects[i], t, page, glyph, expandedKey, compactKey, badge);
             }
         }
 

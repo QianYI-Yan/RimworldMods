@@ -1,9 +1,9 @@
 # MoonLight QoL
 
-MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与好多猫工具箱自动适配设置，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与进程内原生 WinRT Windows 系统通知推送，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.2
+- 模组版本：0.7.3
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -86,7 +86,16 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **布局修正**：技能上限行测量前先同步初始化 `manyCatsSkillCapBuffer`（读取当前 `customSkillLevelCap`），避免首次进入 QoL 页签滚到该行时高度跳变；`EnsureManyCatsLayout` 缓存校验纳入 `ManyCatsBridge.GetRangeFinderColors()?.Count`，外部增删颜色列表后自动重算布局高度。
 - **功能入口**：除全部开关外，另提供 ManyCats 自带的「一键启用全部功能」按钮（点击后弹出主题化二次确认对话框，确认后才启用并写入 ManyCats ModSettings）、紧急响应 / 撤离进度 / 殖民者分组与快捷键 / 关系控制面板入口按钮；按钮在无存档时给出 ManyCats 原文提示。
 
-### 5. 游戏内自由面板
+### 5. 系统通知（进程内原生 WinRT Toast）
+
+面板「系统通知」页（仅 Windows 启用；非 Windows 平台安全静默跳过、不报错）把游戏内信件（Letter）与消息（Message）实时推送到 Windows 通知中心。完全在 RimWorld 进程内通过 `combase.dll` 原生 WinRT COM（`RoGetActivationFactory` / `IToastNotificationManagerStatics` / `IXmlDocumentIO.LoadXml` / `IToastNotificationFactory` / `IToastNotifier.Show`）发送 `ToastGeneric`，不依赖外部 `.exe`、WinRT SDK DLL 或命名管道；首次发送时通过 `IShellLinkW` + `SHGetPropertyStoreFromParsingName` 在开始菜单创建指向 `Environment.ProcessPath` 的快捷方式并写入 AUMID `RimWorld.MoonLightQoL`；独立后台线程队列发送并释放 COM / HSTRING 引用，不阻塞且不触碰游戏主线程 API。
+
+- **捕获与筛选**：Harmony Postfix 挂载 `LetterStack.ReceiveLetter` 与 `Messages.Message`（仅推送 `Messages.IsLive` 存活消息）；总开关默认关闭，开启后可按「信件 / 消息」总类与 4 种信件类型（威胁 / 任务加入 / 成长 / 其他）、4 种消息类型（威胁 / 负面 / 正面 / 中性）分别筛选；默认仅游戏窗口失焦时推送（`GetForegroundWindow` + 进程 ID 匹配当前进程）。DLC 相关 Def 分类统一通过 `DefDatabase<T>.GetNamedSilentFail` 安全查询，不硬依赖 Biotech / Anomaly / Odyssey。
+- **合并与去重**：进程内结构化流水线（无命名管道 / 换行协议）。信件作为事件锚点：先到的伴随消息进入 500ms 先行缓冲，随后信件将其置于正文前，并在合并窗口（不合并 / 1 / 2 / 5 秒，默认 2 秒）内持续吸收后续消息；合并条数超过 8 条时附本地化「……另有 N 条」。可选 200ms 短时去重（默认关闭）。无锚点的消息最多等待 500ms 再单独推送；`Game.Dispose` 清理未发送缓冲。
+- **语义排版与字节闸门**：正文用 `ColoredText.StripTags()` 剥离 `<color>` / `<b>` 等富文本标签并压缩连续空行；正文首个非空行与标题相同则自动去除。Toast 采用三段式 `ToastGeneric`：单行标题（安全上限 100 字符）、干净正文或合并摘要行、`placement="attribution"` 元信息（如「信件 · 重大威胁 · 殖民地名」/「消息 · 任务完成 · 殖民地名」，存档中自动附当前殖民地 / 定居点名称）。最终 XML 严格校验 UTF-8 字节数 `<= 4200`（低于 Windows 5120 字节硬上限），超限时按 UTF-8 安全截断并保持 XML 合法；开启「仅重大威胁发声」时为非 `ThreatBig` 通知写入 `<audio silent="true"/>`，重大威胁保留默认提示音。
+- **页面与操作**：新增导航页「系统通知 / System Notifications」，沿用 `UiKit`（MD3 / Win10 双风格、三级字号、顶部一句摘要 + `?` 自绘 Tooltip 详述、全部动画 `UiAnim`、自绘滚动条）。提供「发送测试通知」（无视「仅后台」限制，页内显示发送中 / 成功 / 失败 / 非 Windows 提示）与「恢复默认设置」（`Dialog_UiConfirm` 二次确认，仅重置通知项，不影响其他设置）。设置持久化字段：`enableWindowsNotifications`、`notifyOnlyWhenUnfocused`、`enableLetterPush` / `enableMessagePush`、`letterPushThreat` / `letterPushQuest` / `letterPushGrowth` / `letterPushOther`、`messagePushThreat` / `messagePushNegative` / `messagePushPositive` / `messagePushNeutral`、`notificationMergeWindowOption`、`notificationShortTimeDedup`、`notificationMuteNonThreat`。
+
+### 6. 游戏内自由面板
 
 - **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
 - **外观**：仿 Windows 桌面窗口：圆角 / 直角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换按钮与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。MD3 模式标题栏与内容区之间保留细分割线；Win10 模式标题栏收紧为 36f，右上角三按钮齐边贴顶为直角 46×32（关闭悬停平滑过渡为 #E81123 Windows 红 + 白图标）。
@@ -115,10 +124,11 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - **经典系统菜单**：左键单击左上角月亮图标，或在标题栏任意空白处右键单击，会在点击位置 / 图标正下方弹出顶层 Windows 经典系统菜单（独立顶层窗口，最小化时同样可用）：「还原(R)」（仅最大化或最小化时启用）、「移动(M)」（方向键移动模式，Enter / Esc 完成）、「大小(S)」（仅非最大化 / 最小化时启用，方向键调整大小，Enter / Esc 完成）、「最小化(N)」（仅非最小化时启用）、「最大化(X)」（仅非最大化时启用）、分隔线与「关闭(C)」（右侧对齐 `Alt+F4` 提示）；配齐还原 / 最小化 / 最大化 / 关闭小图标与禁用态置灰，菜单项带悬停 / 按下动画、菜单整体淡入展开；点击菜单外、Esc、R/M/S/N/X/C 快捷键或点击条目关闭。双击左上角月亮图标按标准 Windows 行为直接关闭窗口。
   - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭面板（Esc 仅关闭已打开的右键菜单或退出移动 / 大小模式），关闭途径为标题栏关闭按钮、系统菜单「关闭」或双击左上角月亮图标（均带退场动画后调用 `Close()`）；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
 - **平板 / 大屏结构与动画**：
-  - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；MD3 下为圆角胶囊选中底色，Win10 下为全高纯平 `#1F1F1F` + 左侧贴边 3×24px 锐利 Accent 竖条 + `#2D2D2D` 扁平底色；选中指示器跨导航项垂直平滑滑动。
+  - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」「系统通知」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；MD3 下为圆角胶囊选中底色，Win10 下为全高纯平 `#1F1F1F` + 左侧贴边 3×24px 锐利 Accent 竖条 + `#2D2D2D` 扁平底色；选中指示器跨导航项垂直平滑滑动。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源 mod 与数据来源（新获取 / 存档旧数据 / 存档基线 / 旧版基线 / 默认模板）；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
   - 「功能开关」页：四张说明卡片 + 底部范围说明卡片（滚动区）；响应式列数（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
+  - 「系统通知」页：大屏双列卡片（常规 / 推送范围 / 通知合并 + 信件类型 / 消息类型 / 实用操作），窄屏自动单列；开关行使用主题化表面块 + Tiny 说明，合并窗口为 4 档分段滑块，操作卡提供测试通知 / 恢复默认与状态提示。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明以次要样式在控件下方最多常显 2 行（超长截断并追加 `...`，悬停整张卡片查看完整说明），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - **字号层级**：页面主标题、指标条统计数字与弹窗标题为 `GameFont.Medium`；卡片 / 分组标题、开关与控件标签、按钮文字、输入框内容为 `GameFont.Small`；页面副标题摘要、控件次要说明、卡片底部备注、方案来源角标、搜索命中数与空状态提示为 `GameFont.Tiny` + `OnSurfaceVariant`。各页顶部固定区域只保留一句简短摘要，完整说明通过标题右侧紧凑的「?」信息徽章悬停 Tooltip 查看（`MLQ.*DetailTip`）。
   - **主题化 Tooltip 系统**：`UiKit/Core/UiTooltip.cs` 提供 `BeginFrame` / `Register` / `DrawOverlay`，在面板 `DoWindowContents` 末尾统一顶层绘制，替代原版黑灰提示框；约 0.25s 悬停延迟、UiAnim 平滑淡入、自动贴边防裁切（不出面板可视界）；MD3 为 8f 圆角柔和阴影深色卡片 + OnSurface 文字，Win10 为 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影。
@@ -135,6 +145,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **储物 / 筛选类**：只依赖 `IStoreSettingsParent`、`IStorageGroupMember`、`Building_Storage` / `Blueprint_Storage` / `Frame`、`Zone_Stockpile`、`ITab_Storage`、`StorageSettings.CopyFrom` 等公共契约；指令注入在 `StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` 公共出口（按 `StorageSettings.owner` 身份解析）并追加 `ITab_Storage.FillTab` 兜底入口；不 Patch `Building_Storage.GetGizmos`、`Zone_Stockpile.GetGizmos` 或筛选 UI；显式空固定筛选保持为空，无有效数据保持原设定不变；`StorageResetUtility` 标记 `[StaticConstructorOnStartup]`，已移除运行期纹理 `hideFlags` 赋值以兼容 Waylith 存根。
 - **底栏按钮 / 窗口类**：`PlaySettings.DoPlaySettingsGlobalControls` Postfix 只向 `WidgetRow` 追加图标，不清理 / 替换已有按钮；面板为独立 `Window` 子类与独立 MD3 命名空间，不触碰 `Dialog_ModSettings` 内部之外的其他模组窗口（仅在用户点击本模组 Mod 设置页的打开按钮时关闭当前 `Dialog_ModSettings` 以显示面板）。
 - **ManyCats 适配类**：全部通过运行期反射与字符串类型名接入，不引用 ManyCats 程序集、不修改其文件；未安装时所有反射 API 安全跳过；对其设置的写入只在用户操作面板控件时发生，且仅写 ManyCats 自己的 ModSettings 配置。
+- **系统通知类**：纯进程内原生 WinRT COM（`combase.dll` P/Invoke + 轻量 vtable，无外部 exe / WinRT SDK DLL / 命名管道）；仅 Windows 启用，非 Windows 平台静默跳过；后台单线程队列发送，不访问 Unity / RimWorld API；DLC 相关 Def 分类统一走 `DefDatabase<T>.GetNamedSilentFail` 安全查询，无硬 DLC 依赖；通知设置写入 ModSettings，不写存档。
 
 ## 模组元数据声明
 
@@ -144,7 +155,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - 前置依赖：`modDependencies` 声明 Harmony（`brrainz.harmony`，含 `displayName` 与 `steamWorkshopUrl`）
 - 加载顺序：`loadAfter` 声明 `brrainz.harmony`，确保依赖先加载再挂载 Harmony 补丁
 
-无需声明 DLC 或 ManyCats Toolbox 硬依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据；ManyCats 适配在运行时通过反射按需探测，未安装时静默跳过。
+无需声明 DLC 或 ManyCats Toolbox 硬依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据；ManyCats 适配在运行时通过反射按需探测，未安装时静默跳过；系统通知仅在 Windows 启用且为纯进程内原生 WinRT COM 实现，不依赖外部 exe / SDK DLL / 命名管道。
 
 ## 目录结构
 
@@ -173,7 +184,7 @@ MoonLightQoL/
   │  └─ MoonLightQoL/
   │     ├─ MoonLightQoL.csproj
   │     ├─ MoonLightQoLMod.cs              Mod 入口 / Settings / Harmony PatchAll
-  │     ├─ MoonLightQoLSettings.cs         持久化设置
+  │     ├─ MoonLightQoLSettings.cs         持久化设置（含系统通知字段）
   │     ├─ MoonLightQoLGameComponent.cs    方案基线 / 储存区预设持久化与缓存生命周期组件
   │     ├─ UiKit/                          零业务依赖 UI 基础设施（可抽离为共享 Lib）
   │     │  ├─ Core/
@@ -204,9 +215,18 @@ MoonLightQoL/
   │     │  ├─ PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
   │     │  ├─ PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
   │     │  ├─ PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
+  │     │  ├─ PanelNotificationsPage.cs    系统通知页（常规 / 推送范围 / 合并窗口 / 类型筛选 / 测试与恢复默认）
   │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签滑动下划线 / 搜索 / 布局 / 按钮）
   │     │  ├─ PanelManyCatsRows.cs         好多猫设置行测量与控件绘制（行 hover 动画 / 说明最多 2 行 + 卡片 Tooltip）
   │     │  └─ PanelManyCatsCatalog.cs      好多猫设置目录（4 页签行定义 + 自动发现追加）
+  │     ├─ Notifications/
+  │     │  ├─ WinRtToastNative.cs          进程内原生 WinRT COM Toast 引擎（后台队列 / COM 与 HSTRING 释放）
+  │     │  ├─ AumidRegistration.cs         开始菜单快捷方式 AUMID 注册（IShellLinkW + IPropertyStore）
+  │     │  ├─ WindowFocusHelper.cs         前台窗口进程判定（仅失焦推送）
+  │     │  ├─ ToastXmlBuilder.cs           ToastGeneric 三段式 XML / 语义清洗 / UTF-8 4200 字节闸门
+  │     │  ├─ NotificationCenter.cs        捕获过滤 / 合并 / 去重 / 语义分类 / 测试通知状态
+  │     │  ├─ Patch_LetterStack_ReceiveLetter.cs  LetterStack.ReceiveLetter Postfix 捕获
+  │     │  └─ Patch_Messages_Message.cs    Messages.Message Postfix 捕获（仅存活消息）
   │     ├─ ManyCats/
   │     │  ├─ ManyCatsBridge.cs            ManyCats 反射桥核心（生命周期 / 主设置读写 / 保存）
   │     │  ├─ ManyCatsBridge.Maintenance.cs Maintenance 设置读写

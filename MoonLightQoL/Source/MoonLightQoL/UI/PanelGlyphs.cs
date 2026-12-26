@@ -18,6 +18,7 @@ namespace MoonLightQoL.UI
         public static readonly Texture2D Policy;
         public static readonly Texture2D Storage;
         public static readonly Texture2D Features;
+        public static readonly Texture2D Notifications;
         public static readonly Texture2D ManyCats;
 
         static PanelGlyphs()
@@ -48,6 +49,13 @@ namespace MoonLightQoL.UI
                 Mathf.Max(
                     Mathf.Max(LineAlpha(x, y, 3.5f, 8f, 12.5f, 8f, 0.6f), CircleAlpha(x, y, 10.2f, 8f, 1.4f)),
                     Mathf.Max(LineAlpha(x, y, 3.5f, 11.5f, 12.5f, 11.5f, 0.6f), CircleAlpha(x, y, 7.2f, 11.5f, 1.4f)))));
+            Notifications = CreateGlyph((x, y) => Mathf.Max(
+                Mathf.Max(LineAlpha(x, y, 4.6f, 10.6f, 3.6f, 6.4f, 0.65f), LineAlpha(x, y, 3.6f, 6.4f, 8f, 3.4f, 0.65f)),
+                Mathf.Max(
+                    Mathf.Max(LineAlpha(x, y, 8f, 3.4f, 12.4f, 6.4f, 0.65f), LineAlpha(x, y, 12.4f, 6.4f, 11.4f, 10.6f, 0.65f)),
+                    Mathf.Max(
+                        LineAlpha(x, y, 4.6f, 10.6f, 11.4f, 10.6f, 0.65f),
+                        Mathf.Max(CircleAlpha(x, y, 8f, 12.7f, 1.05f), LineAlpha(x, y, 8f, 2.4f, 8f, 3.6f, 0.55f))))));
             ManyCats = CreateGlyph((x, y) => Mathf.Max(
                 Mathf.Max(SquareBorderAlpha(x, y, 5.2f, 4.8f, 2.2f, 0.7f), SquareBorderAlpha(x, y, 10.8f, 4.8f, 2.2f, 0.7f)),
                 Mathf.Max(

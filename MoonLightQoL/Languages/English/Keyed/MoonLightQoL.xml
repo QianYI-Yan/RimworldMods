@@ -2,7 +2,7 @@
 <LanguageData>
   <MLQ.PanelTitle>MoonLight QoL</MLQ.PanelTitle>
   <MLQ.OpenPanel>MoonLight QoL</MLQ.OpenPanel>
-  <MLQ.OpenPanelDesc>Open the MoonLight QoL panel: regenerate default policies, configure storage filter initialization, feature switches and ManyCats Toolbox settings.</MLQ.OpenPanelDesc>
+  <MLQ.OpenPanelDesc>Open the MoonLight QoL panel: regenerate default policies, configure storage filter initialization, Windows notifications, feature switches and ManyCats Toolbox settings.</MLQ.OpenPanelDesc>
 
   <MLQ.WindowMinimize>Minimize</MLQ.WindowMinimize>
   <MLQ.WindowMaximize>Maximize</MLQ.WindowMaximize>
@@ -156,4 +156,78 @@
   <MLQ.DialogCancel>Cancel</MLQ.DialogCancel>
   <MLQ.ManyCatsEnableAllConfirmTitle>Enable all features?</MLQ.ManyCatsEnableAllConfirmTitle>
   <MLQ.ManyCatsEnableAllConfirmText>This enables every ManyCats Toolbox feature and immediately writes the related settings to its ModSettings config file; some features modify runtime Defs. Nothing is written to saves. Continue?</MLQ.ManyCatsEnableAllConfirmText>
+
+  <MLQ.NavNotifications>System Notifications</MLQ.NavNotifications>
+  <MLQ.NavNotificationsShort>Notify</MLQ.NavNotificationsShort>
+  <MLQ.NotificationsTitle>System Notifications</MLQ.NotificationsTitle>
+  <MLQ.NotificationsDesc>Push in-game letters and messages to the Windows notification center in real time.</MLQ.NotificationsDesc>
+  <MLQ.NotificationsDetailTip>Sends toasts directly through RimWorld's in-process native WinRT COM (no external exe, WinRT DLL or named pipe). Once the master switch is on, letters and messages are pushed by type; by default they notify only while the game window is unfocused. A letter acts as an event anchor: it absorbs companion messages that arrived within the preceding 500 ms and keeps merging follow-up messages during the merge window (off / 1 / 2 / 5 s, default 2 s); optional 200 ms short-time deduplication is available. Text is stripped of rich-text tags, blank lines are collapsed, and a body first line matching the title is removed. Toasts use a three-part title / body / attribution layout and the final XML is capped at 4200 UTF-8 bytes. With "Play sound only for major threats" enabled, ordinary notifications are silent while major threats keep the default alert sound.</MLQ.NotificationsDetailTip>
+  <MLQ.Notifications.GeneralCardTitle>General</MLQ.Notifications.GeneralCardTitle>
+  <MLQ.Notifications.Enable>Enable Windows notifications</MLQ.Notifications.Enable>
+  <MLQ.Notifications.EnableDesc>Master switch: when off, no letters or messages are pushed.</MLQ.Notifications.EnableDesc>
+  <MLQ.Notifications.OnlyWhenUnfocused>Only notify when game is unfocused</MLQ.Notifications.OnlyWhenUnfocused>
+  <MLQ.Notifications.OnlyWhenUnfocusedDesc>Skip notifications while the game window is focused; remind only in the background.</MLQ.Notifications.OnlyWhenUnfocusedDesc>
+  <MLQ.Notifications.MuteNonThreat>Play sound only for major threats</MLQ.Notifications.MuteNonThreat>
+  <MLQ.Notifications.MuteNonThreatDesc>Silence ordinary notifications; only major threats play the alert sound.</MLQ.Notifications.MuteNonThreatDesc>
+  <MLQ.Notifications.ShortTimeDedup>200 ms short-time deduplication</MLQ.Notifications.ShortTimeDedup>
+  <MLQ.Notifications.ShortTimeDedupDesc>Push identical notifications appearing within 200 ms only once.</MLQ.Notifications.ShortTimeDedupDesc>
+  <MLQ.Notifications.PushScopeCardTitle>Push scope</MLQ.Notifications.PushScopeCardTitle>
+  <MLQ.Notifications.EnableLetterPush>Push letters</MLQ.Notifications.EnableLetterPush>
+  <MLQ.Notifications.EnableLetterPushDesc>Envelope and event letters such as threats, quests and growth.</MLQ.Notifications.EnableLetterPushDesc>
+  <MLQ.Notifications.EnableMessagePush>Push messages</MLQ.Notifications.EnableMessagePush>
+  <MLQ.Notifications.EnableMessagePushDesc>On-screen status and event messages.</MLQ.Notifications.EnableMessagePushDesc>
+  <MLQ.Notifications.LetterTypesCardTitle>Letter types</MLQ.Notifications.LetterTypesCardTitle>
+  <MLQ.Notifications.LetterThreat>Threats (raids / infestations)</MLQ.Notifications.LetterThreat>
+  <MLQ.Notifications.LetterThreatDesc>Threat letters such as raids and infestations.</MLQ.Notifications.LetterThreatDesc>
+  <MLQ.Notifications.LetterQuest>Quests / joiners</MLQ.Notifications.LetterQuest>
+  <MLQ.Notifications.LetterQuestDesc>Visitors, joiners, quests and pawn choice letters.</MLQ.Notifications.LetterQuestDesc>
+  <MLQ.Notifications.LetterGrowth>Growth (births / aging)</MLQ.Notifications.LetterGrowth>
+  <MLQ.Notifications.LetterGrowthDesc>Birth, childhood and adulthood growth events.</MLQ.Notifications.LetterGrowthDesc>
+  <MLQ.Notifications.LetterOther>Other events</MLQ.Notifications.LetterOther>
+  <MLQ.Notifications.LetterOtherDesc>All remaining letters outside the categories above.</MLQ.Notifications.LetterOtherDesc>
+  <MLQ.Notifications.MessageTypesCardTitle>Message types</MLQ.Notifications.MessageTypesCardTitle>
+  <MLQ.Notifications.MessageThreat>Threats</MLQ.Notifications.MessageThreat>
+  <MLQ.Notifications.MessageThreatDesc>Threat message notifications.</MLQ.Notifications.MessageThreatDesc>
+  <MLQ.Notifications.MessageNegative>Negative (death / health)</MLQ.Notifications.MessageNegative>
+  <MLQ.Notifications.MessageNegativeDesc>Colonist deaths, health alerts and negative events.</MLQ.Notifications.MessageNegativeDesc>
+  <MLQ.Notifications.MessagePositive>Positive (completed / resolved)</MLQ.Notifications.MessagePositive>
+  <MLQ.Notifications.MessagePositiveDesc>Task completions, resolved situations and positive messages.</MLQ.Notifications.MessagePositiveDesc>
+  <MLQ.Notifications.MessageNeutral>Neutral</MLQ.Notifications.MessageNeutral>
+  <MLQ.Notifications.MessageNeutralDesc>System hints and other neutral messages.</MLQ.Notifications.MessageNeutralDesc>
+  <MLQ.Notifications.MergeCardTitle>Notification merge window</MLQ.Notifications.MergeCardTitle>
+  <MLQ.Notifications.MergeCardDesc>Companion messages for the same event inside the window are merged into one toast; off pushes each immediately.</MLQ.Notifications.MergeCardDesc>
+  <MLQ.Notifications.MergeOff>No merge</MLQ.Notifications.MergeOff>
+  <MLQ.Notifications.Merge1s>1 s</MLQ.Notifications.Merge1s>
+  <MLQ.Notifications.Merge2s>2 s</MLQ.Notifications.Merge2s>
+  <MLQ.Notifications.Merge5s>5 s</MLQ.Notifications.Merge5s>
+  <MLQ.Notifications.ActionsCardTitle>Actions</MLQ.Notifications.ActionsCardTitle>
+  <MLQ.Notifications.TestButton>Send test notification</MLQ.Notifications.TestButton>
+  <MLQ.Notifications.TestHint>Send a three-part test toast, bypassing the background-only restriction.</MLQ.Notifications.TestHint>
+  <MLQ.Notifications.TestSending>Sending test notification...</MLQ.Notifications.TestSending>
+  <MLQ.Notifications.TestSuccess>Test notification sent. Check the Windows notification center.</MLQ.Notifications.TestSuccess>
+  <MLQ.Notifications.TestFailed>Failed to send: {0}</MLQ.Notifications.TestFailed>
+  <MLQ.Notifications.TestUnsupported>Windows notifications are unavailable on this platform.</MLQ.Notifications.TestUnsupported>
+  <MLQ.Notifications.ResetButton>Reset to defaults</MLQ.Notifications.ResetButton>
+  <MLQ.Notifications.ResetConfirmTitle>Reset notification settings?</MLQ.Notifications.ResetConfirmTitle>
+  <MLQ.Notifications.ResetConfirmText>This resets all notification options to defaults (master switch off, background-only on, 2 s merge window, etc.) without affecting other settings. Continue?</MLQ.Notifications.ResetConfirmText>
+  <MLQ.Notifications.ResetConfirm>Reset</MLQ.Notifications.ResetConfirm>
+  <MLQ.Notifications.TestToastTitle>MoonLight QoL test notification</MLQ.Notifications.TestToastTitle>
+  <MLQ.Notifications.TestToastBody>Native WinRT three-part toast is ready: title, body and attribution.</MLQ.Notifications.TestToastBody>
+  <MLQ.Notifications.TestToastAttribution>Test · MoonLight QoL · Windows notification center</MLQ.Notifications.TestToastAttribution>
+  <MLQ.Notifications.TypeLetter>Letter</MLQ.Notifications.TypeLetter>
+  <MLQ.Notifications.TypeMessage>Message</MLQ.Notifications.TypeMessage>
+  <MLQ.Notifications.LetterCatThreatBig>Major threat</MLQ.Notifications.LetterCatThreatBig>
+  <MLQ.Notifications.LetterCatThreatSmall>Threat</MLQ.Notifications.LetterCatThreatSmall>
+  <MLQ.Notifications.LetterCatQuest>Quests / joiners</MLQ.Notifications.LetterCatQuest>
+  <MLQ.Notifications.LetterCatGrowth>Growth</MLQ.Notifications.LetterCatGrowth>
+  <MLQ.Notifications.LetterCatOther>Other events</MLQ.Notifications.LetterCatOther>
+  <MLQ.Notifications.MsgCatThreatBig>Major threat</MLQ.Notifications.MsgCatThreatBig>
+  <MLQ.Notifications.MsgCatThreatSmall>Threat</MLQ.Notifications.MsgCatThreatSmall>
+  <MLQ.Notifications.MsgCatNegative>Negative</MLQ.Notifications.MsgCatNegative>
+  <MLQ.Notifications.MsgCatTaskComplete>Task completed</MLQ.Notifications.MsgCatTaskComplete>
+  <MLQ.Notifications.MsgCatResolved>Situation resolved</MLQ.Notifications.MsgCatResolved>
+  <MLQ.Notifications.MsgCatPositive>Positive</MLQ.Notifications.MsgCatPositive>
+  <MLQ.Notifications.MsgCatNeutral>Neutral</MLQ.Notifications.MsgCatNeutral>
+  <MLQ.Notifications.MoreItems>…and {0} more</MLQ.Notifications.MoreItems>
+  <MLQ.Notifications.EmptyBody>Open RimWorld for details.</MLQ.Notifications.EmptyBody>
 </LanguageData>
