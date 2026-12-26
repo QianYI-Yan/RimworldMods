@@ -42,6 +42,14 @@ namespace MoonLightQoL.Patches
             {
                 FieldInfo forceDevModeField = typeof(Patch_ForceWorkshopUpload).GetField(
                     nameof(forceDevMode), BindingFlags.Static | BindingFlags.NonPublic);
+                if (forceDevModeField == null)
+                {
+                    foreach (CodeInstruction instruction in instructions)
+                    {
+                        yield return instruction;
+                    }
+                    yield break;
+                }
                 foreach (CodeInstruction instruction in instructions)
                 {
                     if (instruction.opcode == OpCodes.Call
@@ -51,6 +59,7 @@ namespace MoonLightQoL.Patches
                     {
                         var replacement = new CodeInstruction(OpCodes.Ldsfld, forceDevModeField);
                         replacement.labels.AddRange(instruction.labels);
+                        replacement.blocks.AddRange(instruction.blocks);
                         yield return replacement;
                     }
                     else

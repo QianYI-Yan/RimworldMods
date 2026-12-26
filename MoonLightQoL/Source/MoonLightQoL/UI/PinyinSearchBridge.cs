@@ -1,0 +1,117 @@
+using System;
+using System.Reflection;
+
+namespace MoonLightQoL.UI
+{
+    /// <summary>
+    /// 对可选模组「快速拼音搜索」（assssssqwww.PinYinSearchFast，Workshop 3669093019）的零硬依赖反射桥接：
+    /// 查找 PinYinSearchFast.SearchHelper.TrySearch(string text, string query) 并缓存强类型委托，
+    /// 未安装或异常时平滑退化为 false（调用方继续使用普通文本匹配）。
+    /// </summary>
+    internal static class PinyinSearchBridge
+    {
+        private const string HelperTypeName = "PinYinSearchFast.SearchHelper";
+        private const string MethodName = "TrySearch";
+
+        private static bool initialized;
+        private static Func<string, string, bool> trySearch;
+
+        public static bool IsAvailable
+        {
+            get
+            {
+                EnsureInitialized();
+                return trySearch != null;
+            }
+        }
+
+        public static bool TrySearch(string text, string query)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(query))
+            {
+                return false;
+            }
+            EnsureInitialized();
+            Func<string, string, bool> search = trySearch;
+            if (search == null)
+            {
+                return false;
+            }
+            try
+            {
+                return search(text, query);
+            }
+            catch (Exception)
+            {
+                trySearch = null;
+                return false;
+            }
+        }
+
+        private static void EnsureInitialized()
+        {
+            if (initialized)
+            {
+                return;
+            }
+            initialized = true;
+            try
+            {
+                Type helperType = FindHelperType();
+                if (helperType == null)
+                {
+                    return;
+                }
+                MethodInfo method = helperType.GetMethod(
+                    MethodName,
+                    BindingFlags.Public | BindingFlags.Static,
+                    null,
+                    new[] { typeof(string), typeof(string) },
+                    null);
+                if (method == null || method.ReturnType != typeof(bool))
+                {
+                    return;
+                }
+                trySearch = Delegate.CreateDelegate(typeof(Func<string, string, bool>), method) as Func<string, string, bool>;
+            }
+            catch (Exception)
+            {
+                trySearch = null;
+            }
+        }
+
+        private static Type FindHelperType()
+        {
+            Assembly[] assemblies;
+            try
+            {
+                assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+            for (int i = 0; i < assemblies.Length; i++)
+            {
+                Assembly assembly = assemblies[i];
+                if (assembly == null)
+                {
+                    continue;
+                }
+                try
+                {
+                    Type type = assembly.GetType(HelperTypeName, false);
+                    if (type != null)
+                    {
+                        return type;
+                    }
+                }
+                catch (Exception)
+                {
+                    // 忽略无法反射的动态程序集
+                }
+            }
+            return null;
+        }
+    }
+}

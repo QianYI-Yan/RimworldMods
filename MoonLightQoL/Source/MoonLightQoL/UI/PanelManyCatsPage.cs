@@ -92,6 +92,14 @@ namespace MoonLightQoL.UI
         private float manyCatsLayoutContentWidth = -1f;
         private float manyCatsLayoutTotalHeight;
         private object manyCatsLayoutLanguage;
+        private int manyCatsLayoutColorCount = -1;
+        private string manyCatsSearchQuery = string.Empty;
+        private List<ManyCatsRow> manyCatsSearchRows;
+        private string manyCatsSearchCachedQuery;
+        private object manyCatsSearchLanguage;
+        private int manyCatsSearchMatchCount;
+
+        private bool IsManyCatsSearchActive => !string.IsNullOrWhiteSpace(manyCatsSearchQuery);
 
         private void DrawManyCatsPage(Rect rect)
         {
@@ -113,6 +121,8 @@ namespace MoonLightQoL.UI
             }
             y += PageTitleHeight + 6f;
             y += DrawWrappedText(rect.x, y, rect.width, ManyCatsText("MLQ.ManyCatsDesc", true), MD3Theme.OnSurfaceVariant, GameFont.Small) + 8f;
+
+            y += DrawManyCatsSearchRow(rect.x, y, rect.width) + 8f;
 
             float tabGap = 8f;
             float tabWidth = Mathf.Max(60f, (rect.width - tabGap * 3f) / 4f);
@@ -139,11 +149,171 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private float DrawManyCatsSearchRow(float x, float y, float width)
+        {
+            const float rowHeight = 32f;
+            const float clearWidth = 68f;
+            const float countWidth = 108f;
+            const float gap = 8f;
+            Rect clearRect = new Rect(x + width - clearWidth, y, clearWidth, rowHeight);
+            Rect countRect = new Rect(clearRect.x - gap - countWidth, y, countWidth, rowHeight);
+            Rect fieldRect = new Rect(x, y, Mathf.Max(120f, countRect.x - gap - x), rowHeight);
+
+            string hint = "MLQ.ManyCatsSearchHint".Translate();
+            string newQuery = MD3Widgets.MD3TextField(fieldRect, manyCatsSearchQuery ?? string.Empty, 77900, true, hint);
+            if (!string.Equals(newQuery, manyCatsSearchQuery, StringComparison.Ordinal))
+            {
+                manyCatsSearchQuery = newQuery ?? string.Empty;
+                OnManyCatsSearchChanged();
+            }
+
+            if (IsManyCatsSearchActive)
+            {
+                EnsureManyCatsSearchResults();
+                DrawLabelVerticallyCentered(
+                    countRect,
+                    "MLQ.ManyCatsSearchMatches".Translate(manyCatsSearchMatchCount),
+                    MD3Theme.OnSurfaceVariant,
+                    TextAnchor.MiddleRight,
+                    GameFont.Small);
+            }
+            bool canClear = IsManyCatsSearchActive;
+            if (DrawMiniButton(clearRect, "MLQ.ManyCatsSearchClear".Translate(), canClear, 77901))
+            {
+                manyCatsSearchQuery = string.Empty;
+                OnManyCatsSearchChanged();
+            }
+            TooltipHandler.TipRegion(clearRect, "MLQ.ManyCatsSearchClearTip".Translate());
+            return rowHeight;
+        }
+
+        private void OnManyCatsSearchChanged()
+        {
+            manyCatsSearchRows = null;
+            manyCatsSearchCachedQuery = null;
+            manyCatsSearchLanguage = null;
+            manyCatsSearchMatchCount = 0;
+            manyCatsScrollPosition.y = 0f;
+            InvalidateManyCatsLayout();
+        }
+
+        private void EnsureManyCatsSearchResults()
+        {
+            string query = manyCatsSearchQuery ?? string.Empty;
+            object language = LanguageDatabase.activeLanguage;
+            if (manyCatsSearchRows != null
+                && string.Equals(manyCatsSearchCachedQuery, query, StringComparison.Ordinal)
+                && ReferenceEquals(manyCatsSearchLanguage, language))
+            {
+                return;
+            }
+            List<ManyCatsRow> result = new List<ManyCatsRow>();
+            string[] tokens = query.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            int matchCount = 0;
+            for (int tab = 0; tab < ManyCatsTabKeys.Length; tab++)
+            {
+                List<ManyCatsRow> source = GetManyCatsRows(tab);
+                if (source == null || source.Count == 0)
+                {
+                    continue;
+                }
+                ManyCatsRow pendingHeader = null;
+                bool tabHeaderAdded = false;
+                for (int i = 0; i < source.Count; i++)
+                {
+                    ManyCatsRow row = source[i];
+                    if (row == null || row.Kind == ManyCatsRowKind.Info)
+                    {
+                        continue;
+                    }
+                    if (row.Kind == ManyCatsRowKind.Header)
+                    {
+                        pendingHeader = row;
+                        continue;
+                    }
+                    if (!ManyCatsRowMatchesTokens(row, tokens))
+                    {
+                        continue;
+                    }
+                    if (!tabHeaderAdded)
+                    {
+                        result.Add(new ManyCatsRow
+                        {
+                            Kind = ManyCatsRowKind.Header,
+                            FallbackLabel = ManyCatsText(ManyCatsTabKeys[tab], true)
+                        });
+                        tabHeaderAdded = true;
+                    }
+                    if (pendingHeader != null)
+                    {
+                        result.Add(pendingHeader);
+                        pendingHeader = null;
+                    }
+                    result.Add(row);
+                    matchCount++;
+                }
+            }
+            manyCatsSearchRows = result;
+            manyCatsSearchCachedQuery = query;
+            manyCatsSearchLanguage = language;
+            manyCatsSearchMatchCount = matchCount;
+        }
+
+        private bool ManyCatsRowMatchesTokens(ManyCatsRow row, string[] tokens)
+        {
+            string label = GetManyCatsLabel(row);
+            string tooltip = GetManyCatsTooltip(row);
+            string member = row.Member ?? string.Empty;
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                string token = tokens[i];
+                if (!ManyCatsTextContains(label, token)
+                    && !ManyCatsTextContains(tooltip, token)
+                    && !ManyCatsTextContains(member, token))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static bool ManyCatsTextContains(string haystack, string token)
+        {
+            if (string.IsNullOrEmpty(haystack) || string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+            if (haystack.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+            return PinyinSearchBridge.TrySearch(haystack, token);
+        }
+
         private void DrawManyCatsContent(Rect viewRect)
         {
-            List<ManyCatsRow> rows = GetManyCatsRows(manyCatsTabIndex);
+            bool searching = IsManyCatsSearchActive;
+            List<ManyCatsRow> rows;
+            if (searching)
+            {
+                EnsureManyCatsSearchResults();
+                rows = manyCatsSearchRows;
+            }
+            else
+            {
+                rows = GetManyCatsRows(manyCatsTabIndex);
+            }
             if (rows == null || rows.Count == 0)
             {
+                if (searching)
+                {
+                    MD3Text.DrawLabel(
+                        new Rect(viewRect.x + 8f, viewRect.y + Mathf.Max(16f, viewRect.height * 0.28f), Mathf.Max(20f, viewRect.width - 16f), 28f),
+                        "MLQ.ManyCatsSearchEmpty".Translate(),
+                        MD3Theme.OnSurfaceVariant,
+                        TextAnchor.MiddleCenter,
+                        GameFont.Small);
+                }
                 return;
             }
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
@@ -197,11 +367,13 @@ namespace MoonLightQoL.UI
         {
             object activeLanguage = LanguageDatabase.activeLanguage;
             bool languageChanged = !ReferenceEquals(manyCatsLayoutLanguage, activeLanguage);
+            int colorCount = ManyCatsRangeFinderColorCount();
             if (!manyCatsLayoutValid
                 || languageChanged
                 || !ReferenceEquals(manyCatsLayoutRows, rows)
                 || manyCatsLayoutRowCount != rows.Count
                 || manyCatsLayoutTabIndex != manyCatsTabIndex
+                || manyCatsLayoutColorCount != colorCount
                 || Mathf.Abs(manyCatsLayoutContentWidth - contentWidth) > 0.01f)
             {
                 if (languageChanged)
@@ -265,8 +437,15 @@ namespace MoonLightQoL.UI
             manyCatsLayoutRows = rows;
             manyCatsLayoutRowCount = rows.Count;
             manyCatsLayoutTabIndex = manyCatsTabIndex;
+            manyCatsLayoutColorCount = ManyCatsRangeFinderColorCount();
             manyCatsLayoutContentWidth = contentWidth;
             manyCatsLayoutValid = true;
+        }
+
+        private static int ManyCatsRangeFinderColorCount()
+        {
+            IList colors = ManyCatsBridge.GetRangeFinderColors();
+            return colors?.Count ?? -1;
         }
 
         private void InvalidateManyCatsLayout()

@@ -46,7 +46,7 @@ namespace MoonLightQoL.Storage
             {
                 if (commandIcon == null)
                 {
-                    commandIcon = ContentFinder<Texture2D>.Get("UI/Commands/MLQ_InitStorageSettings", true);
+                    commandIcon = ContentFinder<Texture2D>.Get("UI/Commands/MLQ_InitStorageSettings", false);
                     if (commandIcon == null)
                     {
                         commandIcon = ContentFinder<Texture2D>.Get("UI/Commands/PasteSettings", true);
@@ -86,10 +86,59 @@ namespace MoonLightQoL.Storage
             }
             ids.Clear();
             presets.Clear();
+            PruneMissingZonePresets();
             foreach (KeyValuePair<int, StorageSettingsPreset> pair in recordedZonePresets)
             {
                 ids.Add(pair.Key);
                 presets.Add((int)pair.Value);
+            }
+        }
+
+        private static void PruneMissingZonePresets()
+        {
+            if (recordedZonePresets.Count == 0)
+            {
+                return;
+            }
+            List<Map> maps = Current.Game?.Maps;
+            if (maps == null || maps.Count == 0)
+            {
+                return;
+            }
+            HashSet<int> liveZoneIds = new HashSet<int>();
+            for (int i = 0; i < maps.Count; i++)
+            {
+                List<Zone> zones = maps[i]?.zoneManager?.AllZones;
+                if (zones == null)
+                {
+                    continue;
+                }
+                for (int z = 0; z < zones.Count; z++)
+                {
+                    if (zones[z] is Zone_Stockpile stockpile && stockpile.ID >= 0)
+                    {
+                        liveZoneIds.Add(stockpile.ID);
+                    }
+                }
+            }
+            List<int> stale = null;
+            foreach (int id in recordedZonePresets.Keys)
+            {
+                if (!liveZoneIds.Contains(id))
+                {
+                    if (stale == null)
+                    {
+                        stale = new List<int>();
+                    }
+                    stale.Add(id);
+                }
+            }
+            if (stale != null)
+            {
+                for (int i = 0; i < stale.Count; i++)
+                {
+                    recordedZonePresets.Remove(stale[i]);
+                }
             }
         }
 
@@ -217,10 +266,12 @@ namespace MoonLightQoL.Storage
                 return 0;
             }
             HashSet<StorageSettings> processed = new HashSet<StorageSettings>();
+            // 写入筛选可能触发 Notify_SettingsChanged 清空缓存列表，遍历前先拷贝目标快照。
+            List<StorageResetTarget> snapshot = new List<StorageResetTarget>(targets);
             int count = 0;
-            for (int i = 0; i < targets.Count; i++)
+            for (int i = 0; i < snapshot.Count; i++)
             {
-                StorageResetTarget target = targets[i];
+                StorageResetTarget target = snapshot[i];
                 if (target == null || target.Settings == null || !processed.Add(target.Settings))
                 {
                     continue;
@@ -282,10 +333,15 @@ namespace MoonLightQoL.Storage
                 return true;
             }
 
-            StorageSettings defaults = target.SettingsDef?.building?.defaultStorageSettings
-                ?? target.BuildDef?.building?.defaultStorageSettings;
-            StorageSettings fixedSettings = target.SettingsDef?.building?.fixedStorageSettings
-                ?? target.BuildDef?.building?.fixedStorageSettings;
+            // ThingComp 储物组件（炮塔弹药、生化舱营养等）只读取组件自身的 GetParentStoreSettings，
+            // 不套用宿主建筑的 defaultStorageSettings / fixedStorageSettings。
+            bool isThingComp = target.Parent is ThingComp;
+            StorageSettings defaults = isThingComp
+                ? null
+                : target.SettingsDef?.building?.defaultStorageSettings ?? target.BuildDef?.building?.defaultStorageSettings;
+            StorageSettings fixedSettings = isThingComp
+                ? null
+                : target.SettingsDef?.building?.fixedStorageSettings ?? target.BuildDef?.building?.fixedStorageSettings;
             StorageSettings parentSettings = null;
             try
             {
@@ -301,8 +357,9 @@ namespace MoonLightQoL.Storage
             }
 
             StorageSettings source = null;
-            if (HasAllowedItems(defaults))
+            if (defaults != null && defaults.filter != null)
             {
+                // 显式存在的默认设置（即使是空筛选）尊重其本身，不回退到固定筛选。
                 source = defaults;
             }
             else if (fixedSettings != null)
@@ -333,6 +390,10 @@ namespace MoonLightQoL.Storage
             else if (fixedSettings != null)
             {
                 priority = fixedSettings.Priority;
+            }
+            if (priority == StoragePriority.Unstored)
+            {
+                priority = StoragePriority.Normal;
             }
 
             StorageSettings pristine = new StorageSettings();
@@ -570,7 +631,12 @@ namespace MoonLightQoL.Storage
                 {
                     for (int i = 0; i < group.members.Count; i++)
                     {
-                        if (group.members[i] is Thing memberThing && IsThingInSelection(memberThing))
+                        IStorageGroupMember member = group.members[i];
+                        if (member is Thing memberThing && IsThingInSelection(memberThing))
+                        {
+                            return true;
+                        }
+                        if (member is Zone memberZone && IsObjectSelected(memberZone))
                         {
                             return true;
                         }
@@ -669,14 +735,32 @@ namespace MoonLightQoL.Storage
             if (owner is StorageGroup group)
             {
                 Thing memberThing = FindGroupMemberThing(group);
-                ThingDef memberDef = GetBuildDef(memberThing);
+                if (memberThing != null)
+                {
+                    ThingDef memberDef = GetBuildDef(memberThing);
+                    return new StorageResetTarget
+                    {
+                        Thing = memberThing,
+                        Parent = owner,
+                        Settings = settings,
+                        BuildDef = memberDef,
+                        SettingsDef = memberDef
+                    };
+                }
+                Zone memberZone = FindGroupMemberZone(group);
+                if (memberZone != null)
+                {
+                    return new StorageResetTarget
+                    {
+                        Zone = memberZone,
+                        Parent = owner,
+                        Settings = settings
+                    };
+                }
                 return new StorageResetTarget
                 {
-                    Thing = memberThing,
                     Parent = owner,
-                    Settings = settings,
-                    BuildDef = memberDef,
-                    SettingsDef = memberDef
+                    Settings = settings
                 };
             }
             if (owner is ThingComp comp)
@@ -735,6 +819,32 @@ namespace MoonLightQoL.Storage
                 }
             }
             return firstThing;
+        }
+
+        private static Zone FindGroupMemberZone(StorageGroup group)
+        {
+            if (group?.members == null || group.members.Count == 0)
+            {
+                return null;
+            }
+            Zone firstZone = null;
+            for (int i = 0; i < group.members.Count; i++)
+            {
+                Zone memberZone = group.members[i] as Zone;
+                if (memberZone == null)
+                {
+                    continue;
+                }
+                if (firstZone == null)
+                {
+                    firstZone = memberZone;
+                }
+                if (IsObjectSelected(memberZone))
+                {
+                    return memberZone;
+                }
+            }
+            return firstZone;
         }
     }
 }

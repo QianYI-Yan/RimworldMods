@@ -44,12 +44,13 @@ namespace MoonLightQoL.UI
                 "MLQ.FeatureForceWorkshopUploadDesc",
                 "MLQ.FeatureSpaceOnlyPausesDesc"
             };
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             bool[] values =
             {
-                MoonLightQoLMod.Settings.disableDevPseudoTranslation,
-                MoonLightQoLMod.Settings.skipUploadWait,
-                MoonLightQoLMod.Settings.forceWorkshopUpload,
-                MoonLightQoLMod.Settings.spaceOnlyPauses
+                settings != null && settings.disableDevPseudoTranslation,
+                settings != null && settings.skipUploadWait,
+                settings != null && settings.forceWorkshopUpload,
+                settings != null && settings.spaceOnlyPauses
             };
 
             int columns = FeaturesColumnsForWidth(contentWidth);
@@ -157,7 +158,7 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float toggleRowHeight = Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
             Rect row = new Rect(innerX, y, innerWidth, toggleRowHeight);
-            MD3Widgets.DrawRoundedRect(row, MD3Theme.SurfaceContainerHigh, 10f);
+            MD3Widgets.DrawSurfaceTile(row, MD3Theme.SurfaceContainerHigh, 10f);
             DrawWrappedText(
                 row.x + 14f,
                 row.y + (row.height - labelHeight) * 0.5f,
@@ -167,7 +168,7 @@ namespace MoonLightQoL.UI
                 GameFont.Small);
 
             Rect toggleRect = new Rect(row.xMax - 14f - 46f, row.y + (row.height - 32f) * 0.5f, 46f, 32f);
-            value = MD3Widgets.MD3ToggleSwitch(toggleRect, value, switchId);
+            value = MD3Widgets.MD3ToggleSwitch(toggleRect, value, switchId, MD3Theme.SurfaceContainerHigh);
             y += toggleRowHeight + 8f;
 
             DrawWrappedText(innerX, y, innerWidth, descKey.Translate(), MD3Theme.OnSurfaceVariant, GameFont.Small);

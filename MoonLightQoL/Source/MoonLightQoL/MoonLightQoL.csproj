@@ -15,6 +15,7 @@
     <Compile Include="Theme\MD3Theme.cs" />
     <Compile Include="UI\MD3Widgets.cs" />
     <Compile Include="UI\MD3Text.cs" />
+    <Compile Include="UI\PinyinSearchBridge.cs" />
     <Compile Include="UI\UiAnim.cs" />
     <Compile Include="UI\PanelCursors.cs" />
     <Compile Include="UI\PanelGlyphs.cs" />

@@ -14,17 +14,31 @@ namespace MoonLightQoL.UI
         public static bool DrawMiniButton(Rect rect, string label, bool enabled, int animationId = -1)
         {
             const int enabledAnimOffset = 50000;
+            float radius = Theme.MD3Theme.ButtonCornerRadius(rect.height);
             float enabledT = animationId >= 0
                 ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
                 : (enabled ? 1f : 0f);
-            MD3Widgets.DrawRoundedRect(rect, Color.Lerp(Theme.MD3Theme.SurfaceContainer, Theme.MD3Theme.SurfaceContainerHigh, enabledT), 6f);
-            float hover = animationId >= 0
-                ? UiAnim.State(animationId, enabled && Mouse.IsOver(rect), 22f)
-                : (enabled && Mouse.IsOver(rect) ? 1f : 0f);
-            float hoverAlpha = hover * enabledT;
-            if (hoverAlpha > 0.005f)
+            Color baseColor = Color.Lerp(Theme.MD3Theme.SurfaceContainer, Theme.MD3Theme.SurfaceContainerHigh, enabledT);
+            if (Theme.MD3Theme.IsFluent)
             {
-                MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(Theme.MD3Theme.HoverStateLayer, hoverAlpha), 6f);
+                MD3Widgets.DrawRoundedRectOutline(rect, Theme.MD3Theme.OutlineVariant, radius, 1f, baseColor);
+            }
+            else
+            {
+                MD3Widgets.DrawRoundedRect(rect, baseColor, radius);
+            }
+            bool hovered = enabled && Mouse.IsOver(rect);
+            float hover = animationId >= 0
+                ? UiAnim.State(animationId, hovered, 22f)
+                : (hovered ? 1f : 0f);
+            float pressed = animationId >= 0
+                ? UiAnim.State(animationId + 60000, hovered && Input.GetMouseButton(0), 32f)
+                : (hovered && Input.GetMouseButton(0) ? 1f : 0f);
+            float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f) * enabledT;
+            if (stateAlpha > 0.005f && rect.width > 1f && rect.height > 1f)
+            {
+                Color content = Theme.MD3Theme.OnSurface;
+                MD3Widgets.DrawRoundedRect(rect, Theme.MD3Theme.WithAlpha(content, content.a * stateAlpha), radius);
             }
             DrawLabel(
                 rect,

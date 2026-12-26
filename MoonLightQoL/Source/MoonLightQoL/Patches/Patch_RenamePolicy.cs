@@ -30,7 +30,7 @@ namespace MoonLightQoL.Patches
 
         private static bool IsAcceptablePolicyName(string name)
         {
-            if (string.IsNullOrWhiteSpace(name) || name.Length >= PolicyRegenerator.MaxPolicyNameLength)
+            if (string.IsNullOrWhiteSpace(name) || name.Length > PolicyRegenerator.MaxPolicyNameLength)
             {
                 return false;
             }

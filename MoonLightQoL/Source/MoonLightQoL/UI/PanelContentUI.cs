@@ -165,10 +165,9 @@ namespace MoonLightQoL.UI
 
         private void DrawNavigation(Rect rect, float t)
         {
-            Color border = Color.Lerp(MD3Theme.SurfaceContainer, MD3Theme.Outline, 0.4f);
-            border.a = 1f;
-            MD3Widgets.DrawRoundedRect(rect, border, 16f);
-            MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), MD3Theme.SurfaceContainer, 15f);
+            float navRadius = MD3Theme.IsFluent ? MD3Theme.WindowCornerRadius : 16f;
+            MD3Widgets.DrawRoundedRect(rect, MD3Theme.OutlineVariant, navRadius);
+            MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), MD3Theme.NavigationSurface, Mathf.Max(0f, navRadius - 1f));
 
             float y = rect.y + Mathf.Lerp(18f, 14f, t);
             float headerAlpha = Mathf.Clamp01(t);
@@ -214,7 +213,8 @@ namespace MoonLightQoL.UI
             bool isCurrent = currentPage == page;
             float active = UiAnim.State(1000 + pageIndex, isCurrent, 18f);
             float hover = UiAnim.State(1010 + pageIndex, Mouse.IsOver(itemRect), 22f);
-            float radius = Mathf.Lerp(12f, 9f, t);
+            bool fluent = MD3Theme.IsFluent;
+            float radius = fluent ? MD3Theme.NavItemCornerRadius : Mathf.Lerp(12f, 9f, t);
 
             if (hover > 0.005f && active < 0.995f)
             {
@@ -224,13 +224,28 @@ namespace MoonLightQoL.UI
             }
             if (active > 0.005f)
             {
-                Color activeBg = MD3Theme.Primary;
-                activeBg.a = 0.16f * active;
-                MD3Widgets.DrawRoundedRect(itemRect, activeBg, radius);
+                if (fluent)
+                {
+                    // WinUI 3 NavigationView：浅层选中背景 + 左侧 3px 圆角 Accent 指示条。
+                    Color activeBg = MD3Theme.SurfaceContainerHigh;
+                    activeBg.a = active;
+                    MD3Widgets.DrawRoundedRect(itemRect, activeBg, radius);
+                    float barHeight = Mathf.Lerp(10f, itemRect.height * 0.56f, active);
+                    Rect indicator = new Rect(itemRect.x + 1f, itemRect.center.y - barHeight * 0.5f, 3f, barHeight);
+                    MD3Widgets.DrawRoundedRect(indicator, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1.5f);
+                }
+                else
+                {
+                    Color activeBg = MD3Theme.Primary;
+                    activeBg.a = 0.16f * active;
+                    MD3Widgets.DrawRoundedRect(itemRect, activeBg, radius);
+                }
             }
 
             Color iconColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.Primary, active);
-            Color labelColor = Color.Lerp(MD3Theme.OnSurface, MD3Theme.Primary, active);
+            Color labelColor = fluent
+                ? Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSurface, active)
+                : Color.Lerp(MD3Theme.OnSurface, MD3Theme.Primary, active);
 
             float iconX = Mathf.Lerp(itemRect.center.x - 12f, itemRect.x + 14f, t);
             float iconY = Mathf.Lerp(itemRect.y + 12f, itemRect.y + (itemRect.height - 24f) * 0.5f, t);

@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.5.11
+- 模组版本：0.6.0
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -28,10 +28,10 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - 新游戏基线随本模组 `MoonLightQoLGameComponent` 用 Scribe 深拷贝持久化（四类方案 + 来源标签），读档后直接使用；捕获失败不会写入伪造空基线或改动原数据库。
 - 旧存档（无持久基线）才回退：按游戏会话缓存一次全新数据库模板 + 单次组件图扫描（字段 / 属性 / 字典 / 嵌套包装对象）+ 自定义 `*PolicyDef` 标签匹配，并用结构指纹（类别 + 标签 + 筛选 / 用药指纹）去重，避免同名误判；即使模组方案已从原版方案数据库删除，只要其 `GameComponent` 仍持有该方案引用（如 Ancot Library 的种族着装字典），仍会作为补全模板列出。
 - 每次扫描为只读操作；仅使用全新数据库模板兜底时按会话缓存构造结果，避免每次刷新重复触发模组数据库构造 / 生成补丁。
-- 数据来源标记：方案条目右侧在来源 mod / Core 后追加数据来源——`新获取`（来自导入的新游戏快照基线）、`存档旧数据`（当前存档存活方案或 GameComponent 持有的旧方案）、`存档基线`（本存档自身的新游戏基线）、`旧版基线`（旧版本未记录来源元数据的基线）、`默认模板`（数据库默认模板）。基线条目按项持久化来源（`baseline*OriginKinds`，与方案列表下标对齐），合并不同来源后读档仍分别保留；同时兼容读取旧字段 `baselineOriginKind`（1=存档基线 / 2=导入快照）与 0.5.8 的 `baselineFromImportedSnapshot`，无元数据的旧基线标记为「旧版基线」。
+- 数据来源标记：方案条目右侧在来源 mod / Core 后追加数据来源——`新获取`（来自导入的新游戏快照基线）、`存档旧数据`（当前存档存活方案或 GameComponent 持有的旧方案）、`存档基线`（本存档自身的新游戏基线）、`旧版基线`（旧版本未记录来源元数据的基线）、`默认模板`（数据库默认模板）。旧存档回退模板在构造时即解析并填好来源标签，合并快照后持久化不会退化为「未知来源」。基线条目按项持久化来源（`baseline*OriginKinds`，与方案列表下标对齐），合并不同来源后读档仍分别保留；同时兼容读取旧字段 `baselineOriginKind`（1=存档基线 / 2=导入快照）与 0.5.8 的 `baselineFromImportedSnapshot`，无元数据的旧基线标记为「旧版基线」。
 - 全局新游戏快照：真实新游戏（含正常自动快捷新游戏）捕获完成后，额外把四类基线 + 来源写入 `GenFilePaths.ConfigFolderPath` 下的全局快照文件 `MoonLightQoL_NewGameSnapshot_<环境哈希>.xml`（Windows 实际目录通常为 `%USERPROFILE%\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Config\`；文件名哈希按 模组列表 / 版本 / DLC / 游戏版本 / 语言 计算，不写存档数据）。旧存档可从面板手动导入匹配快照；模组列表 / 版本 / 语言不一致时不复用；「导入快照」按钮 tooltip 会显示当前实际 Config 目录路径。自动捕获走 Crashlanded 回退时不写全局快照，避免覆盖原场景快照。
-- 快照差异合并（不再整批替换）：导入快照前先用结构指纹（类别 + 标签 + 筛选 / 用药指纹）把快照与当前生效数据逐项比对。当前生效数据在已有基线时为「基线 + 可发现旧方案」，无基线时为「数据库默认模板 + 可发现旧方案」。快照中已存在的同指纹条目跳过，仅把有差异的新方案追加进基线；既有条目（含默认模板、旧存档旧数据、存档基线与新获取条目）及其来源保持不变。无任何差异时不修改基线、不写组件字段，仅提示「没有差异」。手动导入确认框显示快照总数 / 已存在跳过数 / 新增差异数，确认后只追加差异项；不替换或删除已有基线、默认模板、存档旧方案或当前方案列表。
-- 自动获取新游戏方案：在已保存的存档中点击面板底部「获取新游戏方案」，确认后将放弃当前未保存进度，复制当前存档场景（复制失败时在销毁旧游戏前直接中止并留在原游戏）和玩家主意识形态（临时导出 `.rid`，在 `PostIdeoChosen()` 前设为临时新游戏玩家派系主意识形态，失败则回退游戏默认意识形态并记日志），保留场景预设起始地块（`ScenPart_ForcedMap` 不再被随机选点覆盖），通过游戏内快速开局启动一局临时新游戏（随机世界/地图，临时新游戏不存盘）。捕获完成后自动重新加载原存档：场景一致且未回退时对比快照差异并仅追加差异项（无场景弹窗；无差异时提示且不改动）；启动回退或场景不一致时取消导入、保持原基线不变并提示。读档 / 开新游戏 / 回主菜单会清空过期的「最后存档名」，异步开局失败会通过 `GenScene.GoToMainMenu` 清理 workflow，且仅接受本次 workflow 启动的临时新游戏完成通知；失败或超时则停留在当前游戏并提示手动处理。
+- 快照差异合并（不再整批替换）：导入快照前先用结构指纹（类别 + 标签 + 筛选 / 用药指纹；用药指纹包含成瘾 / 娱乐 / 定时 / 频率 / 情绪与娱乐阈值 / 携带数量并按药物 defName 排序）把快照与当前生效数据逐项比对。当前生效数据在已有基线时为「基线 + 可发现旧方案」，无基线时为「数据库默认模板 + 可发现旧方案」。快照中已存在的同指纹条目跳过，仅把有差异的新方案追加进基线；既有条目（含默认模板、旧存档旧数据、存档基线与新获取条目）及其来源保持不变。无任何差异时不修改基线、不写组件字段，仅提示「没有差异」。手动导入确认框显示快照总数 / 已存在跳过数 / 新增差异数，确认后只追加差异项；不替换或删除已有基线、默认模板、存档旧方案或当前方案列表。
+- 自动获取新游戏方案：在已保存的存档中点击面板底部「获取新游戏方案」，确认后将放弃当前未保存进度，复制当前存档场景（复制失败时在销毁旧游戏前直接中止并留在原游戏）和玩家主意识形态（临时导出 `.rid`，在 `PostIdeoChosen()` 前设为临时新游戏玩家派系主意识形态，失败则回退游戏默认意识形态并记日志），保留场景预设起始地块（`ScenPart_ForcedMap` 不再被随机选点覆盖），通过游戏内快速开局启动一局临时新游戏（随机世界/地图，临时新游戏不存盘）。捕获完成后自动重新加载原存档：场景一致且未回退时对比快照差异并仅追加差异项（无场景弹窗；无差异时提示且不改动）；启动回退或场景不一致时取消导入、保持原基线不变并提示。读档 / 开新游戏 / 回主菜单会清空过期的「最后存档名」，异步开局失败会通过 `GenScene.GoToMainMenu` 清理 workflow，且仅接受本次 workflow 启动的临时新游戏完成通知；失败或超时则停留在当前游戏并提示手动处理。自动捕获的场景复制、意识形态导出、旧游戏销毁与新游戏初始化在同步长事件主线程执行（`doAsynchronously: false`，避免 OnGUI 销毁或后台线程调用 Unity API）；超时/完成状态由挂载在 `Root.Update` 全局 Postfix 的 `Tick` 驱动（长事件/切场景期间仍生效），`Game.InitNewGame` 抛出异常时由 Harmony Finalizer 中止捕获并清理状态；开始捕获前强制复查目标存档磁盘存在性；经典模式（classicMode）在无玩家主意识形态导出时也会同步到临时新游戏。
 
 操作方式：
 
@@ -43,23 +43,23 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 基础名为模板原本地化 `label`，尾部追加 `（default）`（若已以 `（default）` 结尾则不重复）；超长基础名按共享上限 `MaxPolicyNameLength` 预截断，保证最终名称在改名框内可编辑。
   - 以当前数据库全部现有 label（不区分大小写）+ 本批次已插入名称为占用集合；冲突时按 Windows 资源管理器编号规则依次使用 `名称（default） (2)`、` (3)`……
   - 已有方案、新游戏原方案、手动改名方案及其默认方案指针均不会被修改；仅在插入时写入方案列表。
-- 改名兼容：原版方案改名弹窗拒绝括号且长度上限 28；本模组对 `Dialog_RenamePolicy.NameIsValid` 与 `Dialog_Rename<Policy>.MaxNameLength` 做 Postfix：仅当原版因 `InvalidName` 拒绝时放宽为可打印、无控制字符且长度 `< 64` 的名称（不覆盖其他模组的自定义拒绝理由），上限与插入分配共享常量。
+- 改名兼容：原版方案改名弹窗拒绝括号且长度上限 28；本模组对 `Dialog_RenamePolicy.NameIsValid` 与 `Dialog_Rename<Policy>.MaxNameLength` 做 Postfix：仅当原版因 `InvalidName` 拒绝时放宽为可打印、无控制字符且长度 `≤ 64` 的名称（不覆盖其他模组的自定义拒绝理由），上限与插入分配共享常量。
 
 ### 2. 储物筛选初始化
 
 选中储物建筑（含 `Blueprint_Storage` 蓝图、带储物组的 `Frame` 框架，以及建筑或 `Building_TurretGun.gun` 等附属对象上的 `IStoreSettingsParent` ThingComp，如炮塔 / 迫击炮弹药筛选、生化舱营养等）或 `Zone_Stockpile` 储存区时，底部指令栏复制 / 粘贴储存设定按钮旁会显示「初始化储存设定」按钮；储物标签页（`ITab_Storage`）右上区域也提供兜底「重置 / Reset」按钮，覆盖不调用 `CopyPasteGizmosFor` 的自定义储物界面。
 
 - **非破坏性默认解析**：只有解析到有效默认数据才写入，否则保持原设定不变（no-op）并提示：
-  1. `defaultStorageSettings` 存在且允许项 > 0 → 直接复制默认（筛选 + 优先级）。
-  2. 默认存在但为空：`fixedStorageSettings != null` → 复制其筛选（**显式空固定筛选保持为空**），优先级取默认；例如只有 `fixedStorageSettings` 的 `ASF_Basket` / `Vin_FR` 会恢复其自身固定列表，而不是全部可储存物。
-  3. 否则仅在 `GetParentStoreSettings()` 返回真实父级数据且允许项 > 0 时复制父级筛选，优先级取默认；`Building_Storage.GetParentStoreSettings()` 在无固定筛选时返回的合成单例 `StorageSettings.EverStorableFixedSettings()` **不视为有效默认数据**。
+  1. `defaultStorageSettings != null && filter != null` → 直接复制默认（筛选 + 优先级；**显式空默认筛选同样保持为空**，不回退固定筛选）。
+  2. 否则 `fixedStorageSettings != null` → 复制其筛选（**显式空固定筛选保持为空**），优先级取默认；例如只有 `fixedStorageSettings` 的 `ASF_Basket` / `Vin_FR` 会恢复其自身固定列表，而不是全部可储存物。
+  3. 否则仅在 `GetParentStoreSettings()` 返回真实父级数据且允许项 > 0 时复制父级筛选，优先级取默认；`Building_Storage.GetParentStoreSettings()` 在无固定筛选时返回的合成单例 `StorageSettings.EverStorableFixedSettings()` **不视为有效默认数据**。`ThingComp` 储物组件只使用经校验的 `GetParentStoreSettings()`，不套用宿主建筑的 `defaultStorageSettings` / `fixedStorageSettings`。
   4. 无有效默认 / 固定 / 真实父级数据（如 ASF 基类下未提供任何筛选列表的 `Vin_CB` 纸板箱堆）→ 不调用 `CopyFrom`，跳过并记录 `MLQ.StorageSkipNoDefaultData`；不会把空筛选建筑重置为全部可储存物。
-  5. 优先级来源与筛选来源分开解析，不再无条件回退 `EverStorable`。
+  5. 优先级来源与筛选来源分开解析，不再无条件回退 `EverStorable`；解析到 `StoragePriority.Unstored` 时兜底为 `Normal`。
 - **储存区预设**：Harmony Postfix `Zone_Stockpile(StorageSettingsPreset, ZoneManager)` 记录 `zone.ID → preset` 并随 `MoonLightQoLGameComponent` 持久化；重置只使用已记录预设（支持改名 / 切换语言后仍正确恢复）。未记录预设的旧区域或非 `Zone_Stockpile` 模组自定义区域视为无数据（不显示或跳过重置），不改动当前筛选 / 优先级，不按标签猜测。
 - **目标发现**：`StorageSettingsClipboard.CopyPasteGizmosFor(StorageSettings)` Postfix 优先读取 `StorageSettings.owner`（支持 Thing / ThingComp / `Zone_Stockpile` / `StorageGroup`），验证 owner 属于当前选中对象（沿 `Comp.parent` / `ParentHolder` / 炮塔 `gun` / 储存组成员关系），再按本帧实际提供的目标缓存执行；选择图收集允许非建筑 `IStoreSettingsParent` / ThingComp（不再要求 `def.building != null`）。
-- **共享储存组**：同组共享同一 `StorageSettings` 按有效 Settings 去重只重置一次；默认从触发目标对应的选中成员解析，否则取第一个成员，避免随机成员污染全组。
+- **共享储存组**：同组共享同一 `StorageSettings` 按有效 Settings 去重只重置一次；默认从触发目标对应的选中成员解析，否则取第一个成员，避免随机成员污染全组；成员选择同时支持 `Thing` 与储存区成员（按储存区预设恢复）。
 - **兼容与容错**：每次点击实时读取默认设定与 `GetParentStoreSettings()`；单个目标读取 / 解析异常按目标隔离为警告并继续其他目标；读取异常不会导致空写入。
-- **缓存**：选中目标按帧 + 选择引用缓存并在每帧清理；`Game.Dispose` 同时清理缓存与区域预设记录；换档 / 回主菜单 / 切图后不保留旧地图引用。
+- **缓存**：选中目标按帧 + 选择引用缓存并在每帧清理；`Game.Dispose` 同时清理缓存与区域预设记录；换档 / 回主菜单 / 切图后不保留旧地图引用；区域预设导出时清理当前地图已不存在的储存区 ID；批量重置遍历前拷贝目标快照，避免回调清空缓存列表导致漏重置。
 - **入口优先级**：`CopyPasteGizmosFor` 与 `PlaySettings.DoPlaySettingsGlobalControls` Postfix 使用 `[HarmonyPriority(Priority.Last)]`，确保在其他同目标 Postfix 之后追加而非覆盖。
 - 可在面板「储物设置」页通过 MD3 开关关闭指令 / 标签页入口（设置默认开启，写入 ModSettings）；指令不设默认快捷键。
 
@@ -82,13 +82,18 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 - **设置管理自动适配**：反射枚举 `ManyCatsToolboxSettings` 与 `MaintenanceSettings` 的公共字段；解析 ManyCats 自身设置页绘制方法（`DrawCombatSettings` / `DrawQolSettings` / `DrawDlcSettings` / `DrawBuildLogisticsSettings` / `RangeFinderFeature.DrawSettings` / Maintenance 设置 UI 补丁等）的 IL，自动把字段映射到对应页签；按命名约定（`MCT_Settings_<PascalField>`、`_Tooltip` / `_Tip`）自动查找本地化标签与提示；未在显式适配表中的新字段自动生成通用控件（bool 开关、int/float 字符串输入校验、string 文本输入、enum 循环切换），放入所属页签底部的「自动识别的新增设置」分组，并尝试按 `enableFoo → Features.FooFeature.ApplyCurrentSettingToDefs/ApplySettings/SettingChanged/SettingsChanged` 命名约定调用刷新方法。当前版本 IL 扫描映射了 152 个设置字段引用（页签归属），另有显式适配表提供更好用的控件（滑条、颜色列表、快捷键循环、文本校验等）。
 - **设置读写**：通过反射读写 ManyCats 自己的 `ManyCatsToolboxMod.Settings` / `MaintenanceMod.Settings`，变更后调用其 `Mod.WriteSettings()`（Additions 4 项走其 `ManyCatsToolboxSettingsApi.Set*`；部分设置调用其原版刷新方法如 `ChunkStackLimitFeature.ApplyCurrentSettingToDefs`、`HighFrequencyPatchManager.SyncNow`、`ChunkAutoHaulFeature.ApplySettings`、`EmergencySystem.SettingChanged` 等），写入目标仅为 ManyCats 的 ModSettings XML 配置文件，不写存档。
+- **搜索（多词 + 拼音）**：页签栏上方提供主题化搜索框（复用 `MD3Widgets.MD3TextField`，空内容显示占位提示，右侧显示「匹配 N 项」与「清空」按钮）。搜索词按空白拆分为多个关键词（AND 匹配），每个关键词同时匹配条目的本地化标题、完整说明 tooltip 与原始字段名 `Member`；搜索词非空时跨全部 4 个页签统一检索，按「页签标题 → 分组标题 → 命中条目」归类展示，自动隐藏空分组与纯 Info 行，无匹配时显示空状态提示；搜索词变更时重置滚动位置并重建布局。可选适配「快速拼音搜索」Mod（`assssssqwww.PinYinSearchFast`，Workshop 3669093019）：`UI/PinyinSearchBridge.cs` 经反射查找 `PinYinSearchFast.SearchHelper.TrySearch(string, string)` 并用 `Delegate.CreateDelegate` 缓存为强类型委托，普通大小写不敏感 `IndexOf` 未命中时再调用拼音匹配；未安装或调用异常时平滑退化为普通文本搜索，无硬依赖、不报错。
+- **布局修正**：技能上限行测量前先同步初始化 `manyCatsSkillCapBuffer`（读取当前 `customSkillLevelCap`），避免首次进入 QoL 页签滚到该行时高度跳变；`EnsureManyCatsLayout` 缓存校验纳入 `ManyCatsBridge.GetRangeFinderColors()?.Count`，外部增删颜色列表后自动重算布局高度。
 - **功能入口**：除全部开关外，另提供 ManyCats 自带的「一键启用全部功能」按钮（点击后弹出主题化 MD3 二次确认对话框，确认后才启用并写入 ManyCats ModSettings）、紧急响应 / 撤离进度 / 殖民者分组与快捷键 / 关系控制面板入口按钮；按钮在无存档时给出 ManyCats 原文提示。
 - **堆叠 75 补强（自动常驻，无开关）**：`Patch_ManyCats_ChunkStackBypass` 仅当检测到 ManyCats 时安装，对 `ChunkStackLimitFeature.ExternalStackManagerActive()` 追加 Postfix 返回 `false`，取消其对 OgreStack / StackXXL / IncreasedStack / stackablechunks / RimToolkit 的整段白名单让路；随后由 ManyCats 自身 `ApplyCurrentSettingToDefs()` 逐 Def 检查，仅把 `stackLimit == 1` 的合格石块 / 钢渣改为 75，已有自定义上限（`!= 1`）保持不动。只改运行期 `ThingDef.stackLimit`，不写存档，不主动拆分 / 合并已有堆叠。
 
 ### 5. 游戏内自由面板
 
 - **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
-- **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 柔和阴影；顶部标题栏含应用图标、标题与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 MD3 Error 红色高亮）。
+- **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换胶囊与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。
+- **双界面风格（标题栏一键切换，写入 ModSettings）**：
+  - **Material Design 3**（默认）：完整 Surface 5 级色阶（`SurfaceContainerLowest` / `Low` / `Container` / `High` / `Highest`）+ `OutlineVariant` 1px 极细描边；`FromHex` / `Custom*Hex` 按输入字符串缓存解析结果，消除每帧字符串解析；Hover 状态层为内容色 `OnSurface @ 8%`、Pressed `@ 12%`（主色按钮使用 `OnPrimary @ 8% / 12%`）；圆角尺度统一为卡片 `12f`、弹窗 `16f`、按钮胶囊（`height * 0.5f`）、输入框 `8f`；`MD3TextField` 未聚焦 `Outline` 1px / 聚焦 `Primary` 2px / 错误统一 `Error` Token。
+  - **Fluent Design 2（WinUI 3 Dark / Mica）**：Mica 基底 `#202020`、层表面 `#272727`、卡片 `#2C2C2C` / Hover `#323232`、Fluent Blue `#60CDFF`（`OnAccent #000000`）、主文字 `#FFFFFF`、次级 `#CFCFCF`、禁用 `#7A7A7A`、`OutlineVariant = rgba(255,255,255,0.08)` 1px 微亮描边与卡片顶部极淡高光线；圆角窗口 `8f` / 卡片 `8f` / 按钮与输入框 `4f`；左侧导航选中项为浅层背景 + 左侧 3px 圆角 Accent 指示条；`ToggleSwitch` 关闭态为空心描边胶囊 + 中性圆点、开启态为 Accent 填充 + 深色圆点；`TextField` 为 1px 细描边 + 聚焦时底部 2px Accent 强调底线；`Slider` 为细轨道 + 双环 Thumb（外环浅色中性、内芯 Accent）。全部通过 `MD3Theme` / `MD3Widgets` 内部分支绘制，现有页面自动适配。
 - **类 Windows 非模态行为**：
   - 位于 `WindowLayer.GameUI` 且 `absorbInputAroundWindow = false`、`forcePause = false`、`preventCameraMotion = false`：面板打开时不暂停游戏、不阻挡其他窗口与地图交互。
   - 点击其他窗口时按 `WindowStack` 规则由被点击窗口置前，本面板自动让位；再次点击本面板则重新置前；其他 `Dialog` / 浮窗层级窗口始终可正常交互。
@@ -100,13 +105,13 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - **最大化标题栏拖动还原**：最大化后按住标题栏拖动超过 4px 会还原为之前的普通窗口尺寸，并按光标在标题栏中的相对位置定位窗口、继续跟随鼠标拖动（单击不拖动保持最大化）；标题栏与上边缘 6px 缩放带重叠时，鼠标按下优先判定为缩放而非拖动窗口。
   - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭，只有标题栏关闭按钮会触发关闭（带退场动画后调用 `Close()`）；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
 - **平板 / 大屏结构与动画**：
-  - 左侧 MD3 导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；导航项使用与容器协调的圆角与描边。
+  - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；MD3 下为圆角胶囊选中底色，Fluent 下为浅层背景 + 左侧 3px 圆角 Accent 指示条。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源 mod 与数据来源（新获取 / 存档旧数据 / 存档基线 / 旧版基线 / 默认模板）；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
   - 「功能开关」页：四张说明卡片 + 底部范围说明卡片（MD3 开关，滚动区）；响应式列数（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字常显。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化 MD3 二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动 MD3 设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明常显在控件下方（与功能开关页一致），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - 界面状态变化均带动画：侧栏宽度 / 标签淡入淡出、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面切换滑入淡入、条目选中与悬停、按钮 / 标题栏按钮悬停、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条拖动高亮与显隐过渡、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
-- **内容样式**：全部使用 MD3 Token 与自绘控件（卡片、按钮、复选框、开关、细滚动条），色板从 `Theme/MD3Theme.cs` 读取，无硬编码界面配色；动画统一按未缩放时间推进，游戏暂停时仍然流畅。
+- **内容样式**：全部使用 `Theme/MD3Theme.cs` Token 与自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），按当前风格（MD3 / Fluent）自动切换色板、圆角与控件形态，无硬编码界面配色；动画统一按未缩放时间推进，游戏暂停时仍然流畅。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口；所有详细设置与功能仍集中在自由面板中。
 
 ## 通用兼容策略
@@ -159,8 +164,9 @@ MoonLightQoL/
   │     ├─ Theme/
   │     │  └─ MD3Theme.cs                  MD3 主题 Token
   │     ├─ UI/
-  │     │  ├─ MD3Widgets.cs                自绘 MD3 控件库
+  │     │  ├─ MD3Widgets.cs                自绘 MD3 / Fluent 控件库
   │     │  ├─ MD3Text.cs                   可复用文本 / 按钮 / 换行布局辅助（与模板同步）
+  │     │  ├─ PinyinSearchBridge.cs        可选「快速拼音搜索」Mod 反射桥接（零硬依赖）
   │     │  ├─ UiAnim.cs                    动画缓动 / 状态过渡缓存 / 缩放手柄枚举
   │     │  ├─ PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
   │     │  ├─ PanelGlyphs.cs               程序化窗口图标纹理

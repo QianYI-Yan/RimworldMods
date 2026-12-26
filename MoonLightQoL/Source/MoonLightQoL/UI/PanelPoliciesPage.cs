@@ -81,8 +81,12 @@ namespace MoonLightQoL.UI
                 {
                     bg = MD3Theme.Primary;
                     bg.a = 0.16f;
+                    MD3Widgets.DrawRoundedRect(card, bg, 10f);
                 }
-                MD3Widgets.DrawRoundedRect(card, bg, 10f);
+                else
+                {
+                    MD3Widgets.DrawSurfaceTile(card, bg, 10f);
+                }
                 DrawLabelVerticallyCentered(
                     new Rect(card.x + 12f, card.y + 4f, Mathf.Max(10f, card.width - 24f), 16f),
                     labels[i],
@@ -468,7 +472,7 @@ namespace MoonLightQoL.UI
             float selected = entry.SelectionAnim;
             float hover = entry.HoverAnim;
 
-            MD3Widgets.DrawRoundedRect(chip, MD3Theme.SurfaceContainerHigh, EntryChipRadius);
+            MD3Widgets.DrawSurfaceTile(chip, MD3Theme.SurfaceContainerHigh, EntryChipRadius);
             if (hover > 0.005f)
             {
                 MD3Widgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover), EntryChipRadius);
@@ -562,7 +566,7 @@ namespace MoonLightQoL.UI
 
         private void DrawPolicyActionBar(Rect bar)
         {
-            MD3Widgets.DrawRoundedRect(bar, MD3Theme.SurfaceContainer, 12f);
+            MD3Widgets.DrawSurfaceTile(bar, MD3Theme.SurfaceContainer, 12f);
             const float pad = 10f;
             const float gap = 8f;
             float buttonHeight = 38f;

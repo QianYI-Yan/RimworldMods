@@ -18,6 +18,18 @@ namespace MoonLightQoL.UI
             return string.IsNullOrEmpty(tip) ? 0f : CalcWrappedHeight(tip, width);
         }
 
+        private void EnsureManyCatsSkillCapBufferInitialized()
+        {
+            if (manyCatsSkillCapBufferInitialized)
+            {
+                return;
+            }
+            int currentValue = ManyCatsBridge.GetMainInt("customSkillLevelCap");
+            manyCatsSkillCapBuffer = currentValue.ToString(CultureInfo.InvariantCulture);
+            manyCatsSkillCapBufferValue = currentValue;
+            manyCatsSkillCapBufferInitialized = true;
+        }
+
         private float MeasureManyCatsRowHeight(ManyCatsRow row, float width)
         {
             float innerWidth = Mathf.Max(40f, width - ManyCatsRowPadX * 2f);
@@ -55,6 +67,7 @@ namespace MoonLightQoL.UI
                 }
                 case ManyCatsRowKind.SkillCap:
                 {
+                    EnsureManyCatsSkillCapBufferInitialized();
                     float labelWidth = Mathf.Max(40f, innerWidth - 132f);
                     float height = ManyCatsRowPadY * 2f + Mathf.Max(ManyCatsControlHeight, CalcWrappedHeight(GetManyCatsLabel(row), labelWidth));
                     if (!TryParseSkillCapBuffer(out _))
@@ -86,7 +99,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsRow(Rect rect, ManyCatsRow row, int index)
         {
-            int animBase = 700000 + manyCatsTabIndex * 1000 + index * 4;
+            int animBase = (IsManyCatsSearchActive ? 710000 : 700000 + manyCatsTabIndex * 1000) + index * 4;
             switch (row.Kind)
             {
                 case ManyCatsRowKind.Header:
@@ -148,7 +161,8 @@ namespace MoonLightQoL.UI
         private void DrawManyCatsBoolRow(Rect rect, ManyCatsRow row, int animBase)
         {
             bool value = row.Maintenance ? ManyCatsBridge.GetMaintenanceBool(row.Member) : ManyCatsBridge.GetMainBool(row.Member);
-            MD3Widgets.DrawRoundedRect(rect, row.Indent ? MD3Theme.SurfaceContainerHigh : MD3Theme.SurfaceContainer, 8f);
+            Color rowSurface = row.Indent ? MD3Theme.SurfaceContainerHigh : MD3Theme.SurfaceContainer;
+            MD3Widgets.DrawSurfaceTile(rect, rowSurface, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(40f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 46f - 14f - 12f);
@@ -159,7 +173,7 @@ namespace MoonLightQoL.UI
             DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
             Rect toggleRect = new Rect(rect.xMax - ManyCatsRowPadX - 46f, topY + (topHeight - ManyCatsControlHeight) * 0.5f, 46f, ManyCatsControlHeight);
-            bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, value, animBase + 1);
+            bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, value, animBase + 1, rowSurface);
             if (newValue != value)
             {
                 if (row.Maintenance)
@@ -181,7 +195,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsSliderRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainer, 8f);
+            MD3Widgets.DrawSurfaceTile(rect, MD3Theme.SurfaceContainer, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
 
@@ -259,7 +273,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsCycleRow(Rect rect, ManyCatsRow row, int animBase, bool isKeyCycle)
         {
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainer, 8f);
+            MD3Widgets.DrawSurfaceTile(rect, MD3Theme.SurfaceContainer, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 164f - 12f);
@@ -319,7 +333,8 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsSkillCapRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainer, 8f);
+            EnsureManyCatsSkillCapBufferInitialized();
+            MD3Widgets.DrawSurfaceTile(rect, MD3Theme.SurfaceContainer, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 132f);
@@ -386,7 +401,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsButtonRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainer, 8f);
+            MD3Widgets.DrawSurfaceTile(rect, MD3Theme.SurfaceContainer, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(40f, rect.width - ManyCatsRowPadX * 2f);
             float topY = rect.y + ManyCatsRowPadY;
@@ -458,7 +473,7 @@ namespace MoonLightQoL.UI
                     continue;
                 }
                 Rect colorRow = new Rect(innerX, y, innerWidth, ManyCatsColorRowHeight);
-                MD3Widgets.DrawRoundedRect(colorRow, MD3Theme.SurfaceContainer, 8f);
+                MD3Widgets.DrawSurfaceTile(colorRow, MD3Theme.SurfaceContainer, 8f);
                 Rect swatchRect = new Rect(colorRow.x + 10f, colorRow.y + (colorRow.height - 32f) * 0.5f, 32f, 32f);
                 MD3Widgets.DrawRoundedRect(swatchRect, color, 6f);
                 Color outline = MD3Theme.Outline;
@@ -480,7 +495,7 @@ namespace MoonLightQoL.UI
                         MD3Theme.OnSurfaceVariant,
                         TextAnchor.MiddleLeft,
                         GameFont.Tiny);
-                    float newVal = MD3Widgets.MD3Slider(new Rect(channelRect.x, channelRect.y + 14f, channelRect.width, 20f), channelValue, 0f, 1f, animBase + 10 + i * 4 + channel);
+                    float newVal = MD3Widgets.MD3Slider(new Rect(channelRect.x, channelRect.y + 14f, channelRect.width, 20f), channelValue, 0f, 1f, 750000 + i * 8 + channel);
                     if (Mathf.Abs(newVal - channelValue) > 0.0001f)
                     {
                         if (channel == 0) color.r = newVal;
@@ -497,7 +512,7 @@ namespace MoonLightQoL.UI
                 }
 
                 Rect removeRect = new Rect(colorRow.xMax - 10f - removeWidth, colorRow.y + (colorRow.height - 28f) * 0.5f, removeWidth, 28f);
-                if (MD3Widgets.MD3Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, animBase + 50 + i))
+                if (MD3Widgets.MD3Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, 750000 + i * 8 + 4))
                 {
                     colorList.RemoveAt(i);
                     i--;
@@ -510,7 +525,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsEnumCycleRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainer, 8f);
+            MD3Widgets.DrawSurfaceTile(rect, MD3Theme.SurfaceContainer, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 164f - 12f);
@@ -559,7 +574,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsAutoTextFieldRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.SurfaceContainer, 8f);
+            MD3Widgets.DrawSurfaceTile(rect, MD3Theme.SurfaceContainer, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 152f);

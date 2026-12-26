@@ -49,6 +49,8 @@ namespace MoonLightQoL.UI
                 pixels[y] = new Color(1f, 1f, 1f, alpha);
             }
             texture.SetPixels(pixels);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
             texture.Apply();
             return texture;
         }
@@ -59,9 +61,10 @@ namespace MoonLightQoL.UI
         /// </summary>
         public static void DrawVerticalFade(Rect rect, Color color, bool opaqueAtBottom)
         {
+            Color oldColor = GUI.color;
             GUI.color = color;
             GUI.DrawTexture(rect, opaqueAtBottom ? fadeBottomTexture : fadeTopTexture);
-            GUI.color = Color.white;
+            GUI.color = oldColor;
         }
 
         /// <summary>
@@ -195,13 +198,14 @@ namespace MoonLightQoL.UI
                 return;
             }
 
+            Color oldColor = GUI.color;
             // 无圆角或连圆角都放不下时退化为实心矩形
             // （允许 width == radius*2 的胶囊形，如细滚动条两端半圆）
             if (radius <= 0f || rect.width < radius * 2f || rect.height < radius * 2f)
             {
                 GUI.color = color;
                 GUI.DrawTexture(rect, whiteTexture);
-                GUI.color = Color.white;
+                GUI.color = oldColor;
                 return;
             }
 
@@ -233,22 +237,71 @@ namespace MoonLightQoL.UI
             DrawTextureWithUv(new Rect(rect.xMax - radius, rect.yMax - radius, radius, radius),
                 new Rect(1f - cornerUv, 0f, cornerUv, cornerUv));
 
-            GUI.color = Color.white;
+            GUI.color = oldColor;
         }
 
         /// <summary>
-        /// 绘制 MD3 卡片：底部柔和阴影 + 圆角表面。
+        /// 绘制卡片：深色模式主要靠 Surface 阶梯 + OutlineVariant 1px 描边区分层级，仅保留极弱阴影；
+        /// Fluent 模式使用 Mica 表面 + 1px 微亮描边 + 顶部极淡高光线。
         /// </summary>
         public static void DrawCard(Rect rect, Color surfaceColor, float radius)
         {
-            var shadowRect = rect;
-            shadowRect.y += 3f;
+            if (Theme.MD3Theme.IsFluent)
+            {
+                radius = Mathf.Min(radius, Theme.MD3Theme.CardCornerRadius);
+                Rect subtleShadow = rect;
+                subtleShadow.y += 1f;
+                DrawRoundedRect(subtleShadow, Theme.MD3Theme.Shadow, radius);
+                DrawSurfaceCard(rect, surfaceColor, radius);
+                return;
+            }
+            Rect shadowRect = rect;
+            shadowRect.y += 1.5f;
             DrawRoundedRect(shadowRect, Theme.MD3Theme.Shadow, radius);
-            DrawRoundedRect(rect, surfaceColor, radius);
+            DrawSurfaceCard(rect, surfaceColor, radius);
+        }
+
+        /// <summary>绘制带 1px OutlineVariant 描边的卡片表面（不绘制阴影）；Fluent 追加顶部高光线。</summary>
+        public static void DrawSurfaceCard(Rect rect, Color surfaceColor, float radius)
+        {
+            DrawRoundedRectOutline(rect, Theme.MD3Theme.OutlineVariant, radius, 1f, surfaceColor);
+            if (Theme.MD3Theme.IsFluent)
+            {
+                DrawFluentTopHighlight(rect, radius);
+            }
+        }
+
+        /// <summary>绘制卡片内部的列表项 / 面板表面：1px OutlineVariant 描边 + Fluent 顶部高光线。</summary>
+        public static void DrawSurfaceTile(Rect rect, Color surfaceColor, float radius)
+        {
+            if (Theme.MD3Theme.IsFluent)
+            {
+                radius = Mathf.Min(radius, Theme.MD3Theme.CardCornerRadius);
+            }
+            DrawRoundedRectOutline(rect, Theme.MD3Theme.OutlineVariant, radius, 1f, surfaceColor);
+            if (Theme.MD3Theme.IsFluent)
+            {
+                DrawFluentTopHighlight(rect, radius);
+            }
+        }
+
+        private static void DrawFluentTopHighlight(Rect rect, float radius)
+        {
+            if (rect.width <= 10f || rect.height <= 3f)
+            {
+                return;
+            }
+            float inset = Mathf.Min(radius, rect.width * 0.25f);
+            float width = rect.width - inset * 2f - 2f;
+            if (width <= 2f)
+            {
+                return;
+            }
+            DrawRoundedRect(new Rect(rect.x + inset + 1f, rect.y + 1f, width, 1f), Theme.MD3Theme.CardHighlight, 0.5f);
         }
 
         /// <summary>
-        /// 绘制 hover 状态层（半透明主色覆盖在圆角区域上）。
+        /// 绘制 hover 状态层（M3 规范：内容色 OnSurface @ 8%）。
         /// </summary>
         public static void DrawHoverState(Rect rect, float radius)
         {
@@ -349,11 +402,11 @@ namespace MoonLightQoL.UI
         private static readonly Dictionary<int, float> switchAnimationProgress = new Dictionary<int, float>();
 
         /// <summary>
-        /// MD3 安卓风格滑动开关：圆角轨道 + 白色圆形滑块，
-        /// 开启时轨道主色、滑块靠右；关闭时轨道深灰描边、滑块靠左。
+        /// 滑动开关：MD3 为圆角轨道 + 圆形滑块；Fluent 为 WinUI 3 ToggleSwitch
+        /// （关闭态空心描边胶囊 + 中性圆点，开启态 Accent 填充 + 深色圆点）。
         /// 滑块与轨道颜色均有平滑动画（按未缩放时间推进，暂停时也生效）；点击返回切换后的值。
         /// </summary>
-        public static bool MD3ToggleSwitch(Rect rect, bool value, int switchId)
+        public static bool MD3ToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop = null)
         {
             const float trackWidth = 38f;
             const float trackHeight = 20f;
@@ -372,22 +425,45 @@ namespace MoonLightQoL.UI
                 switchAnimationProgress[switchId] = animated;
             }
 
-            Color trackColor = Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, animated);
-            Rect snappedTrack = SnapRect(track);
-            float snappedTrackRadius = SnapRadius(trackHeight / 2f, snappedTrack);
-            DrawRoundedRectNoSnap(snappedTrack, trackColor, snappedTrackRadius);
-            Color innerColor = Color.Lerp(Theme.MD3Theme.Surface, Theme.MD3Theme.Primary, animated);
-            DrawRoundedRectNoSnap(
-                new Rect(snappedTrack.x + 1f, snappedTrack.y + 1f, snappedTrack.width - 2f, snappedTrack.height - 2f),
-                innerColor,
-                Mathf.Max(0f, snappedTrackRadius - 1f));
+            if (Theme.MD3Theme.IsFluent)
+            {
+                Rect snappedTrack = SnapRect(track);
+                float snappedTrackRadius = SnapRadius(trackHeight / 2f, snappedTrack);
+                Color backdropColor = backdrop ?? Theme.MD3Theme.SurfaceContainer;
+                Color borderColor = Color.Lerp(Theme.MD3Theme.Outline, Theme.MD3Theme.Primary, animated);
+                Color innerColor = Color.Lerp(backdropColor, Theme.MD3Theme.Primary, animated);
+                DrawRoundedRectNoSnap(snappedTrack, borderColor, snappedTrackRadius);
+                DrawRoundedRectNoSnap(
+                    new Rect(snappedTrack.x + 1f, snappedTrack.y + 1f, snappedTrack.width - 2f, snappedTrack.height - 2f),
+                    innerColor,
+                    Mathf.Max(0f, snappedTrackRadius - 1f));
 
-            float knobX = track.x + (track.width - knobSize) * animated;
-            var knob = new Rect(knobX, track.y + (track.height - knobSize) / 2f, knobSize, knobSize);
-            Rect snappedKnob = SnapRect(knob);
-            float snappedKnobRadius = SnapRadius(knobSize / 2f, snappedKnob);
-            DrawRoundedRectNoSnap(snappedKnob, Color.white, snappedKnobRadius);
-            DrawRoundedRectNoSnap(snappedKnob.ContractedBy(4f), Theme.MD3Theme.OnSurface, Mathf.Max(0f, snappedKnobRadius - 4f));
+                const float dotSize = 12f;
+                float dotX = track.x + 4f + (track.width - dotSize - 8f) * animated;
+                var dot = new Rect(dotX, track.y + (track.height - dotSize) / 2f, dotSize, dotSize);
+                Rect snappedDot = SnapRect(dot);
+                Color dotColor = Color.Lerp(Theme.MD3Theme.OnSurfaceVariant, Theme.MD3Theme.OnPrimary, animated);
+                DrawRoundedRectNoSnap(snappedDot, dotColor, SnapRadius(dotSize / 2f, snappedDot));
+            }
+            else
+            {
+                Color trackColor = Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, animated);
+                Rect snappedTrack = SnapRect(track);
+                float snappedTrackRadius = SnapRadius(trackHeight / 2f, snappedTrack);
+                DrawRoundedRectNoSnap(snappedTrack, trackColor, snappedTrackRadius);
+                Color innerColor = Color.Lerp(Theme.MD3Theme.Surface, Theme.MD3Theme.Primary, animated);
+                DrawRoundedRectNoSnap(
+                    new Rect(snappedTrack.x + 1f, snappedTrack.y + 1f, snappedTrack.width - 2f, snappedTrack.height - 2f),
+                    innerColor,
+                    Mathf.Max(0f, snappedTrackRadius - 1f));
+
+                float knobX = track.x + (track.width - knobSize) * animated;
+                var knob = new Rect(knobX, track.y + (track.height - knobSize) / 2f, knobSize, knobSize);
+                Rect snappedKnob = SnapRect(knob);
+                float snappedKnobRadius = SnapRadius(knobSize / 2f, snappedKnob);
+                DrawRoundedRectNoSnap(snappedKnob, Color.white, snappedKnobRadius);
+                DrawRoundedRectNoSnap(snappedKnob.ContractedBy(4f), Theme.MD3Theme.OnSurface, Mathf.Max(0f, snappedKnobRadius - 4f));
+            }
 
             if (Widgets.ButtonInvisible(rect))
             {
@@ -397,43 +473,75 @@ namespace MoonLightQoL.UI
         }
 
         /// <summary>
-        /// MD3 风格滑块：圆角轨道 + 主色填充 + 圆形滑块，支持点击轨道跳转与拖动。
+        /// 滑块：MD3 为圆角轨道 + 主色填充 + 圆形滑块；Fluent 为细轨道 + 双环圆形 Thumb
+        /// （外环浅色 / 中性，内芯 Accent）。支持点击轨道跳转与拖动。
         /// </summary>
         public static float MD3Slider(Rect rect, float value, float min, float max, int sliderId)
         {
             float t = Mathf.InverseLerp(min, max, value);
-            var track = new Rect(rect.x, rect.y + (rect.height - 4f) / 2f, rect.width, 4f);
-            DrawRoundedRect(track, Theme.MD3Theme.SurfaceContainerHigh, 2f);
-            var fill = new Rect(track.x, track.y, track.width * t, track.height);
-            if (fill.width > 1f)
+            if (Theme.MD3Theme.IsFluent)
             {
-                DrawRoundedRect(fill, Theme.MD3Theme.Primary, 2f);
+                const float trackHeight = 3f;
+                var fluentTrack = new Rect(rect.x, rect.y + (rect.height - trackHeight) / 2f, rect.width, trackHeight);
+                DrawRoundedRect(fluentTrack, Theme.MD3Theme.SurfaceContainerHighest, 1.5f);
+                var fill = new Rect(fluentTrack.x, fluentTrack.y, fluentTrack.width * t, fluentTrack.height);
+                if (fill.width > 1f)
+                {
+                    DrawRoundedRect(fill, Theme.MD3Theme.Primary, 1.5f);
+                }
+                const float outerSize = 18f;
+                const float innerSize = 8f;
+                float centerX = fluentTrack.x + fluentTrack.width * t;
+                float centerY = rect.y + rect.height / 2f;
+                Rect outer = new Rect(centerX - outerSize / 2f, centerY - outerSize / 2f, outerSize, outerSize);
+                Rect snappedOuter = SnapRect(outer);
+                DrawRoundedRectNoSnap(snappedOuter, Theme.MD3Theme.OnSurfaceVariant, SnapRadius(outerSize / 2f, snappedOuter));
+                Rect inner = new Rect(centerX - innerSize / 2f, centerY - innerSize / 2f, innerSize, innerSize);
+                Rect snappedInner = SnapRect(inner);
+                DrawRoundedRectNoSnap(snappedInner, Theme.MD3Theme.Primary, SnapRadius(innerSize / 2f, snappedInner));
             }
-            const float knobSize = 16f;
-            var knob = new Rect(track.x + t * track.width - knobSize / 2f, rect.y + (rect.height - knobSize) / 2f, knobSize, knobSize);
-            Rect snappedKnob = SnapRect(knob);
-            float snappedKnobRadius = SnapRadius(knobSize / 2f, snappedKnob);
-            DrawRoundedRectNoSnap(snappedKnob, Theme.MD3Theme.Primary, snappedKnobRadius);   // 正方形 + 半边长圆角 = 圆形
-            DrawRoundedRectNoSnap(snappedKnob.ContractedBy(3f), Theme.MD3Theme.Surface, Mathf.Max(0f, snappedKnobRadius - 3f));
+            else
+            {
+                var track = new Rect(rect.x, rect.y + (rect.height - 4f) / 2f, rect.width, 4f);
+                DrawRoundedRect(track, Theme.MD3Theme.SurfaceContainerHigh, 2f);
+                var fill = new Rect(track.x, track.y, track.width * t, track.height);
+                if (fill.width > 1f)
+                {
+                    DrawRoundedRect(fill, Theme.MD3Theme.Primary, 2f);
+                }
+                const float knobSize = 16f;
+                var knob = new Rect(track.x + t * track.width - knobSize / 2f, rect.y + (rect.height - knobSize) / 2f, knobSize, knobSize);
+                Rect snappedKnob = SnapRect(knob);
+                float snappedKnobRadius = SnapRadius(knobSize / 2f, snappedKnob);
+                DrawRoundedRectNoSnap(snappedKnob, Theme.MD3Theme.Primary, snappedKnobRadius);   // 正方形 + 半边长圆角 = 圆形
+                DrawRoundedRectNoSnap(snappedKnob.ContractedBy(3f), Theme.MD3Theme.Surface, Mathf.Max(0f, snappedKnobRadius - 3f));
+            }
 
             // 交互：点击轨道跳转 / 按住拖动
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect))
+            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool consumed = false;
+            if (mouseDown)
             {
                 draggingSliderId = sliderId;
-                Event.current.Use();
             }
             if (draggingSliderId == sliderId)
             {
-                if (Event.current.type == EventType.MouseDrag || Event.current.type == EventType.MouseDown)
+                if (mouseDown || Event.current.type == EventType.MouseDrag)
                 {
-                    float localT = Mathf.Clamp01((Event.current.mousePosition.x - rect.x) / rect.width);
+                    float localT = Mathf.Clamp01((Event.current.mousePosition.x - rect.x) / Mathf.Max(1f, rect.width));
                     value = Mathf.Lerp(min, max, localT);
                     Event.current.Use();
+                    consumed = true;
                 }
                 if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
                 {
                     draggingSliderId = -1;
                     Event.current.Use();
+                    consumed = true;
+                }
+                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
+                {
+                    draggingSliderId = -1;
                 }
             }
             return value;
@@ -449,74 +557,116 @@ namespace MoonLightQoL.UI
             int count = Mathf.Max(2, segmentCount);
             float centerY = rect.y + rect.height / 2f;
             float padX = 10f;
-            var trackRect = new Rect(rect.x + padX, centerY - 1f, rect.width - padX * 2f, 2f);
-            float step = trackRect.width / (count - 1);
+            var trackRect = new Rect(rect.x + padX, centerY - 1f, Mathf.Max(1f, rect.width - padX * 2f), 2f);
+            float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
 
             // 交互：点击轨道任意位置吸附到最近档位（含拖动跟随）
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect))
+            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool consumed = false;
+            if (mouseDown)
             {
                 draggingSliderId = sliderId;
-                Event.current.Use();
             }
             if (draggingSliderId == sliderId)
             {
-                if (Event.current.type == EventType.MouseDrag || Event.current.type == EventType.MouseDown)
+                if (mouseDown || Event.current.type == EventType.MouseDrag)
                 {
                     float localX = Mathf.Clamp(Event.current.mousePosition.x - trackRect.x, 0f, trackRect.width);
                     value = Mathf.Clamp(Mathf.RoundToInt(localX / step), 0, count - 1);
                     Event.current.Use();
+                    consumed = true;
                 }
                 if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
                 {
                     draggingSliderId = -1;
                     Event.current.Use();
+                    consumed = true;
+                }
+                if (!consumed && !mouseDown && !Input.GetMouseButton(0))
+                {
+                    draggingSliderId = -1;
                 }
             }
 
-            // 绘制：轨道（已选区段主色填充）+ 分段圆点（当前档位主色高亮）
-            DrawRoundedRect(trackRect, Theme.MD3Theme.SurfaceContainerHigh, 1f);
-            if (value > 0)
+            // 绘制：轨道（已选区段主色填充）+ 分段圆点（当前档位高亮）
+            if (Theme.MD3Theme.IsFluent)
             {
-                DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * value, trackRect.height), Theme.MD3Theme.Primary, 1f);
-            }
-            for (int i = 0; i < count; i++)
-            {
-                var dot = new Rect(trackRect.x + step * i - 5f, centerY - 5f, 10f, 10f);
-                bool selected = i == value;
-                DrawRoundedRect(dot, selected ? Theme.MD3Theme.Primary : Theme.MD3Theme.SurfaceContainerHigh, 5f);
-                if (selected)
+                DrawRoundedRect(trackRect, Theme.MD3Theme.SurfaceContainerHighest, 1f);
+                if (value > 0)
                 {
-                    DrawRoundedRect(dot.ContractedBy(2f), Theme.MD3Theme.Surface, 3f);
+                    DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * value, trackRect.height), Theme.MD3Theme.Primary, 1f);
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    bool selected = i == value;
+                    float size = selected ? 12f : 10f;
+                    var dot = new Rect(trackRect.x + step * i - size / 2f, centerY - size / 2f, size, size);
+                    DrawRoundedRect(dot, selected ? Theme.MD3Theme.OnSurfaceVariant : Theme.MD3Theme.SurfaceContainerHighest, size / 2f);
+                    if (selected)
+                    {
+                        DrawRoundedRect(dot.ContractedBy(3f), Theme.MD3Theme.Primary, 3f);
+                    }
+                }
+            }
+            else
+            {
+                DrawRoundedRect(trackRect, Theme.MD3Theme.SurfaceContainerHigh, 1f);
+                if (value > 0)
+                {
+                    DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * value, trackRect.height), Theme.MD3Theme.Primary, 1f);
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    var dot = new Rect(trackRect.x + step * i - 5f, centerY - 5f, 10f, 10f);
+                    bool selected = i == value;
+                    DrawRoundedRect(dot, selected ? Theme.MD3Theme.Primary : Theme.MD3Theme.SurfaceContainerHigh, 5f);
+                    if (selected)
+                    {
+                        DrawRoundedRect(dot.ContractedBy(2f), Theme.MD3Theme.Surface, 3f);
+                    }
                 }
             }
             return value;
         }
 
         /// <summary>
-        /// MD3 风格按钮：圆角填充 + hover 高亮过渡，主色强调或深色次要。
+        /// 按钮：MD3 为胶囊圆角 + 主色/深色填充；Fluent 为 4f 圆角 + Accent/卡片填充 + 1px 微亮描边。
+        /// 状态层按 M3 规范使用内容色 Hover 8% / Pressed 12%（强调按钮用 OnPrimary，次要用 OnSurface）。
         /// 返回是否被点击。
         /// </summary>
         public static bool MD3Button(Rect rect, string label, bool emphasized = false, int animationId = -1, bool enabled = true)
         {
-            const float radius = 8f;
+            float radius = Theme.MD3Theme.ButtonCornerRadius(rect.height);
             const int enabledAnimOffset = 50000;
+            const int pressedAnimOffset = 60000;
             float enabledT = animationId >= 0
                 ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
                 : (enabled ? 1f : 0f);
             Color baseColor = emphasized
                 ? Color.Lerp(Theme.MD3Theme.SurfaceContainerHigh, Theme.MD3Theme.Primary, enabledT)
                 : Theme.MD3Theme.SurfaceContainerHigh;
-            DrawRoundedRect(rect, baseColor, radius);
-
-            float hover = animationId >= 0
-                ? UiAnim.State(animationId, enabled && Mouse.IsOver(rect), 22f)
-                : (enabled && Mouse.IsOver(rect) ? 1f : 0f);
-            float hoverAlpha = hover * enabledT;
-            if (hoverAlpha > 0.005f)
+            if (Theme.MD3Theme.IsFluent)
             {
-                Color stateColor = emphasized
-                    ? new Color(1f, 1f, 1f, 0.12f * hoverAlpha)
-                    : UiAnim.WithAlphaMul(Theme.MD3Theme.HoverStateLayer, hoverAlpha);
+                DrawRoundedRectOutline(rect, Theme.MD3Theme.OutlineVariant, radius, 1f, baseColor);
+            }
+            else
+            {
+                DrawRoundedRect(rect, baseColor, radius);
+            }
+
+            bool hovered = enabled && Mouse.IsOver(rect);
+            bool pressedInput = hovered && Input.GetMouseButton(0);
+            float hover = animationId >= 0
+                ? UiAnim.State(animationId, hovered, 22f)
+                : (hovered ? 1f : 0f);
+            float pressed = animationId >= 0
+                ? UiAnim.State(animationId + pressedAnimOffset, pressedInput, 32f)
+                : (pressedInput ? 1f : 0f);
+            float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f) * enabledT;
+            if (stateAlpha > 0.005f && rect.width > 1f && rect.height > 1f)
+            {
+                Color contentColor = emphasized ? Theme.MD3Theme.OnPrimary : Theme.MD3Theme.OnSurface;
+                Color stateColor = Theme.MD3Theme.WithAlpha(contentColor, contentColor.a * stateAlpha);
                 DrawRoundedRect(rect, stateColor, radius);
             }
 
@@ -614,6 +764,8 @@ namespace MoonLightQoL.UI
                 }
             }
             texture.SetPixels(pixels);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
             texture.Apply();
             return texture;
         }
@@ -629,6 +781,7 @@ namespace MoonLightQoL.UI
             {
                 return GetMd3TextFieldStyle();
             }
+            Texture2D background = GetMd3TextFieldBgTexture();
             if (!md3TextFieldStyleCache.TryGetValue(original, out GUIStyle style))
             {
                 style = new GUIStyle(original)
@@ -639,12 +792,14 @@ namespace MoonLightQoL.UI
                     alignment = TextAnchor.MiddleLeft,
                     wordWrap = false
                 };
-                Texture2D background = GetMd3TextFieldBgTexture();
+                md3TextFieldStyleCache[original] = style;
+            }
+            if (style.normal.background != background)
+            {
                 style.normal.background = background;
                 style.hover.background = background;
                 style.focused.background = background;
                 style.active.background = background;
-                md3TextFieldStyleCache[original] = style;
             }
             style.normal.textColor = Theme.MD3Theme.OnSurface;
             style.focused.textColor = Theme.MD3Theme.OnSurface;
@@ -652,39 +807,79 @@ namespace MoonLightQoL.UI
         }
 
         /// <summary>
-        /// MD3 文本输入框：深色圆角背景 + 主色描边环（valid 为 false 时红色描边），
-        /// 内部用无边框透明样式的原生 GUI.TextField 输入（不叠加原版输入框外观，纯 MD3）。
-        /// fieldId 用于区分多个输入框（控件名）；返回编辑后的文本。
+        /// 文本输入框：MD3 为未聚焦 Outline 1px / 聚焦 Primary 2px 描边；Fluent 为 1px 细描边
+        /// + 聚焦时底部 2px Accent 强调底线（WinUI 3 标志性激活底边）；错误态统一使用 Error Token。
+        /// fieldId 用于区分多个输入框（控件名）；hint 为可选的空内容占位提示；返回编辑后的文本。
         /// </summary>
-        public static string MD3TextField(Rect rect, string text, int fieldId, bool valid)
+        public static string MD3TextField(Rect rect, string text, int fieldId, bool valid, string hint = null)
         {
             string controlName = "MD3TextField" + fieldId;
-
-            // MD3 外观：深色圆角背景 + 主色描边环（描边环不填充内部，不覆盖文字）
-            DrawRoundedRect(rect, Theme.MD3Theme.SurfaceContainerHigh, 6f);
-            Color outline = valid ? Theme.MD3Theme.Primary : new Color(1f, 0.3f, 0.3f, 0.85f);
-            DrawRoundedRectOutline(rect, outline, 6f, 1.5f, Theme.MD3Theme.SurfaceContainerHigh);
 
             // 点击聚焦（聚焦后原生控件才接收键盘输入 / 显示光标）
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect))
             {
                 GUI.FocusControl(controlName);
             }
+            bool focused = GUI.GetNameOfFocusedControl() == controlName;
+            float radius = Theme.MD3Theme.InputCornerRadius;
+            Color background = Theme.MD3Theme.SurfaceContainerHigh;
+            Color borderColor = !valid
+                ? Theme.MD3Theme.Error
+                : (focused ? Theme.MD3Theme.Primary : Theme.MD3Theme.Outline);
+            if (Theme.MD3Theme.IsFluent)
+            {
+                DrawRoundedRect(rect, background, radius);
+                DrawRoundedRectOutline(rect, borderColor, radius, 1f, background);
+                if (focused || !valid)
+                {
+                    Color underlineColor = !valid ? Theme.MD3Theme.Error : Theme.MD3Theme.Primary;
+                    Rect underline = new Rect(rect.x + radius, rect.yMax - 2f, Mathf.Max(1f, rect.width - radius * 2f), 2f);
+                    DrawRoundedRect(underline, underlineColor, 1f);
+                }
+            }
+            else
+            {
+                DrawRoundedRect(rect, background, radius);
+                DrawRoundedRectOutline(rect, borderColor, radius, focused ? 2f : 1f, background);
+            }
+
             GUI.SetNextControlName(controlName);
+            GameFont oldFont = Text.Font;
             Text.Font = GameFont.Small;   // 让 GUI.skin.font 使用游戏字体
-            return GUI.TextField(rect.ContractedBy(6f), text, GetMd3TextFieldStyle());
+            string result = GUI.TextField(rect.ContractedBy(8f), text, GetMd3TextFieldStyle());
+            Text.Font = oldFont;
+            if (!focused && string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(hint))
+            {
+                Color hintColor = Theme.MD3Theme.OnSurfaceVariant;
+                hintColor.a *= 0.75f;
+                MD3Text.DrawLabelEllipsized(
+                    new Rect(rect.x + 9f, rect.y, Mathf.Max(1f, rect.width - 18f), rect.height),
+                    hint,
+                    hintColor,
+                    TextAnchor.MiddleLeft,
+                    GameFont.Small);
+            }
+            return result;
         }
 
         /// <summary>
-        /// MD3 安卓 15 风格数字输入框：圆角 + 主色描边外观，
-        /// 输入处理使用原版 Widgets.TextFieldNumeric（Windows 键盘/输入法兼容、可靠保存数值），
-        /// 仅绘制 MD3 边框包裹。
+        /// 数字输入框：主题化圆角 + 描边外观；输入处理使用原版 Widgets.TextFieldNumeric
+        /// （Windows 键盘/输入法兼容、可靠保存数值），仅绘制主题边框包裹。
         /// </summary>
         public static void MD3NumberField(Rect rect, ref float value, ref string buffer, float min, out bool submitted, out bool cancelled)
         {
-            // 背景 + 主色描边（描边环不填充内部，避免覆盖输入文字——此前在 TextFieldNumeric 之后再填充边框导致"点击后看不到内容"）
-            DrawRoundedRect(rect, Theme.MD3Theme.SurfaceContainerHigh, 6f);
-            DrawRoundedRectOutline(rect, Theme.MD3Theme.Primary, 6f, 1.5f, Theme.MD3Theme.SurfaceContainerHigh);
+            float radius = Theme.MD3Theme.InputCornerRadius;
+            Color background = Theme.MD3Theme.SurfaceContainerHigh;
+            if (Theme.MD3Theme.IsFluent)
+            {
+                DrawRoundedRect(rect, background, radius);
+                DrawRoundedRectOutline(rect, Theme.MD3Theme.Outline, radius, 1f, background);
+            }
+            else
+            {
+                DrawRoundedRect(rect, background, radius);
+                DrawRoundedRectOutline(rect, Theme.MD3Theme.Primary, radius, 1.5f, background);
+            }
 
             // 原版可靠的数值输入（无上限，仅按下限限制）；文字画在背景上，不被覆盖
             Widgets.TextFieldNumeric(rect.ContractedBy(1f), ref value, ref buffer, min, 1E+09f);

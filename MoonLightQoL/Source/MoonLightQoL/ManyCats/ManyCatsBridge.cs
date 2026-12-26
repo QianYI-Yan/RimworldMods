@@ -480,6 +480,10 @@ namespace MoonLightQoL.ManyCats
                     return;
                 }
                 field.SetValue(mainSettings, value);
+                if (!string.IsNullOrEmpty(name))
+                {
+                    pendingMainSideEffectFields.Add(name);
+                }
                 MarkMainDirtyScheduled();
             }
             catch (Exception ex)
@@ -507,6 +511,10 @@ namespace MoonLightQoL.ManyCats
                     return;
                 }
                 field.SetValue(mainSettings, value);
+                if (!string.IsNullOrEmpty(name))
+                {
+                    pendingMainSideEffectFields.Add(name);
+                }
                 MarkMainDirtyScheduled();
             }
             catch (Exception ex)
@@ -771,12 +779,12 @@ namespace MoonLightQoL.ManyCats
                     mainDirty = false;
                     nextFlushAttemptUnscaledTime = 0f;
                     mainDirtyQuietUntilUnscaledTime = 0f;
+                    FlushPendingMainSideEffects();
                 }
                 else
                 {
                     nextFlushAttemptUnscaledTime = now + 1f;
                 }
-                FlushPendingMainSideEffects();
             }
             if (maintenanceDirty && (force || (now >= maintenanceDirtyQuietUntilUnscaledTime && now >= nextMaintenanceFlushAttemptUnscaledTime)))
             {

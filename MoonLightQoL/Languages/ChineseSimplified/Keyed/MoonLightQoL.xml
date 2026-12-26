@@ -9,6 +9,11 @@
   <MLQ.WindowRestore>还原</MLQ.WindowRestore>
   <MLQ.WindowUnminimize>恢复窗口</MLQ.WindowUnminimize>
   <MLQ.WindowClose>关闭</MLQ.WindowClose>
+  <MLQ.UiStyleMD3>Material Design 3</MLQ.UiStyleMD3>
+  <MLQ.UiStyleFluent>Fluent Design</MLQ.UiStyleFluent>
+  <MLQ.UiStyleMD3Short>MD3</MLQ.UiStyleMD3Short>
+  <MLQ.UiStyleFluentShort>Fluent</MLQ.UiStyleFluentShort>
+  <MLQ.UiStyleToggleTip>界面风格：{0}。点击切换为 {1}。</MLQ.UiStyleToggleTip>
 
   <MLQ.NavSections>功能导航</MLQ.NavSections>
   <MLQ.NavPolicies>默认方案</MLQ.NavPolicies>
@@ -119,6 +124,11 @@
 
   <MLQ.ManyCatsTitle>好多猫工具箱设置</MLQ.ManyCatsTitle>
   <MLQ.ManyCatsDesc>在 MoonLight QoL 面板中直接调整 ManyCats Toolbox Continued 的全部设置（仅在其已启用时显示）。设置通过反射写入好多猫自己的 ModSettings 配置并调用其原版刷新逻辑，不修改其源码或程序集，也不写入存档；部分功能切换会立即修改运行期 Def（如堆叠上限、可搬运对象），与原版设置页行为一致。\n\n本页采用自动适配：反射枚举好多猫的设置字段，并解析其设置页绘制逻辑自动判断新增功能所属页签，按命名约定读取本地化标签；以后好多猫新增的布尔 / 数字 / 文本 / 枚举设置会自动出现在对应页签底部的「自动识别的新增设置」分组。\n\n「天然石块和钢铁矿渣堆叠 75」已由 MoonLight QoL 自动补强：不再因检测到 OgreStack / StackXXL 等已知堆叠模组而整体让路，只对 stackLimit 仍为 1 的合格石块与钢渣调整为 75，已有自定义上限保持不变。</MLQ.ManyCatsDesc>
+  <MLQ.ManyCatsSearchHint>搜索设置（空格分词 / 支持拼音）</MLQ.ManyCatsSearchHint>
+  <MLQ.ManyCatsSearchClear>清空</MLQ.ManyCatsSearchClear>
+  <MLQ.ManyCatsSearchClearTip>清空搜索条件</MLQ.ManyCatsSearchClearTip>
+  <MLQ.ManyCatsSearchMatches>匹配 {0} 项</MLQ.ManyCatsSearchMatches>
+  <MLQ.ManyCatsSearchEmpty>没有找到匹配的设置项，试试更短的关键词或拼音</MLQ.ManyCatsSearchEmpty>
   <MLQ.ManyCatsChunkEnhanceNote>MoonLight QoL 补强：忽略已知堆叠管理模组白名单，仅当该 Def 的堆叠上限仍为 1 时设为 75；已有自定义上限不变，不写入存档。</MLQ.ManyCatsChunkEnhanceNote>
   <MLQ.ManyCatsGroupBuildLogistics>建造与物流</MLQ.ManyCatsGroupBuildLogistics>
   <MLQ.ManyCatsGroupMaintenanceCombat>爆炸物与袭击过滤</MLQ.ManyCatsGroupMaintenanceCombat>

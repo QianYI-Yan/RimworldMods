@@ -20,15 +20,18 @@ namespace MoonLightQoL.Policies
         private const double CaptureTimeoutSeconds = 180.0;
         private const double ReturnTimeoutSeconds = 180.0;
 
-        private static WorkflowState state = WorkflowState.Idle;
-        private static string targetSaveFileName = string.Empty;
+        private static volatile WorkflowState state = WorkflowState.Idle;
+        private static volatile string targetSaveFileName = string.Empty;
         private static DateTime deadlineUtc;
-        private static string lastKnownSaveFileName = string.Empty;
+        private static volatile string lastKnownSaveFileName = string.Empty;
         private static string returnableSaveCheckedName;
         private static bool returnableSaveExists;
-        private static bool loadedGameReadyForSnapshot;
-        private static Game captureGame;
-        private static bool captureUsedFallback;
+        private static volatile bool loadedGameReadyForSnapshot;
+        private static volatile Game captureGame;
+        private static volatile bool captureUsedFallback;
+        private static volatile int captureCompletion;
+        private static volatile string workerError;
+        private static volatile bool staleNewGameDetected;
 
         public static string LastKnownSaveFileName => lastKnownSaveFileName ?? string.Empty;
 
@@ -46,8 +49,7 @@ namespace MoonLightQoL.Policies
             if (state == WorkflowState.WaitingForCapture
                 && (captureGame == null || !ReferenceEquals(Current.Game, captureGame)))
             {
-                Log.Warning("[MoonLightQoL] Canceled stale auto policy capture because a different new game started.");
-                Reset();
+                staleNewGameDetected = true;
             }
         }
 
@@ -108,33 +110,53 @@ namespace MoonLightQoL.Policies
             {
                 return false;
             }
+            returnableSaveCheckedName = null;
+            if (!HasReturnableSave())
+            {
+                return false;
+            }
             targetSaveFileName = lastKnownSaveFileName;
             deadlineUtc = DateTime.UtcNow.AddSeconds(CaptureTimeoutSeconds);
             captureGame = null;
             captureUsedFallback = false;
             loadedGameReadyForSnapshot = false;
+            captureCompletion = 0;
+            workerError = null;
+            staleNewGameDetected = false;
             state = WorkflowState.WaitingForCapture;
             Log.Message("[MoonLightQoL] Auto new-game policy capture started; target save=" + targetSaveFileName);
-            LongEventHandler.QueueLongEvent(StartQuickNewGame, "GeneratingMap", doAsynchronously: true, null);
+            // 同步长事件在主线程执行（LongEventsUpdate），避免在 OnGUI 中销毁旧游戏或从后台线程调用 Unity API。
+            LongEventHandler.QueueLongEvent(StartQuickNewGame, "GeneratingMap", doAsynchronously: false, null);
             return true;
         }
 
         private static void StartQuickNewGame()
         {
+            if (state != WorkflowState.WaitingForCapture)
+            {
+                return;
+            }
             string ideoTempPath = null;
             try
             {
                 Scenario scenario = TryCopyCurrentScenario();
                 if (scenario == null)
                 {
-                    Fail("Failed to copy current scenario for policy capture; staying in current game.");
+                    workerError = "Failed to copy current scenario for policy capture; staying in current game.";
                     return;
                 }
-                bool classicMode;
-                ideoTempPath = TryExportPlayerIdeo(out classicMode);
-                if (Current.Game != null)
+                ideoTempPath = TryExportPlayerIdeo(out bool classicMode);
+                try
                 {
-                    Current.Game.Dispose();
+                    if (Current.Game != null)
+                    {
+                        Current.Game.Dispose();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    workerError = "Failed to dispose current game for policy capture: " + ex;
+                    return;
                 }
                 MemoryUtility.ClearAllMapsAndWorld();
                 captureUsedFallback = false;
@@ -149,7 +171,7 @@ namespace MoonLightQoL.Policies
             }
             catch (Exception ex)
             {
-                Fail("Failed to start quick new game for policy capture: " + ex);
+                workerError = "Failed to start quick new game for policy capture: " + ex;
             }
             finally
             {
@@ -172,7 +194,7 @@ namespace MoonLightQoL.Policies
 
         private static string TryExportPlayerIdeo(out bool classicMode)
         {
-            classicMode = false;
+            classicMode = ModsConfig.IdeologyActive && (Find.IdeoManager?.classicMode ?? false);
             if (!ModsConfig.IdeologyActive)
             {
                 return null;
@@ -185,7 +207,6 @@ namespace MoonLightQoL.Policies
                 {
                     return null;
                 }
-                classicMode = Find.IdeoManager?.classicMode ?? false;
                 string directory = Path.Combine(Path.GetTempPath(), "MoonLightQoL");
                 Directory.CreateDirectory(directory);
                 path = Path.Combine(directory, "TargetIdeo_" + Guid.NewGuid().ToString("N") + ".rid");
@@ -233,6 +254,7 @@ namespace MoonLightQoL.Policies
             Current.ProgramState = ProgramState.Entry;
             Game.ClearCaches();
             Current.Game = new Game();
+            captureGame = Current.Game;
             Current.Game.InitData = new GameInitData();
             Current.Game.Scenario = scenario;
             Find.Scenario.PreConfigure();
@@ -249,7 +271,7 @@ namespace MoonLightQoL.Policies
 
         private static bool TryApplyCapturedIdeo(string ideoPath, bool classicMode)
         {
-            if (string.IsNullOrEmpty(ideoPath) || !ModsConfig.IdeologyActive)
+            if (!ModsConfig.IdeologyActive)
             {
                 return false;
             }
@@ -261,6 +283,10 @@ namespace MoonLightQoL.Policies
                     return false;
                 }
                 ideoManager.classicMode = classicMode;
+                if (string.IsNullOrEmpty(ideoPath))
+                {
+                    return false;
+                }
                 if (!GameDataSaveLoader.TryLoadIdeo(ideoPath, out Ideo loadedIdeo) || loadedIdeo == null)
                 {
                     Log.Warning("[MoonLightQoL] Failed to load target save ideoligion for quick capture; continuing with generated ideoligion.");
@@ -319,19 +345,16 @@ namespace MoonLightQoL.Policies
             {
                 return;
             }
-            if (captureGame == null || !ReferenceEquals(Current.Game, captureGame))
+            // 新游戏初始化在异步长事件线程执行；这里只记录结果，状态迁移由主线程 Tick 处理。
+            captureCompletion = captured ? 1 : -1;
+        }
+
+        public static void NotifyNewGameInitFailed(Exception ex)
+        {
+            if (state == WorkflowState.WaitingForCapture)
             {
-                Log.Warning("[MoonLightQoL] Ignored policy capture completion from an unexpected game; resetting workflow.");
-                Reset();
-                return;
+                workerError = "New-game initialization failed during auto policy capture: " + (ex?.Message ?? "unknown error");
             }
-            if (!captured)
-            {
-                Fail("New-game policy capture produced no baseline; staying in the new game.");
-                return;
-            }
-            state = WorkflowState.WaitingForReturnLoad;
-            deadlineUtc = DateTime.UtcNow.AddSeconds(CaptureTimeoutSeconds);
         }
 
         public static void NotifySaveLoaded(string fileName)
@@ -346,14 +369,13 @@ namespace MoonLightQoL.Policies
             {
                 if (!string.Equals(fileName, targetSaveFileName, StringComparison.OrdinalIgnoreCase))
                 {
-                    Log.Warning("[MoonLightQoL] Loaded an unexpected save during auto policy capture: " + fileName);
-                    Reset();
+                    workerError = "Loaded an unexpected save during auto policy capture: " + fileName;
                 }
                 return;
             }
             if (state != WorkflowState.Idle)
             {
-                Reset();
+                workerError = "Loaded another save during auto policy capture; canceling.";
             }
         }
 
@@ -367,10 +389,50 @@ namespace MoonLightQoL.Policies
             returnableSaveCheckedName = null;
         }
 
+        public static void OnRootUpdate()
+        {
+            Tick();
+        }
+
         public static void Tick()
         {
+            if (state == WorkflowState.Idle)
+            {
+                return;
+            }
+            string error = workerError;
+            if (!string.IsNullOrEmpty(error))
+            {
+                workerError = null;
+                Fail(error);
+                return;
+            }
             if (state == WorkflowState.WaitingForCapture)
             {
+                if (staleNewGameDetected)
+                {
+                    staleNewGameDetected = false;
+                    Fail("Canceled stale auto policy capture because a different new game started.");
+                    return;
+                }
+                int completion = captureCompletion;
+                if (completion != 0)
+                {
+                    captureCompletion = 0;
+                    if (completion < 0)
+                    {
+                        Fail("New-game policy capture produced no baseline; staying in the new game.");
+                        return;
+                    }
+                    if (captureGame == null || !ReferenceEquals(Current.Game, captureGame))
+                    {
+                        Fail("Ignored policy capture completion from an unexpected game; resetting workflow.");
+                        return;
+                    }
+                    state = WorkflowState.WaitingForReturnLoad;
+                    deadlineUtc = DateTime.UtcNow.AddSeconds(CaptureTimeoutSeconds);
+                    return;
+                }
                 if (DateTime.UtcNow >= deadlineUtc)
                 {
                     Fail("Timed out waiting for new-game policy capture; staying in the new game.");
@@ -379,6 +441,10 @@ namespace MoonLightQoL.Policies
             }
             if (state == WorkflowState.WaitingForReturnLoad)
             {
+                if (LongEventHandler.AnyEventNowOrWaiting)
+                {
+                    return;
+                }
                 if (!HasSavedGame(targetSaveFileName))
                 {
                     Fail("Target save is missing before returning: " + targetSaveFileName);
@@ -387,7 +453,16 @@ namespace MoonLightQoL.Policies
                 string fileName = targetSaveFileName;
                 state = WorkflowState.WaitingForApply;
                 deadlineUtc = DateTime.UtcNow.AddSeconds(ReturnTimeoutSeconds);
-                LongEventHandler.QueueLongEvent(() => DispatchReturnLoad(fileName), "LoadingLongEvent", doAsynchronously: true, null);
+                try
+                {
+                    // Tick 运行在 Root.Update Postfix（主线程、Game.UpdatePlay 之外）；
+                    // LoadGame 会同步 Dispose 旧游戏并入队读档长事件，随后 Root_Play.Update 因长事件立即返回。
+                    GameDataSaveLoader.LoadGame(fileName);
+                }
+                catch (Exception ex)
+                {
+                    Fail("Failed to load target save after policy capture: " + ex);
+                }
                 return;
             }
             if (state == WorkflowState.WaitingForApply)
@@ -402,22 +477,6 @@ namespace MoonLightQoL.Policies
                 {
                     Fail("Timed out returning to target save after policy capture; staying in the new game.");
                 }
-            }
-        }
-
-        private static void DispatchReturnLoad(string fileName)
-        {
-            if (state != WorkflowState.WaitingForApply)
-            {
-                return;
-            }
-            try
-            {
-                GameDataSaveLoader.LoadGame(fileName);
-            }
-            catch (Exception ex)
-            {
-                Fail("Failed to load target save after policy capture: " + ex);
             }
         }
 
@@ -545,7 +604,10 @@ namespace MoonLightQoL.Policies
             {
                 try
                 {
-                    Messages.Message("MLQ.SnapshotAutoFailed".Translate(), MessageTypeDefOf.RejectInput, false);
+                    if (Find.WindowStack != null)
+                    {
+                        Messages.Message("MLQ.SnapshotAutoFailed".Translate(), MessageTypeDefOf.RejectInput, false);
+                    }
                 }
                 catch
                 {
@@ -562,6 +624,9 @@ namespace MoonLightQoL.Policies
             loadedGameReadyForSnapshot = false;
             captureGame = null;
             captureUsedFallback = false;
+            captureCompletion = 0;
+            workerError = null;
+            staleNewGameDetected = false;
         }
     }
 }

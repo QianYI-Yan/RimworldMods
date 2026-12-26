@@ -88,7 +88,7 @@ namespace MoonLightQoL.Policies
 
         private static Game legacyCacheGame;
         private static HashSet<Policy> capturePreExistingRefs = new HashSet<Policy>();
-        private static bool policyCaptureActive;
+        private static volatile bool policyCaptureActive;
         private static bool hasPolicyBaseline;
         private static bool baselineFromImportedSnapshot;
         private static bool baselineOriginLegacy;
@@ -153,6 +153,13 @@ namespace MoonLightQoL.Policies
                 return;
             }
             captureOriginSources[policy] = ResolveCallStackModSource() ?? string.Empty;
+        }
+
+        public static void AbortNewGameCapture()
+        {
+            policyCaptureActive = false;
+            captureOriginSources.Clear();
+            capturePreExistingRefs.Clear();
         }
 
         public static void CompleteNewGameCapture()
@@ -416,7 +423,16 @@ namespace MoonLightQoL.Policies
                 // 持久化副本使用唯一负 id，避免同名副本或现存方案在 Scribe 读档注册 LoadID 时冲突。
                 copy.id = nextExportId--;
                 target.Add(copy);
-                sources.Add(string.IsNullOrEmpty(entry.SourceLabel) ? "MLQ.SourceUnknown".Translate() : entry.SourceLabel);
+                string sourceLabel = entry.SourceLabel;
+                if (string.IsNullOrEmpty(sourceLabel))
+                {
+                    sourceLabel = ResolveSourceLabel(category, entry.Template);
+                }
+                if (string.IsNullOrEmpty(sourceLabel))
+                {
+                    sourceLabel = "MLQ.SourceUnknown".Translate();
+                }
+                sources.Add(sourceLabel);
                 originKinds?.Add((int)entry.Origin);
             }
         }
@@ -884,6 +900,11 @@ namespace MoonLightQoL.Policies
         {
             snapshot = null;
             info = null;
+            if (Scribe.mode != LoadSaveMode.Inactive)
+            {
+                Log.Warning("[MoonLightQoL] Skipped loading new-game policy snapshot while Scribe is busy.");
+                return false;
+            }
             try
             {
                 string hash = ComputeNewGameSnapshotEnvironmentHash();
@@ -946,31 +967,69 @@ namespace MoonLightQoL.Policies
 
         private static void WriteNewGameSnapshotFile(PolicyNewGameSnapshot snapshot, string path)
         {
+            if (Scribe.mode != LoadSaveMode.Inactive)
+            {
+                Log.Warning("[MoonLightQoL] Skipped saving new-game policy snapshot while Scribe is busy.");
+                return;
+            }
             string tempPath = path + ".tmp";
-            string directory = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
-            Scribe.saver.InitSaving(tempPath, "MoonLightQoLNewGameBaseline");
-            bool finalized = false;
             try
             {
-                snapshot.ExposeData();
-                Scribe.saver.FinalizeSaving();
-                finalized = true;
-            }
-            finally
-            {
-                if (!finalized)
+                string directory = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+                Scribe.saver.InitSaving(tempPath, "MoonLightQoLNewGameBaseline");
+                bool finalized = false;
+                try
+                {
+                    snapshot.ExposeData();
+                    Scribe.saver.FinalizeSaving();
+                    finalized = true;
+                }
+                finally
+                {
+                    if (!finalized)
+                    {
+                        try
+                        {
+                            Scribe.ForceStop();
+                        }
+                        catch
+                        {
+                            // ignored
+                        }
+                    }
+                }
+                if (File.Exists(path))
                 {
                     try
                     {
-                        Scribe.ForceStop();
+                        File.Replace(tempPath, path, null);
+                    }
+                    catch
+                    {
+                        File.Delete(path);
+                        File.Move(tempPath, path);
+                    }
+                }
+                else
+                {
+                    File.Move(tempPath, path);
+                }
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                {
+                    try
+                    {
+                        File.Delete(tempPath);
                     }
                     catch
                     {
@@ -978,11 +1037,6 @@ namespace MoonLightQoL.Policies
                     }
                 }
             }
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-            File.Move(tempPath, path);
         }
 
         private static int CountSnapshotPolicies(PolicyNewGameSnapshot snapshot)
@@ -1064,7 +1118,7 @@ namespace MoonLightQoL.Policies
                         OutfitDatabase db = new OutfitDatabase();
                         for (int i = 0; i < db.AllOutfits.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllOutfits[i], Origin = PolicyOrigin.DefaultTemplate });
+                            AddFreshTemplate(category, templates, db.AllOutfits[i]);
                         }
                         break;
                     }
@@ -1073,7 +1127,7 @@ namespace MoonLightQoL.Policies
                         FoodRestrictionDatabase db = new FoodRestrictionDatabase();
                         for (int i = 0; i < db.AllFoodRestrictions.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllFoodRestrictions[i], Origin = PolicyOrigin.DefaultTemplate });
+                            AddFreshTemplate(category, templates, db.AllFoodRestrictions[i]);
                         }
                         break;
                     }
@@ -1082,7 +1136,7 @@ namespace MoonLightQoL.Policies
                         DrugPolicyDatabase db = new DrugPolicyDatabase();
                         for (int i = 0; i < db.AllPolicies.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllPolicies[i], Origin = PolicyOrigin.DefaultTemplate });
+                            AddFreshTemplate(category, templates, db.AllPolicies[i]);
                         }
                         break;
                     }
@@ -1091,7 +1145,7 @@ namespace MoonLightQoL.Policies
                         ReadingPolicyDatabase db = new ReadingPolicyDatabase();
                         for (int i = 0; i < db.AllReadingPolicies.Count; i++)
                         {
-                            templates.Add(new PolicyTemplateSource { Template = db.AllReadingPolicies[i], Origin = PolicyOrigin.DefaultTemplate });
+                            AddFreshTemplate(category, templates, db.AllReadingPolicies[i]);
                         }
                         break;
                     }
@@ -1107,6 +1161,20 @@ namespace MoonLightQoL.Policies
             }
             legacyFreshTemplates[category] = templates;
             return new List<PolicyTemplateSource>(templates);
+        }
+
+        private static void AddFreshTemplate(PolicyCategory category, List<PolicyTemplateSource> templates, Policy policy)
+        {
+            if (policy == null)
+            {
+                return;
+            }
+            templates.Add(new PolicyTemplateSource
+            {
+                Template = policy,
+                SourceLabel = ResolveSourceLabel(category, policy),
+                Origin = PolicyOrigin.DefaultTemplate
+            });
         }
     }
 }

@@ -133,7 +133,7 @@ namespace MoonLightQoL.UI
             y += 30f + 10f;
 
             Rect row = new Rect(innerX, y, innerWidth, 58f);
-            MD3Widgets.DrawRoundedRect(row, MD3Theme.SurfaceContainerHigh, 10f);
+            MD3Widgets.DrawSurfaceTile(row, MD3Theme.SurfaceContainerHigh, 10f);
             DrawLabelVerticallyCentered(
                 new Rect(row.x + 14f, row.y, Mathf.Max(40f, row.width - 76f), row.height),
                 "MLQ.EnableStorageResetGizmo".Translate(),
@@ -143,7 +143,7 @@ namespace MoonLightQoL.UI
 
             bool enabled = IsStorageResetEnabled();
             Rect toggleRect = new Rect(row.xMax - 14f - 46f, row.y + (row.height - 32f) * 0.5f, 46f, 32f);
-            bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, enabled, 5201);
+            bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, enabled, 5201, MD3Theme.SurfaceContainerHigh);
             if (newValue != enabled && MoonLightQoLMod.Settings != null)
             {
                 MoonLightQoLMod.Settings.enableStorageResetGizmo = newValue;
@@ -179,7 +179,7 @@ namespace MoonLightQoL.UI
 
             float previewHeight = MeasureStorageCommandPreviewHeight(innerWidth);
             Rect previewRect = new Rect(innerX, y, innerWidth, previewHeight);
-            MD3Widgets.DrawRoundedRect(previewRect, MD3Theme.SurfaceContainerHigh, 10f);
+            MD3Widgets.DrawSurfaceTile(previewRect, MD3Theme.SurfaceContainerHigh, 10f);
 
             Rect iconRect = new Rect(previewRect.x + 12f, previewRect.y + 12f, 36f, 36f);
             Texture2D commandIcon = StorageResetUtility.CommandIcon;

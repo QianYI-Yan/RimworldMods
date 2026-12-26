@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using MoonLightQoL.Policies;
 using RimWorld;
@@ -14,6 +15,16 @@ namespace MoonLightQoL.Patches
         {
             PolicySnapshotWorkflow.NotifyNewGameStarted();
             PolicyRegenerator.BeginNewGameCapture();
+        }
+
+        private static Exception Finalizer(Exception __exception)
+        {
+            if (__exception != null)
+            {
+                PolicyRegenerator.AbortNewGameCapture();
+                PolicySnapshotWorkflow.NotifyNewGameInitFailed(__exception);
+            }
+            return __exception;
         }
     }
 
@@ -81,8 +92,8 @@ namespace MoonLightQoL.Patches
     [HarmonyPatch(typeof(GameDataSaveLoader), nameof(GameDataSaveLoader.SaveGame))]
     public static class Patch_GameDataSaveLoader_TrackSavedFile
     {
-        [HarmonyPrefix]
-        private static void Prefix(string fileName)
+        [HarmonyPostfix]
+        private static void Postfix(string fileName)
         {
             PolicySnapshotWorkflow.NotifySaveWritten(fileName);
         }
@@ -106,6 +117,17 @@ namespace MoonLightQoL.Patches
         private static void Prefix()
         {
             PolicySnapshotWorkflow.NotifyMainMenu();
+        }
+    }
+
+    [HarmonyPatch(typeof(Root), nameof(Root.Update))]
+    public static class Patch_Root_Update_TickPolicyWorkflow
+    {
+        [HarmonyPriority(Priority.Last)]
+        [HarmonyPostfix]
+        private static void Postfix()
+        {
+            PolicySnapshotWorkflow.OnRootUpdate();
         }
     }
 }

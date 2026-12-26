@@ -315,12 +315,7 @@ namespace MoonLightQoL.Policies
         public static string AllocateInsertedLabel(HashSet<string> usedLabels, string sourceLabel)
         {
             string baseLabel = string.IsNullOrWhiteSpace(sourceLabel) ? "UnnamedPolicy".Translate() : sourceLabel.Trim();
-            bool hasSuffix = baseLabel.EndsWith(DefaultSuffix, StringComparison.Ordinal);
-            string core = hasSuffix ? baseLabel.Substring(0, baseLabel.Length - DefaultSuffix.Length) : baseLabel;
-            if (string.IsNullOrWhiteSpace(core))
-            {
-                core = "UnnamedPolicy".Translate();
-            }
+            string core = ExtractInsertedLabelCore(baseLabel);
             int maxLength = MaxPolicyNameLength - 1;
             int number = 1;
             while (true)
@@ -331,7 +326,7 @@ namespace MoonLightQoL.Policies
                 {
                     budget = 1;
                 }
-                string corePart = core.Length > budget ? core.Substring(0, budget).TrimEnd() : core;
+                string corePart = TruncateLabelCore(core, budget);
                 string candidate = corePart + DefaultSuffix + numberPart;
                 if (!usedLabels.Contains(candidate))
                 {
@@ -340,6 +335,54 @@ namespace MoonLightQoL.Policies
                 }
                 number++;
             }
+        }
+
+        private static string ExtractInsertedLabelCore(string baseLabel)
+        {
+            string core = baseLabel;
+            if (core.EndsWith(DefaultSuffix, StringComparison.Ordinal))
+            {
+                core = core.Substring(0, core.Length - DefaultSuffix.Length);
+            }
+            else if (core.EndsWith(")", StringComparison.Ordinal))
+            {
+                int open = core.LastIndexOf(" (", StringComparison.Ordinal);
+                if (open > 0)
+                {
+                    string numberText = core.Substring(open + 2, core.Length - open - 3);
+                    if (int.TryParse(numberText, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number >= 2)
+                    {
+                        string prefix = core.Substring(0, open);
+                        if (prefix.EndsWith(DefaultSuffix, StringComparison.Ordinal))
+                        {
+                            core = prefix.Substring(0, prefix.Length - DefaultSuffix.Length);
+                        }
+                    }
+                }
+            }
+            if (string.IsNullOrWhiteSpace(core))
+            {
+                core = "UnnamedPolicy".Translate();
+            }
+            return core;
+        }
+
+        private static string TruncateLabelCore(string core, int budget)
+        {
+            if (string.IsNullOrEmpty(core) || core.Length <= budget)
+            {
+                return core ?? string.Empty;
+            }
+            int cut = Math.Min(budget, core.Length);
+            if (cut > 0 && cut < core.Length && char.IsHighSurrogate(core[cut - 1]) && char.IsLowSurrogate(core[cut]))
+            {
+                cut--;
+            }
+            if (cut <= 0)
+            {
+                cut = Math.Min(2, core.Length);
+            }
+            return core.Substring(0, cut).TrimEnd();
         }
 
         private static string NormalizeSourceLabel(Policy policy)
@@ -1223,16 +1266,28 @@ namespace MoonLightQoL.Policies
                 return;
             }
             builder.Append(policy.sourceDef?.defName ?? string.Empty).Append(':');
+            List<DrugPolicyEntry> entries = new List<DrugPolicyEntry>();
             for (int i = 0; i < policy.Count; i++)
             {
                 DrugPolicyEntry entry = policy[i];
-                if (entry == null)
+                if (entry != null && entry.drug != null)
                 {
-                    continue;
+                    entries.Add(entry);
                 }
-                builder.Append(entry.drug?.defName ?? "null").Append('/')
+            }
+            entries.Sort((a, b) => string.CompareOrdinal(a.drug.defName, b.drug.defName));
+            for (int i = 0; i < entries.Count; i++)
+            {
+                DrugPolicyEntry entry = entries[i];
+                builder.Append(entry.drug.defName).Append('/')
                     .Append(entry.allowedForAddiction ? '1' : '0')
                     .Append(entry.allowedForJoy ? '1' : '0')
+                    .Append(entry.allowScheduled ? '1' : '0')
+                    .Append('/')
+                    .Append(entry.daysFrequency.ToString("R", CultureInfo.InvariantCulture)).Append('/')
+                    .Append(entry.onlyIfMoodBelow.ToString("R", CultureInfo.InvariantCulture)).Append('/')
+                    .Append(entry.onlyIfJoyBelow.ToString("R", CultureInfo.InvariantCulture)).Append('/')
+                    .Append(entry.takeToInventory)
                     .Append(':');
             }
         }

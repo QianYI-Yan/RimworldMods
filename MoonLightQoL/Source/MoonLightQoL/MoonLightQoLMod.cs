@@ -95,6 +95,22 @@ namespace MoonLightQoL
             }
         }
 
+        public static void ToggleUiStyle()
+        {
+            if (Settings == null)
+            {
+                return;
+            }
+            Settings.UiStyle = Settings.UiStyle == UiVisualStyle.FluentDesign
+                ? UiVisualStyle.MaterialDesign3
+                : UiVisualStyle.FluentDesign;
+            if (Instance != null)
+            {
+                Instance.MarkSettingsDirty();
+                Instance.SaveSettings();
+            }
+        }
+
         public static void NotifyPseudoTranslationSettingChangedIfNeeded()
         {
             if (Settings == null)

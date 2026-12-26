@@ -15,7 +15,6 @@ namespace MoonLightQoL.UI
         private const float ButtonHeight = 36f;
         private const float ButtonWidth = 104f;
         private const float ButtonGap = 10f;
-        private const float CardRadius = 14f;
 
         private static int nextAnimBase = 880000;
 
@@ -58,11 +57,11 @@ namespace MoonLightQoL.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            Color borderColor = Color.Lerp(MD3Theme.SurfaceContainer, MD3Theme.Outline, 0.55f);
-            borderColor.a = 1f;
-            MD3Widgets.DrawRoundedRect(inRect, borderColor, CardRadius);
+            float cardRadius = MD3Theme.DialogCornerRadius;
+            Color borderColor = MD3Theme.WindowBorder;
+            MD3Widgets.DrawRoundedRect(inRect, borderColor, cardRadius);
             Rect card = inRect.ContractedBy(1f);
-            MD3Widgets.DrawRoundedRect(card, MD3Theme.SurfaceContainer, CardRadius - 1f);
+            MD3Widgets.DrawRoundedRect(card, MD3Theme.SurfaceContainer, Mathf.Max(0f, cardRadius - 1f));
 
             float x = card.x + PadX;
             float width = Mathf.Max(80f, card.width - PadX * 2f);
