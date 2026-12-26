@@ -21,6 +21,7 @@ namespace MoonLightQoL.UI
 
         private const float ScrollbarReserve = 14f;
         private const float NavGap = 14f;
+        private const float FluentLayerPadding = 14f;
         private const float SidebarExpandedWidth = 216f;
         private const float SidebarCompactWidth = 76f;
         private const float SidebarExpandedBreakpoint = 960f;
@@ -115,12 +116,24 @@ namespace MoonLightQoL.UI
                 contentRect.height);
             if (mainRect.width > 80f && mainRect.height > 40f)
             {
+                bool fluent = MD3Theme.IsFluent;
+                float layerPad = fluent ? FluentLayerPadding : 0f;
+                if (fluent && mainRect.width > FluentLayerPadding * 2f + 20f && mainRect.height > FluentLayerPadding * 2f + 20f)
+                {
+                    // WinUI 3 Layer 1：右侧主内容作为独立抬起的容器（#272727，8px 圆角 + 1px 细描边 + 顶部微亮线）。
+                    MD3Widgets.DrawRoundedRectOutline(mainRect, MD3Theme.OutlineVariant, MD3Theme.WindowCornerRadius, 1f, MD3Theme.LayerSurface);
+                    MD3Widgets.DrawFluentTopHighlight(mainRect, MD3Theme.WindowCornerRadius);
+                }
                 float eased = UiAnim.EaseOutCubic(pageTransition);
                 float slide = pageTransition >= 0.999f ? 0f : pageSlideDirection * (1f - eased) * 28f;
                 GUI.BeginGroup(mainRect);
                 try
                 {
-                    Rect pageRect = new Rect(slide, 0f, mainRect.width, mainRect.height);
+                    Rect pageRect = new Rect(
+                        slide + layerPad,
+                        layerPad,
+                        Mathf.Max(1f, mainRect.width - layerPad * 2f),
+                        Mathf.Max(1f, mainRect.height - layerPad * 2f));
                     switch (currentPage)
                     {
                         case PanelPage.Policies:
@@ -147,7 +160,9 @@ namespace MoonLightQoL.UI
                     {
                         Color overlay = MD3Theme.Surface;
                         overlay.a = (1f - eased) * 0.78f;
-                        Widgets.DrawRectFast(new Rect(0f, 0f, mainRect.width, mainRect.height), overlay);
+                        Widgets.DrawRectFast(
+                            new Rect(layerPad, layerPad, Mathf.Max(0f, mainRect.width - layerPad * 2f), Mathf.Max(0f, mainRect.height - layerPad * 2f)),
+                            overlay);
                     }
                 }
                 finally
@@ -165,9 +180,12 @@ namespace MoonLightQoL.UI
 
         private void DrawNavigation(Rect rect, float t)
         {
-            float navRadius = MD3Theme.IsFluent ? MD3Theme.WindowCornerRadius : 16f;
-            MD3Widgets.DrawRoundedRect(rect, MD3Theme.OutlineVariant, navRadius);
-            MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), MD3Theme.NavigationSurface, Mathf.Max(0f, navRadius - 1f));
+            // MD3 Navigation Drawer/Rail：SurfaceContainerLow 柔和 Tonal 容器（无白高光线）。
+            // WinUI 3 NavigationView：无外框，直接铺在 Mica Base（#202020）上。
+            if (!MD3Theme.IsFluent)
+            {
+                MD3Widgets.DrawRoundedRect(rect, MD3Theme.NavigationSurface, 16f);
+            }
 
             float y = rect.y + Mathf.Lerp(18f, 14f, t);
             float headerAlpha = Mathf.Clamp01(t);
@@ -214,42 +232,104 @@ namespace MoonLightQoL.UI
             float active = UiAnim.State(1000 + pageIndex, isCurrent, 18f);
             float hover = UiAnim.State(1010 + pageIndex, Mouse.IsOver(itemRect), 22f);
             bool fluent = MD3Theme.IsFluent;
-            float radius = fluent ? MD3Theme.NavItemCornerRadius : Mathf.Lerp(12f, 9f, t);
+
+            if (fluent)
+            {
+                // WinUI 3 NavigationView：无外框铺在 Mica Base 上；选中项 SubtleFill（4px 圆角）
+                // + 左侧 3px 宽、固定 16px 高（垂直居中）的 Accent 竖条，随选中动画从 0 展开到 16px。
+                const float radius = 4f;
+                Rect indicatorRect = itemRect;
+                if (hover > 0.005f && active < 0.995f)
+                {
+                    Color hoverColor = MD3Theme.HoverStateLayer;
+                    hoverColor.a *= hover * (1f - active);
+                    MD3Widgets.DrawRoundedRect(indicatorRect, hoverColor, radius);
+                }
+                if (active > 0.005f)
+                {
+                    Color activeBg = MD3Theme.SubtleFill;
+                    activeBg.a *= active;
+                    MD3Widgets.DrawRoundedRect(indicatorRect, activeBg, radius);
+                    float barHeight = 16f * active;
+                    Rect accentBar = new Rect(indicatorRect.x, indicatorRect.center.y - barHeight * 0.5f, 3f, barHeight);
+                    MD3Widgets.DrawRoundedRect(accentBar, MD3Theme.Primary, 1.5f);
+                }
+
+                Color fluentIconColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSurface, active);
+                Color fluentLabelColor = fluentIconColor;
+                float iconX = Mathf.Lerp(itemRect.center.x - 12f, itemRect.x + 14f, t);
+                float iconY = Mathf.Lerp(itemRect.y + 12f, itemRect.y + (itemRect.height - 24f) * 0.5f, t);
+                DrawGlyph(new Rect(iconX, iconY, 24f, 24f), glyph, fluentIconColor);
+
+                float fluentExpandedAlpha = Mathf.Clamp01((t - 0.35f) / 0.65f);
+                float fluentCompactAlpha = Mathf.Clamp01(1f - t * 1.8f);
+                if (fluentExpandedAlpha > 0.01f)
+                {
+                    float badgeWidth = string.IsNullOrEmpty(badge) ? 0f : 36f;
+                    DrawLabelVerticallyCentered(
+                        new Rect(itemRect.x + 48f, itemRect.y, Mathf.Max(20f, itemRect.width - 48f - badgeWidth - 8f), itemRect.height),
+                        expandedLabelKey.Translate(),
+                        UiAnim.WithAlphaMul(fluentLabelColor, fluentExpandedAlpha),
+                        TextAnchor.MiddleLeft,
+                        GameFont.Small);
+                    if (!string.IsNullOrEmpty(badge))
+                    {
+                        DrawLabelVerticallyCentered(
+                            new Rect(itemRect.xMax - 10f - badgeWidth, itemRect.y, badgeWidth, itemRect.height),
+                            badge,
+                            UiAnim.WithAlphaMul(MD3Theme.OnSurfaceVariant, fluentExpandedAlpha),
+                            TextAnchor.MiddleRight,
+                            GameFont.Small);
+                    }
+                }
+                if (fluentCompactAlpha > 0.01f)
+                {
+                    DrawLabelVerticallyCentered(
+                        new Rect(itemRect.x, itemRect.y + 40f, itemRect.width, 22f),
+                        compactLabelKey.Translate(),
+                        UiAnim.WithAlphaMul(fluentLabelColor, fluentCompactAlpha),
+                        TextAnchor.MiddleCenter,
+                        GameFont.Tiny);
+                }
+
+                TooltipHandler.TipRegion(itemRect, expandedLabelKey.Translate());
+                if (Widgets.ButtonInvisible(itemRect) && currentPage != page)
+                {
+                    pageSlideDirection = pageIndex > (int)currentPage ? 1 : -1;
+                    pageTransition = 0f;
+                    currentPage = page;
+                }
+                y += itemHeight + 6f;
+                return;
+            }
+
+            // MD3 Navigation Drawer / Rail：
+            // 展开态 = SecondaryContainer 圆角指示器包裹整行；
+            // 折叠（Compact）态 = 指示器只包裹图标本身（56×32 胶囊），文字居中显示在胶囊下方。
+            Rect compactPill = new Rect(itemRect.center.x - 28f, itemRect.y + 6f, 56f, 32f);
+            Rect expandedPill = new Rect(itemRect.x, itemRect.y, itemRect.width, itemRect.height);
+            Rect mdIndicatorRect = LerpRect(compactPill, expandedPill, t);
+            float mdRadius = Mathf.Lerp(16f, 12f, t);
 
             if (hover > 0.005f && active < 0.995f)
             {
                 Color hoverColor = MD3Theme.HoverStateLayer;
                 hoverColor.a *= hover * (1f - active);
-                MD3Widgets.DrawRoundedRect(itemRect, hoverColor, radius);
+                MD3Widgets.DrawRoundedRect(mdIndicatorRect, hoverColor, mdRadius);
             }
             if (active > 0.005f)
             {
-                if (fluent)
-                {
-                    // WinUI 3 NavigationView：浅层选中背景 + 左侧 3px 圆角 Accent 指示条。
-                    Color activeBg = MD3Theme.SurfaceContainerHigh;
-                    activeBg.a = active;
-                    MD3Widgets.DrawRoundedRect(itemRect, activeBg, radius);
-                    float barHeight = Mathf.Lerp(10f, itemRect.height * 0.56f, active);
-                    Rect indicator = new Rect(itemRect.x + 1f, itemRect.center.y - barHeight * 0.5f, 3f, barHeight);
-                    MD3Widgets.DrawRoundedRect(indicator, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1.5f);
-                }
-                else
-                {
-                    Color activeBg = MD3Theme.Primary;
-                    activeBg.a = 0.16f * active;
-                    MD3Widgets.DrawRoundedRect(itemRect, activeBg, radius);
-                }
+                Color activeBg = MD3Theme.SecondaryContainer;
+                activeBg.a *= active;
+                MD3Widgets.DrawRoundedRect(mdIndicatorRect, activeBg, mdRadius);
             }
 
-            Color iconColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.Primary, active);
-            Color labelColor = fluent
-                ? Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSurface, active)
-                : Color.Lerp(MD3Theme.OnSurface, MD3Theme.Primary, active);
+            Color mdIconColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSecondaryContainer, active);
+            Color mdLabelColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSecondaryContainer, active);
 
-            float iconX = Mathf.Lerp(itemRect.center.x - 12f, itemRect.x + 14f, t);
-            float iconY = Mathf.Lerp(itemRect.y + 12f, itemRect.y + (itemRect.height - 24f) * 0.5f, t);
-            DrawGlyph(new Rect(iconX, iconY, 24f, 24f), glyph, iconColor);
+            float mdIconX = Mathf.Lerp(compactPill.center.x - 12f, itemRect.x + 14f, t);
+            float mdIconY = Mathf.Lerp(compactPill.y + 4f, itemRect.y + (itemRect.height - 24f) * 0.5f, t);
+            DrawGlyph(new Rect(mdIconX, mdIconY, 24f, 24f), glyph, mdIconColor);
 
             float expandedAlpha = Mathf.Clamp01((t - 0.35f) / 0.65f);
             float compactAlpha = Mathf.Clamp01(1f - t * 1.8f);
@@ -259,7 +339,7 @@ namespace MoonLightQoL.UI
                 DrawLabelVerticallyCentered(
                     new Rect(itemRect.x + 48f, itemRect.y, Mathf.Max(20f, itemRect.width - 48f - badgeWidth - 8f), itemRect.height),
                     expandedLabelKey.Translate(),
-                    UiAnim.WithAlphaMul(labelColor, expandedAlpha),
+                    UiAnim.WithAlphaMul(mdLabelColor, expandedAlpha),
                     TextAnchor.MiddleLeft,
                     GameFont.Small);
                 if (!string.IsNullOrEmpty(badge))
@@ -267,17 +347,18 @@ namespace MoonLightQoL.UI
                     DrawLabelVerticallyCentered(
                         new Rect(itemRect.xMax - 10f - badgeWidth, itemRect.y, badgeWidth, itemRect.height),
                         badge,
-                        UiAnim.WithAlphaMul(MD3Theme.OnSurfaceVariant, expandedAlpha),
+                        UiAnim.WithAlphaMul(MD3Theme.OnSecondaryContainer, expandedAlpha * 0.85f),
                         TextAnchor.MiddleRight,
                         GameFont.Small);
                 }
             }
             if (compactAlpha > 0.01f)
             {
+                // M3 Navigation Rail：文字居中显示在图标胶囊下方。
                 DrawLabelVerticallyCentered(
-                    new Rect(itemRect.x, itemRect.y + 38f, itemRect.width, 22f),
+                    new Rect(itemRect.x, compactPill.yMax + 2f, itemRect.width, 22f),
                     compactLabelKey.Translate(),
-                    UiAnim.WithAlphaMul(labelColor, compactAlpha),
+                    UiAnim.WithAlphaMul(mdLabelColor, compactAlpha),
                     TextAnchor.MiddleCenter,
                     GameFont.Tiny);
             }

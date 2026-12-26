@@ -135,14 +135,14 @@ namespace MoonLightQoL.UI
             Rect row = new Rect(innerX, y, innerWidth, 58f);
             MD3Widgets.DrawSurfaceTile(row, MD3Theme.SurfaceContainerHigh, 10f);
             DrawLabelVerticallyCentered(
-                new Rect(row.x + 14f, row.y, Mathf.Max(40f, row.width - 76f), row.height),
+                new Rect(row.x + 14f, row.y, Mathf.Max(40f, row.width - 82f), row.height),
                 "MLQ.EnableStorageResetGizmo".Translate(),
                 MD3Theme.OnSurface,
                 TextAnchor.MiddleLeft,
                 GameFont.Small);
 
             bool enabled = IsStorageResetEnabled();
-            Rect toggleRect = new Rect(row.xMax - 14f - 46f, row.y + (row.height - 32f) * 0.5f, 46f, 32f);
+            Rect toggleRect = new Rect(row.xMax - 14f - 52f, row.y + (row.height - 32f) * 0.5f, 52f, 32f);
             bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, enabled, 5201, MD3Theme.SurfaceContainerHigh);
             if (newValue != enabled && MoonLightQoLMod.Settings != null)
             {

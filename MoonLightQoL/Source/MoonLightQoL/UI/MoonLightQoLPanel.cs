@@ -581,12 +581,13 @@ namespace MoonLightQoL.UI
 
             if (!visualMinimized)
             {
-                Color divider = MD3Theme.IsFluent ? MD3Theme.OutlineVariant : MD3Theme.Outline;
+                // Fluent 2：标题栏与窗口导航区共同融入同一 Mica Base，不画割裂窗口的标题栏底色条 / 分割线。
                 if (!MD3Theme.IsFluent)
                 {
+                    Color divider = MD3Theme.Outline;
                     divider.a = 0.35f;
+                    Widgets.DrawRectFast(new Rect(innerCard.x, titleBar.yMax, innerCard.width, 1f), divider);
                 }
-                Widgets.DrawRectFast(new Rect(innerCard.x, titleBar.yMax, innerCard.width, 1f), divider);
 
                 Rect body = new Rect(
                     innerCard.x + BodyPadding,
@@ -783,16 +784,21 @@ namespace MoonLightQoL.UI
             float hover = UiAnim.State(6401, hovered, 22f);
             float pressed = UiAnim.State(6402, hovered && Input.GetMouseButton(0), 32f);
             float radius = MD3Theme.ButtonCornerRadius(rect.height);
-            Color bg = MD3Theme.SurfaceContainer;
-            MD3Widgets.DrawRoundedRectOutline(rect, MD3Theme.OutlineVariant, radius, 1f, bg);
+            Color bg = fluent ? MD3Theme.ControlFill : MD3Theme.SurfaceContainerHigh;
+            Color borderColor = fluent ? MD3Theme.ControlStroke : MD3Theme.WithAlpha(MD3Theme.Outline, 0.7f);
+            MD3Widgets.DrawRoundedRectOutline(rect, borderColor, radius, 1f, bg);
             float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f);
-            if (stateAlpha > 0.005f && rect.width > 1f && rect.height > 1f)
+            if (stateAlpha > 0.005f && rect.width > 2f && rect.height > 2f)
             {
-                Color content = MD3Theme.OnSurface;
-                MD3Widgets.DrawRoundedRect(rect, MD3Theme.WithAlpha(content, content.a * stateAlpha), radius);
+                Color content = fluent ? MD3Theme.OnSurface : MD3Theme.Primary;
+                MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), MD3Theme.WithAlpha(content, content.a * stateAlpha), Mathf.Max(0f, radius - 1f));
+            }
+            if (fluent)
+            {
+                MD3Widgets.DrawFluentTopHighlight(rect, radius);
             }
             string label = (fluent ? "MLQ.UiStyleFluentShort" : "MLQ.UiStyleMD3Short").Translate();
-            MD3Text.DrawLabel(rect, label, MD3Theme.OnSurface, TextAnchor.MiddleCenter, GameFont.Small);
+            MD3Text.DrawLabel(rect, label, fluent ? MD3Theme.OnSurface : MD3Theme.Primary, TextAnchor.MiddleCenter, GameFont.Small);
             if (!interactive)
             {
                 return;

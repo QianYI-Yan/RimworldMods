@@ -77,26 +77,34 @@ namespace MoonLightQoL.UI
                 Rect card = new Rect(rect.x + i * (cardWidth + gap), rect.y, cardWidth, rect.height);
                 bool isTotal = i == 0;
                 Color bg = MD3Theme.SurfaceContainer;
+                Color labelColor = MD3Theme.OnSurfaceVariant;
+                Color valueColor = MD3Theme.OnSurface;
                 if (isTotal)
                 {
-                    bg = MD3Theme.Primary;
-                    bg.a = 0.16f;
-                    MD3Widgets.DrawRoundedRect(card, bg, 10f);
+                    if (MD3Theme.IsFluent)
+                    {
+                        bg = MD3Theme.SurfaceContainerHigh;
+                        labelColor = MD3Theme.Primary;
+                        valueColor = MD3Theme.Primary;
+                    }
+                    else
+                    {
+                        bg = MD3Theme.SecondaryContainer;
+                        labelColor = MD3Theme.OnSecondaryContainer;
+                        valueColor = MD3Theme.OnSecondaryContainer;
+                    }
                 }
-                else
-                {
-                    MD3Widgets.DrawSurfaceTile(card, bg, 10f);
-                }
+                MD3Widgets.DrawSurfaceTile(card, bg, 10f);
                 DrawLabelVerticallyCentered(
                     new Rect(card.x + 12f, card.y + 4f, Mathf.Max(10f, card.width - 24f), 16f),
                     labels[i],
-                    isTotal ? MD3Theme.Primary : MD3Theme.OnSurfaceVariant,
+                    labelColor,
                     TextAnchor.MiddleLeft,
                     GameFont.Small);
                 DrawLabelVerticallyCentered(
                     new Rect(card.x + 12f, card.y + 20f, Mathf.Max(10f, card.width - 24f), 26f),
                     values[i].ToString(),
-                    isTotal ? MD3Theme.Primary : MD3Theme.OnSurface,
+                    valueColor,
                     TextAnchor.MiddleLeft,
                     GameFont.Medium);
                 if (isTotal)
@@ -479,8 +487,8 @@ namespace MoonLightQoL.UI
             }
             if (selected > 0.005f)
             {
-                Color selectedBg = MD3Theme.Primary;
-                selectedBg.a = 0.16f * selected;
+                Color selectedBg = MD3Theme.IsFluent ? MD3Theme.ControlFill : MD3Theme.SecondaryContainer;
+                selectedBg.a *= selected;
                 MD3Widgets.DrawRoundedRect(chip, selectedBg, EntryChipRadius);
             }
 

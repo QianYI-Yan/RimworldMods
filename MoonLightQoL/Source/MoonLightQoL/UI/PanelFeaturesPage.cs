@@ -129,7 +129,7 @@ namespace MoonLightQoL.UI
 
         private static float FeatureLabelWidth(float innerWidth)
         {
-            return Mathf.Max(40f, innerWidth - 76f);
+            return Mathf.Max(40f, innerWidth - 82f);
         }
 
         private float MeasureFeatureToggleRowHeight(string labelKey, float innerWidth)
@@ -167,7 +167,7 @@ namespace MoonLightQoL.UI
                 MD3Theme.OnSurface,
                 GameFont.Small);
 
-            Rect toggleRect = new Rect(row.xMax - 14f - 46f, row.y + (row.height - 32f) * 0.5f, 46f, 32f);
+            Rect toggleRect = new Rect(row.xMax - 14f - 52f, row.y + (row.height - 32f) * 0.5f, 52f, 32f);
             value = MD3Widgets.MD3ToggleSwitch(toggleRect, value, switchId, MD3Theme.SurfaceContainerHigh);
             y += toggleRowHeight + 8f;
 

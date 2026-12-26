@@ -18,15 +18,32 @@ namespace MoonLightQoL.UI
             float enabledT = animationId >= 0
                 ? UiAnim.State(animationId + enabledAnimOffset, enabled, 18f)
                 : (enabled ? 1f : 0f);
-            Color baseColor = Color.Lerp(Theme.MD3Theme.SurfaceContainer, Theme.MD3Theme.SurfaceContainerHigh, enabledT);
             bool fluent = Theme.MD3Theme.IsFluent;
+            Color baseColor;
+            Color contentColor;
+            Color textColor;
+            if (fluent)
+            {
+                // WinUI 3 Standard Button：ControlFill + 1px 细描边 + 顶部 1px 微亮高光线。
+                baseColor = Color.Lerp(Theme.MD3Theme.Surface, Theme.MD3Theme.ControlFill, enabledT);
+                contentColor = Theme.MD3Theme.OnSurface;
+                textColor = Color.Lerp(Theme.MD3Theme.DisabledText, Theme.MD3Theme.OnSurface, enabledT);
+            }
+            else
+            {
+                // MD3 Outlined Button：Surface 透明感底色 + 1px Outline 描边 + Primary 内容色。
+                baseColor = Theme.MD3Theme.Surface;
+                contentColor = Theme.MD3Theme.Primary;
+                textColor = Color.Lerp(Theme.MD3Theme.DisabledText, Theme.MD3Theme.Primary, enabledT);
+            }
             if (fluent)
             {
                 MD3Widgets.DrawRoundedRectOutline(rect, Theme.MD3Theme.OutlineVariant, radius, 1f, baseColor);
             }
             else
             {
-                MD3Widgets.DrawRoundedRect(rect, baseColor, radius);
+                Color outline = Theme.MD3Theme.WithAlpha(Theme.MD3Theme.Outline, Theme.MD3Theme.Outline.a * enabledT);
+                MD3Widgets.DrawRoundedRectOutline(rect, outline, radius, 1f, baseColor);
             }
             bool hovered = enabled && Mouse.IsOver(rect);
             float hover = animationId >= 0
@@ -36,29 +53,17 @@ namespace MoonLightQoL.UI
                 ? UiAnim.State(animationId + 60000, hovered && Input.GetMouseButton(0), 32f)
                 : (hovered && Input.GetMouseButton(0) ? 1f : 0f);
             float stateAlpha = Mathf.Max(hover * 0.08f, pressed * 0.12f) * enabledT;
-            if (stateAlpha > 0.005f && rect.width > 1f && rect.height > 1f)
+            if (stateAlpha > 0.005f && rect.width > 2f && rect.height > 2f)
             {
-                Color content = Theme.MD3Theme.OnSurface;
-                Color stateColor = Theme.MD3Theme.WithAlpha(content, content.a * stateAlpha);
-                if (fluent)
-                {
-                    MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), stateColor, Mathf.Max(0f, radius - 1f));
-                }
-                else
-                {
-                    MD3Widgets.DrawRoundedRect(rect, stateColor, radius);
-                }
+                Color stateColor = Theme.MD3Theme.WithAlpha(contentColor, contentColor.a * stateAlpha);
+                // 状态层内缩 1px，保留 1px 描边可见。
+                MD3Widgets.DrawRoundedRect(rect.ContractedBy(1f), stateColor, Mathf.Max(0f, radius - 1f));
             }
             if (fluent)
             {
                 MD3Widgets.DrawFluentTopHighlight(rect, radius);
             }
-            DrawLabel(
-                rect,
-                label,
-                Color.Lerp(Theme.MD3Theme.DisabledText, Theme.MD3Theme.OnSurface, enabledT),
-                TextAnchor.MiddleCenter,
-                GameFont.Small);
+            DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
             return enabled && Widgets.ButtonInvisible(rect);
         }
 

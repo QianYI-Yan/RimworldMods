@@ -124,9 +124,20 @@ namespace MoonLightQoL.UI
 
             y += DrawManyCatsSearchRow(rect.x, y, rect.width) + 8f;
 
-            float tabGap = 8f;
+            bool fluentTabs = MD3Theme.IsFluent;
+            float tabGap = fluentTabs ? 4f : 0f;
             float tabWidth = Mathf.Max(60f, (rect.width - tabGap * 3f) / 4f);
             Rect tabRow = new Rect(rect.x, y, rect.width, 34f);
+            if (fluentTabs)
+            {
+                // WinUI 3 Pivot / Segmented Tabs：浅层容器底槽（比 Layer 1 更深一档），选中项在其上抬起。
+                MD3Widgets.DrawRoundedRect(tabRow, MD3Theme.Surface, 6f);
+            }
+            else
+            {
+                // MD3 Primary Tabs：底部全宽 1px OutlineVariant 分割线。
+                MD3Widgets.DrawRoundedRect(new Rect(tabRow.x, tabRow.yMax - 1f, tabRow.width, 1f), MD3Theme.OutlineVariant, 0f);
+            }
             for (int i = 0; i < ManyCatsTabKeys.Length; i++)
             {
                 Rect tabRect = new Rect(tabRow.x + i * (tabWidth + tabGap), tabRow.y, tabWidth, tabRow.height);
@@ -149,43 +160,67 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private static float MeasureManyCatsTabLabelWidth(string label, GameFont font)
+        {
+            GameFont oldFont = Text.Font;
+            Text.Font = font;
+            float width = Text.CalcSize(label).x;
+            Text.Font = oldFont;
+            return width;
+        }
+
         private static bool DrawManyCatsTab(Rect rect, string label, bool selected, int animId)
         {
             float active = UiAnim.State(animId, selected, 18f);
             bool hovered = Mouse.IsOver(rect);
             float hover = UiAnim.State(animId + 500, hovered && !selected, 22f);
+            float labelWidth = MeasureManyCatsTabLabelWidth(label, GameFont.Small);
             if (MD3Theme.IsFluent)
             {
-                // WinUI 3 Pivot / TabView：浅层 SurfaceContainerHigh 背景 + 底部 2.5px 居中圆角 Accent 指示条 + 纯白文字。
+                // WinUI 3 Pivot / Segmented Tabs：底槽之上选中项抬起为 ControlFill
+                //（4px 圆角 + 1px 玻璃细描边 + 顶部 1px 微亮高光）+ 底部居中 2px 短 Accent 指示条。
                 const float radius = 4f;
-                Color bg = Color.Lerp(MD3Theme.SurfaceContainerLow, MD3Theme.SurfaceContainerHigh, active);
-                MD3Widgets.DrawRoundedRect(rect, bg, radius);
-                if (hover > 0.005f)
+                Rect itemRect = new Rect(rect.x + 1f, rect.y + 3f, Mathf.Max(4f, rect.width - 2f), Mathf.Max(4f, rect.height - 6f));
+                if (hover > 0.005f && active < 0.995f)
                 {
-                    MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover * (1f - active)), radius);
+                    MD3Widgets.DrawRoundedRect(itemRect, UiAnim.WithAlphaMul(MD3Theme.SubtleFill, hover * (1f - active)), radius);
                 }
                 if (active > 0.005f)
                 {
-                    float barWidth = Mathf.Min(rect.width * 0.55f, Mathf.Max(22f, rect.width - 28f));
-                    const float barHeight = 2.5f;
-                    Rect bar = new Rect(rect.center.x - barWidth * 0.5f, rect.yMax - barHeight, barWidth, barHeight);
-                    MD3Widgets.DrawRoundedRect(bar, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1.25f);
+                    Color fill = MD3Theme.WithAlpha(MD3Theme.ControlFill, active);
+                    Color border = MD3Theme.WithAlpha(MD3Theme.OutlineVariant, MD3Theme.OutlineVariant.a * active);
+                    MD3Widgets.DrawRoundedRectOutline(itemRect, border, radius, 1f, fill);
+                    if (active > 0.5f)
+                    {
+                        MD3Widgets.DrawFluentTopHighlight(itemRect, radius);
+                    }
+                    float barWidth = Mathf.Min(itemRect.width * 0.55f, Mathf.Max(20f, labelWidth + 12f));
+                    const float barHeight = 2f;
+                    Rect bar = new Rect(itemRect.center.x - barWidth * 0.5f, itemRect.yMax - barHeight - 1f, barWidth, barHeight);
+                    MD3Widgets.DrawRoundedRect(bar, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1f);
                 }
-                Color textColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSurface, active);
-                MD3Text.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+                Color fluentTextColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.OnSurface, active);
+                MD3Text.DrawLabel(itemRect, label, fluentTextColor, TextAnchor.MiddleCenter, GameFont.Small);
             }
             else
             {
-                // Material Design 3 Filled Tonal 页签：PrimaryContainer 背景 + OnPrimaryContainer 文字，圆角 10f。
-                const float radius = 10f;
-                Color bg = Color.Lerp(MD3Theme.SurfaceContainerHigh, MD3Theme.PrimaryContainer, active);
-                MD3Widgets.DrawRoundedRect(rect, bg, radius);
-                if (hover > 0.005f)
+                // MD3 Primary Tabs：底色透明（底部分割线由调用方绘制）；选中文字 Primary +
+                // 紧贴分割线上方 3px 高、顶部圆角的 Primary 激活指示条；未选中文字 OnSurfaceVariant。
+                const float radius = 8f;
+                if (hover > 0.005f && active < 0.995f)
                 {
-                    MD3Widgets.DrawRoundedRect(rect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover * (1f - active)), radius);
+                    Rect hoverRect = new Rect(rect.x + 2f, rect.y + 2f, Mathf.Max(1f, rect.width - 4f), Mathf.Max(1f, rect.height - 6f));
+                    MD3Widgets.DrawRoundedRect(hoverRect, UiAnim.WithAlphaMul(MD3Theme.HoverStateLayer, hover * (1f - active)), radius);
                 }
-                Color textColor = Color.Lerp(MD3Theme.OnSurface, MD3Theme.OnPrimaryContainer, active);
+                Color textColor = Color.Lerp(MD3Theme.OnSurfaceVariant, MD3Theme.Primary, active);
                 MD3Text.DrawLabel(rect, label, textColor, TextAnchor.MiddleCenter, GameFont.Small);
+                if (active > 0.005f)
+                {
+                    float barWidth = Mathf.Clamp(labelWidth + 12f, 28f, Mathf.Max(28f, rect.width - 8f));
+                    const float barHeight = 3f;
+                    Rect bar = new Rect(rect.center.x - barWidth * 0.5f, rect.yMax - barHeight - 1f, barWidth, barHeight);
+                    MD3Widgets.DrawRoundedRect(bar, MD3Theme.WithAlpha(MD3Theme.Primary, active), 1.5f);
+                }
             }
             return Widgets.ButtonInvisible(rect);
         }

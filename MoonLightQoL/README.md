@@ -1,9 +1,9 @@
 # MoonLight QoL
 
-MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 风格的独立游戏内面板。
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与堆叠补强，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Fluent Design 2 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.6.1
+- 模组版本：0.7.0
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -90,10 +90,19 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 ### 5. 游戏内自由面板
 
 - **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
-- **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换胶囊与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。
+- **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换胶囊与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。MD3 模式标题栏与内容区之间保留细分割线；Fluent 模式标题栏与导航无缝融入 Mica Base，不画标题栏底色条与分割线。
 - **双界面风格（标题栏一键切换，写入 ModSettings）**：
-  - **Material Design 3**（默认）：完整 Surface 5 级色阶（`SurfaceContainerLowest` / `Low` / `Container` / `High` / `Highest`）+ `OutlineVariant` 1px 极细描边；`FromHex` / `Custom*Hex` 按输入字符串缓存解析结果，消除每帧字符串解析；Hover 状态层为内容色 `OnSurface @ 8%`、Pressed `@ 12%`（主色按钮使用 `OnPrimary @ 8% / 12%`）；圆角尺度统一为卡片 `12f`、弹窗 `16f`、按钮紧凑圆角（高度 `<= 26f` 用 `8f`，更高用 `10f`，不再全胶囊）、输入框 `8f`；ManyCats 页签选中态采用 M3 **Filled Tonal**（`PrimaryContainer` 背景 + `OnPrimaryContainer` 文字，圆角 `10f`），与高强调主操作按钮（`Primary` + `OnPrimary`）拉开层次；`MD3TextField` 未聚焦 `Outline` 1px / 聚焦 `Primary` 2px / 错误统一 `Error` Token。
-  - **Fluent Design 2（WinUI 3 Dark / Mica）**：Mica 基底 `#202020`、层表面 `#272727`、卡片 `#2C2C2C` / Hover `#323232`、Fluent Blue `#60CDFF`（`OnAccent #000000`）、主文字 `#FFFFFF`、次级 `#CFCFCF`、禁用 `#7A7A7A`、`OutlineVariant = rgba(255,255,255,0.08)` 1px 微亮描边与卡片顶部极淡高光线；圆角窗口 `8f` / 卡片 `8f` / 按钮与输入框 `4f`；左侧导航选中项为浅层背景 + 左侧 3px 圆角 Accent 指示条；ManyCats 页签采用 WinUI 3 **Pivot / TabView** 风格（浅层 `SurfaceContainerHigh` 背景 + 底部 2.5px 居中圆角 Accent 指示条 + 纯白文字）；次要按钮为 1px `OutlineVariant` 细描边 + 顶部 1px 高光线（状态层内缩保留描边），强调按钮为 Accent 填充 + 顶部 1px 微亮边；`ToggleSwitch` 关闭态为空心描边胶囊 + 中性圆点、开启态为 Accent 填充 + 深色圆点；`TextField` 为 1px 细描边 + 聚焦时底部 2px Accent 强调底线；`Slider` 为细轨道 + 双环 Thumb（外环浅色中性、内芯 Accent）。全部通过 `MD3Theme` / `MD3Widgets` 内部分支绘制，现有页面自动适配。
+  两套风格都以官方文档为准则做**结构级**区分（不只是换色 + 调圆角），全部通过 `MD3Theme` / `MD3Widgets` 内部分支绘制，现有页面自动适配：
+
+  | 组件 | Material Design 3 | Fluent Design 2 / WinUI 3 |
+  |------|--------------------|---------------------------|
+  | 窗口骨架 | 基底 `Surface` + App Bar `SurfaceContainer` + 导航 `SurfaceContainerLow`；层级仅靠 Tonal Surface 阶梯，无白高光边、无阴影 | 标题栏 + 导航无缝融入 `#202020` Mica Base（无框无标题栏分割线）；右侧主内容为独立抬起的 Layer 1 容器（`#272727`、8px 圆角、1px `rgba(255,255,255,0.06)` 描边 + 顶部微亮线） |
+  | 导航 | 展开态：`SecondaryContainer` 圆角指示器包裹整行；折叠态：仅包裹图标的 56×32 胶囊，文字居中在胶囊下方 | NavigationView：无外框铺在 Mica Base；选中项 `SubtleFill`（4px 圆角）+ 左侧 3px 宽、固定 16px 高（动画展开）Accent 竖条 |
+  | 页签 | Primary Tabs：透明底 + 全宽 1px `OutlineVariant` 分割线 + 3px 顶部圆角 `Primary` 激活指示条 | Pivot / Segmented：浅层底槽 + 选中项抬起 `ControlFill`（4px 圆角 + 1px 细描边 + 顶部高光）+ 底部居中 2px 短 Accent 指示条 |
+  | 开关 | 48×28 饱满：关 `SurfaceContainerHighest` + 2px `Outline` 描边 + 14px 圆点；开 `Primary` 填充 + 22px `OnPrimary` 圆点内嵌 `Check` 勾选图标，圆点平滑缩放 14↔22 | 40×20 修长：关透明轨道 + 1px 强描边 + 12px 中性圆点；开 `Accent` 填充 + 12px 深色圆点；Hover 圆点平滑放大 12→14 |
+  | 滑块 | M3 Expressive：8px 圆角粗轨道（激活 `Primary` / 未激活 `SurfaceContainerHighest`）+ 4×22 竖直药丸 Handle（左右 4px gap）+ 末端 4px Stop Indicator | 4px 细轨道 + 双层圆形 Thumb：18px 中性浅色外环 + 10px `Accent` 内芯（Hover 12px / 拖动 8px） |
+  | 输入框 | Outlined TextField：6px 圆角 + `Surface` 底 + 全周 1px `Outline`，聚焦全周 2px `Primary`；错误 `Error` | TextBox：4px 圆角 `ControlFill` + 1px 细描边 + 底部 1px `ControlStrongStroke` 强底边；聚焦仅底部变 2px `Accent` 激活条（不整体变蓝框） |
+  | 按钮与卡片 | 按钮 8~10 圆角，区分 Filled（`Primary`/`OnPrimary`）、Filled Tonal（`SecondaryContainer`/`OnSecondaryContainer`）、Outlined；Hover 8% / Pressed 12% 内容色状态层；卡片纯 Tonal 无高光 | 按钮 4px 圆角 + Control Elevation Border（1px 细描边 + 顶部 1px 微亮线）；卡片 Win11 SettingsCard（`#2C2C2C` + 1px 细描边 + 顶部高光，无黑阴影） |
 - **类 Windows 非模态行为**：
   - 位于 `WindowLayer.GameUI` 且 `absorbInputAroundWindow = false`、`forcePause = false`、`preventCameraMotion = false`：面板打开时不暂停游戏、不阻挡其他窗口与地图交互。
   - 点击其他窗口时按 `WindowStack` 规则由被点击窗口置前，本面板自动让位；再次点击本面板则重新置前；其他 `Dialog` / 浮窗层级窗口始终可正常交互。

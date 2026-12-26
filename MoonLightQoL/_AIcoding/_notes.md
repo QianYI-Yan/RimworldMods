@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.6.1
+- 版本：0.7.0
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -258,6 +258,13 @@
     - **Fluent 按钮质感**：`MD3Button` 与 `DrawMiniButton` 在 Fluent 下次要按钮为 1px `OutlineVariant` 细描边 + 顶部 1px `CardHighlight` 高光线（状态层内缩 1px 保留描边），强调按钮 Accent 填充 + 顶部 1px 微亮边；`DrawFluentTopHighlight` 改为 public 供 `MD3Text` 复用。
     - **图标资源**：`About/ModIcon.png`（128×128，复用 `Textures/UI/Commands/MLQ_OpenPanelIcon.png`）；`About/Preview.png`（640×360 16:9，System.Drawing 合成：深色渐变背景 + 左侧圆角微光描边主图标 + 右侧 `MoonLight QoL` 标题与核心特性副标题 + `RIMWORLD 1.7` 胶囊）；`About.xml` 增加 `<modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>`；`MoonLightQoLMod.DoSettingsWindowContents` 标题左侧绘制 28×28 主图标（`ContentFinder` 缓存，缺失时回退无图标）。
     - 版本：About / README / AssemblyInfo（0.6.1.0）/ notes 同步 0.6.1；`dotnet build ... -c Release` 0 警告 0 错误，`ModIcon.png` 128×128、`Preview.png` 640×360 校验通过。
+  - **v0.7.0 七组件 MD3 vs Fluent 2 结构级差异化**（按 m3.material.io / fluent2.microsoft.design 官方结构）：
+    - **Theme**：新增 `SecondaryContainer` / `OnSecondaryContainer`（含 `Custom*Hex` + `HexColorCache`、Fluent 值 `#323232` / `#FFFFFF`）、`LayerSurface`、`ControlFill` / `ControlStroke` / `ControlStrongStroke` / `SubtleFill` / `ControlHighlight`；Fluent `OutlineVariant` 收敛为 `rgba(255,255,255,0.06)`；`NavigationSurface` Fluent 回退 Mica Base（MD3 = `SurfaceContainerLow`）、`TitleBarSurface` Fluent = Mica Base（MD3 = `SurfaceContainer`）；`InputCornerRadius` MD3 6f / Fluent 4f。
+    - **窗口骨架与导航**：`PanelContentUI.DrawPanelContent` Fluent 下在右侧主内容绘制独立 Layer 1 容器（`#272727` + 0.06 描边 + 顶部高光线）并给页面加 `FluentLayerPadding(14)` 内边距；`DrawNavigation` MD3 为无边框 `SurfaceContainerLow` 圆角容器、Fluent 不画容器直接铺 Mica Base；`DrawNavItem` MD3 展开态 `SecondaryContainer` 整行指示器 / 折叠态 56×32 胶囊只包图标 + 文字在下方，Fluent 为 `SubtleFill` 4px 圆角 + 左侧 3px×固定 16px 高（随 active 0→16 展开）Accent 竖条；`MoonLightQoLPanel` 标题栏分割线仅 MD3 绘制，`DrawUiStyleToggle` 按风格使用 `SurfaceContainerHigh`/`ControlFill` + 描边 + 状态层 + Fluent 顶部高光。
+    - **页签**：`PanelManyCatsPage.DrawManyCatsTab` MD3 改为 Primary Tabs（透明底 + 全宽 1px `OutlineVariant` 分割线 + 3px `Primary` 激活条，按 `Text.CalcSize` 测量文字宽度）；Fluent 改为底槽（`Surface` 6px 圆角）+ 选中项抬起 `ControlFill`（4px 圆角 + 1px 描边 + 顶部高光）+ 底部居中 2px 短 Accent 指示条。
+    - **控件**（`MD3Widgets` / `MD3Text`）：`DrawCard`/`DrawSurfaceCard`/`DrawSurfaceTile` MD3 改为纯 Tonal 无描边无阴影，Fluent 保留 1px 0.06 描边 + 顶部高光；`MD3ToggleSwitch` MD3 48×28（关 `SurfaceContainerHighest` + 2px `Outline` + 14px 圆点；开 `Primary` + 22px `OnPrimary` 圆点内嵌 `PanelGlyphs.Check`，圆点与位置平滑过渡），Fluent 40×20（透明轨道 + 1px 强描边 + 12px 圆点，开 `Accent` + 深色圆点，Hover 12→14）；`MD3Slider` MD3 Expressive（8px 轨道 + 4×22 药丸 Handle + 4px gap + 4px Stop Indicator），Fluent 4px 轨道 + 18px 外环 + 10/12/8 内芯；`MD3Button` MD3 Filled / Filled Tonal，Fluent 4px + 描边 + 顶部高光；`DrawMiniButton` MD3 Outlined（Surface + Outline + Primary 文字），Fluent 标准控件；`MD3TextField` MD3 6px Outlined（1px→聚焦 2px Primary，Error），Fluent ControlFill + 1px 细描边 + 底部强底边（聚焦/错误仅底 2px）；`MD3NumberField` 同步双风格；`MD3SegmentSlider` 未激活轨道改 `SurfaceContainerHighest`。
+    - **调用点**：开关轨道加宽后 `PanelFeaturesPage` / `PanelStoragePage` / `PanelManyCatsRows` 的开关矩形 46→52 并同步文字预留（76→82 / labelWidth）；`PanelPoliciesPage` 指标总卡 MD3 改 `SecondaryContainer` / `OnSecondaryContainer`（Fluent 为 `SurfaceContainerHigh` + `Primary` 文字），条目 chip 选中态改 `SecondaryContainer`（Fluent `ControlFill`）。
+    - 版本 About / README / AssemblyInfo（0.7.0.0）/ notes 同步 0.7.0；`dotnet build ... -c Release` 0 警告 0 错误。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

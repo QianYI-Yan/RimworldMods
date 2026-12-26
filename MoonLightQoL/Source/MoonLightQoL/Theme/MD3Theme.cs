@@ -16,6 +16,8 @@ namespace MoonLightQoL.Theme
         public static readonly Color DefaultOnPrimary = new Color32(0, 20, 33, 255);
         public static readonly Color DefaultPrimaryContainer = new Color32(0, 74, 110, 255);
         public static readonly Color DefaultOnPrimaryContainer = new Color32(205, 238, 255, 255);
+        public static readonly Color DefaultSecondaryContainer = new Color32(38, 72, 92, 255);
+        public static readonly Color DefaultOnSecondaryContainer = new Color32(190, 232, 245, 255);
         public static readonly Color DefaultSurface = new Color32(22, 24, 33, 255);
         public static readonly Color DefaultSurfaceContainerLowest = new Color32(14, 16, 23, 255);
         public static readonly Color DefaultSurfaceContainerLow = new Color32(25, 27, 38, 255);
@@ -47,8 +49,15 @@ namespace MoonLightQoL.Theme
         private static readonly Color FluentOnPrimaryContainer = new Color32(166, 232, 255, 255);
         private static readonly Color FluentOnSurface = new Color32(255, 255, 255, 255);
         private static readonly Color FluentOnSurfaceVariant = new Color32(207, 207, 207, 255);         // #CFCFCF
+        private static readonly Color FluentSecondaryContainer = new Color32(50, 50, 50, 255);         // #323232
+        private static readonly Color FluentOnSecondaryContainer = new Color32(255, 255, 255, 255);
         private static readonly Color FluentOutline = new Color(1f, 1f, 1f, 0.14f);
-        private static readonly Color FluentOutlineVariant = new Color(1f, 1f, 1f, 0.08f);             // rgba(255,255,255,0.08)
+        private static readonly Color FluentOutlineVariant = new Color(1f, 1f, 1f, 0.06f);             // rgba(255,255,255,0.06)
+        private static readonly Color FluentControlFill = new Color32(50, 50, 50, 255);                 // ControlFill #323232
+        private static readonly Color FluentControlStroke = new Color(1f, 1f, 1f, 0.07f);
+        private static readonly Color FluentControlStrongStroke = new Color(1f, 1f, 1f, 0.45f);
+        private static readonly Color FluentSubtleFill = new Color(1f, 1f, 1f, 0.06f);
+        private static readonly Color FluentControlHighlight = new Color(1f, 1f, 1f, 0.08f);
         private static readonly Color FluentDisabledText = new Color32(122, 122, 122, 255);             // #7A7A7A
         private static readonly Color FluentError = new Color32(255, 153, 164, 255);
         private static readonly Color FluentOnError = new Color32(0, 0, 0, 255);
@@ -64,6 +73,8 @@ namespace MoonLightQoL.Theme
         public static string CustomOnPrimaryHex;
         public static string CustomPrimaryContainerHex;
         public static string CustomOnPrimaryContainerHex;
+        public static string CustomSecondaryContainerHex;
+        public static string CustomOnSecondaryContainerHex;
         public static string CustomSurfaceHex;
         public static string CustomSurfaceContainerLowestHex;
         public static string CustomSurfaceContainerLowHex;
@@ -97,6 +108,8 @@ namespace MoonLightQoL.Theme
         public static Color OnPrimary => IsFluent ? FluentOnPrimary : onPrimaryCache.Get(CustomOnPrimaryHex, DefaultOnPrimary);
         public static Color PrimaryContainer => IsFluent ? FluentPrimaryContainer : primaryContainerCache.Get(CustomPrimaryContainerHex, DefaultPrimaryContainer);
         public static Color OnPrimaryContainer => IsFluent ? FluentOnPrimaryContainer : onPrimaryContainerCache.Get(CustomOnPrimaryContainerHex, DefaultOnPrimaryContainer);
+        public static Color SecondaryContainer => IsFluent ? FluentSecondaryContainer : secondaryContainerCache.Get(CustomSecondaryContainerHex, DefaultSecondaryContainer);
+        public static Color OnSecondaryContainer => IsFluent ? FluentOnSecondaryContainer : onSecondaryContainerCache.Get(CustomOnSecondaryContainerHex, DefaultOnSecondaryContainer);
         public static Color Surface => IsFluent ? FluentSurface : surfaceCache.Get(CustomSurfaceHex, DefaultSurface);
         public static Color SurfaceContainerLowest => IsFluent ? FluentSurfaceContainerLowest : surfaceContainerLowestCache.Get(CustomSurfaceContainerLowestHex, DefaultSurfaceContainerLowest);
         public static Color SurfaceContainerLow => IsFluent ? FluentSurfaceContainerLow : surfaceContainerLowCache.Get(CustomSurfaceContainerLowHex, DefaultSurfaceContainerLow);
@@ -133,9 +146,20 @@ namespace MoonLightQoL.Theme
             }
         }
 
-        public static Color NavigationSurface => IsFluent ? SurfaceContainerLow : SurfaceContainer;
-        public static Color TitleBarSurface => IsFluent ? SurfaceContainerLow : SurfaceContainerHigh;
+        // ── Shell / Layer 结构 Token ──
+        // MD3：窗口基底 Surface + 导航栏 SurfaceContainerLow + App Bar SurfaceContainer（无白色高光线）。
+        // Fluent：窗口与导航共用 Mica Base Surface(#202020)，右侧主内容为独立 Layer 1（SurfaceContainerLow #272727）。
+        public static Color NavigationSurface => IsFluent ? FluentSurface : SurfaceContainerLow;
+        public static Color TitleBarSurface => IsFluent ? FluentSurface : SurfaceContainer;
+        public static Color LayerSurface => IsFluent ? FluentSurfaceContainerLow : Surface;
         public static Color CardHighlight => FluentCardHighlight;
+
+        // ── WinUI 3 Control Token（MD3 下回退为对应 M3 Token）──
+        public static Color ControlFill => IsFluent ? FluentControlFill : SurfaceContainerHigh;
+        public static Color ControlStroke => IsFluent ? FluentControlStroke : Outline;
+        public static Color ControlStrongStroke => IsFluent ? FluentControlStrongStroke : OnSurfaceVariant;
+        public static Color SubtleFill => FluentSubtleFill;
+        public static Color ControlHighlight => FluentControlHighlight;
 
         public static Color Shadow
         {
@@ -145,7 +169,7 @@ namespace MoonLightQoL.Theme
                 {
                     return FluentShadow;
                 }
-                // 深色 M3 主要靠 Surface 阶梯 + OutlineVariant 描边区分层级，弱化阴影。
+                // 深色 M3 完全靠 Surface 阶梯区分层级，仅保留极弱窗口投影。
                 Color c = shadowCache.Get(CustomShadowHex, DefaultShadow);
                 c.a = 0.18f;
                 return c;
@@ -223,6 +247,8 @@ namespace MoonLightQoL.Theme
         private static readonly HexColorCache onPrimaryCache = new HexColorCache();
         private static readonly HexColorCache primaryContainerCache = new HexColorCache();
         private static readonly HexColorCache onPrimaryContainerCache = new HexColorCache();
+        private static readonly HexColorCache secondaryContainerCache = new HexColorCache();
+        private static readonly HexColorCache onSecondaryContainerCache = new HexColorCache();
         private static readonly HexColorCache surfaceCache = new HexColorCache();
         private static readonly HexColorCache surfaceContainerLowestCache = new HexColorCache();
         private static readonly HexColorCache surfaceContainerLowCache = new HexColorCache();
@@ -277,11 +303,11 @@ namespace MoonLightQoL.Theme
             }
         }
 
-        // ── Shape Scale（MD3：卡片 12 / 弹窗 16 / 按钮 8~10 紧凑圆角 / 输入 8；Fluent：窗口 8 / 卡片 8 / 按钮与输入 4）──
+        // ── Shape Scale（MD3：卡片 12 / 弹窗 16 / 按钮 8~10 紧凑圆角 / 输入 6；Fluent：窗口 8 / 卡片 8 / 按钮与输入 4）──
         public static float WindowCornerRadius => IsFluent ? 8f : 12f;
         public static float CardCornerRadius => IsFluent ? 8f : 12f;
         public static float DialogCornerRadius => IsFluent ? 8f : 16f;
-        public static float InputCornerRadius => IsFluent ? 4f : 8f;
+        public static float InputCornerRadius => IsFluent ? 4f : 6f;
         public static float ControlCornerRadius => IsFluent ? 4f : 8f;
         public static float NavItemCornerRadius => IsFluent ? 4f : 12f;
         public static float ButtonCornerRadius(float height) => IsFluent ? 4f : (height <= 26f ? 8f : 10f);

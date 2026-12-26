@@ -45,7 +45,7 @@ namespace MoonLightQoL.UI
                     return ManyCatsRowPadY * 2f + ManyCatsButtonHeight + descriptionExtra;
                 case ManyCatsRowKind.Bool:
                 {
-                    float labelWidth = Mathf.Max(40f, innerWidth - 46f - 14f - 12f);
+                    float labelWidth = Mathf.Max(40f, innerWidth - 52f - 14f - 12f);
                     float topHeight = Mathf.Max(ManyCatsControlHeight, CalcWrappedHeight(GetManyCatsLabel(row), labelWidth));
                     return ManyCatsRowPadY * 2f + topHeight + descriptionExtra;
                 }
@@ -165,14 +165,14 @@ namespace MoonLightQoL.UI
             MD3Widgets.DrawSurfaceTile(rect, rowSurface, 8f);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(40f, rect.width - ManyCatsRowPadX * 2f);
-            float labelWidth = Mathf.Max(40f, innerWidth - 46f - 14f - 12f);
+            float labelWidth = Mathf.Max(40f, innerWidth - 52f - 14f - 12f);
             string label = GetManyCatsLabel(row);
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(ManyCatsControlHeight, labelHeight);
             DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, MD3Theme.OnSurface, GameFont.Small);
 
-            Rect toggleRect = new Rect(rect.xMax - ManyCatsRowPadX - 46f, topY + (topHeight - ManyCatsControlHeight) * 0.5f, 46f, ManyCatsControlHeight);
+            Rect toggleRect = new Rect(rect.xMax - ManyCatsRowPadX - 52f, topY + (topHeight - ManyCatsControlHeight) * 0.5f, 52f, ManyCatsControlHeight);
             bool newValue = MD3Widgets.MD3ToggleSwitch(toggleRect, value, animBase + 1, rowSurface);
             if (newValue != value)
             {
