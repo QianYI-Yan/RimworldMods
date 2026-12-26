@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.7.0
+- 版本：0.7.1
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -266,11 +266,15 @@
     - **调用点**：开关轨道加宽后 `PanelFeaturesPage` / `PanelStoragePage` / `PanelManyCatsRows` 的开关矩形 46→52 并同步文字预留（76→82 / labelWidth）；`PanelPoliciesPage` 指标总卡 MD3 改 `SecondaryContainer` / `OnSecondaryContainer`（Fluent 为 `SurfaceContainerHigh` + `Primary` 文字），条目 chip 选中态改 `SecondaryContainer`（Fluent `ControlFill`）。
     - 版本 About / README / AssemblyInfo（0.7.0.0）/ notes 同步 0.7.0；`dotnet build ... -c Release` 0 警告 0 错误。
   - **0.7.0 后续重构（版本号保持 0.7.0，不 bump）**：
-    - **版本号规则（永久生效）**：日常重构、UI 迭代、文案优化、单个补丁增删一律不自行提升版本号，仅在明确要求发布新版本时才更新 About / AssemblyInfo / README。
+    - **版本号规则（永久生效，第 6 轮修正）**：日常小提交、重构、文案或图片微调允许更新最后一位（`PATCH +1`，如 0.7.0 → 0.7.1），并同步 `About.xml` / `AssemblyInfo.cs` / `README.md`；禁止频繁进 `MINOR` 位（`0.x.0`），仅成体系的大功能发版或明确要求时才进 MINOR。
     - **删除堆叠 75 补强**：移除 `ManyCats/Patch_ManyCats_ChunkStackBypass.cs` 与 `MoonLightQoLMod` 中的 `Install` 调用、csproj 条目；`PanelManyCatsCatalog` 保留 `enableChunkStacking75` 开关（去 `extraTooltipKey`）及 `ManyCatsBridge.Actions.cs` 原版 `ApplyCurrentSettingToDefs` 刷新；删除本地化键 `MLQ.ManyCatsChunkEnhanceNote`；About / README 移除相关描述。
     - **三级字号与文本精简**：新增 `UiText` 分级辅助（`DrawPageTitle` Medium；`DrawSectionTitle` / `DrawBody` Small；`DrawCaption` / `DrawWrappedCaption` / `DrawClampedCaption` Tiny + OnSurfaceVariant；`ClampToLines` 带缓存截断）；`MLQ.PolicyCardDesc` / `StorageCardDesc` / `FeaturesDesc` / `ManyCatsDesc` 精简为 1 句摘要并以 Tiny 绘制；新增 `MLQ.PoliciesDetailTip` / `StorageDetailTip` / `FeaturesDetailTip` / `ManyCatsDetailTip` 收纳原长说明，各页标题右侧新增紧凑「?」信息徽章（`PanelContentUI.DrawPageTitleWithInfo` + `DrawInfoBadge`）；精简 `MLQ.StorageInfoBody` / `MLQ.FeaturesNote` 并以 Tiny 绘制；卡片/分组标题（Policy 分类头、Storage 卡片标题、ManyCats 分组头）降为 Small；Policy 空态/错误、Storage 状态/说明、Features 说明、ManyCats 命中数/空态与行内说明改 Tiny；ManyCats 行内说明最多常显 2 行（`Text.LineHeightOf(GameFont.Tiny) * 2f`，超长截断加 `...`），整张设置卡片 `TooltipHandler.TipRegion` 显示完整说明；ManyCats Info 行改 Tiny。
     - **UiKit 抽离（零业务依赖）**：新建 `Source/MoonLightQoL/UiKit/`：`Core/` 含 `UiStyleKind`、`UiThemeTokens`、`IUiStyleRenderer`、`UiTheme`（CurrentStyle / Tokens / Renderer + Token 快捷访问）、`UiDrawPrimitives`（圆角/描边/高光/滚动条/勾选图标/透明文本框样式）、`UiWidgets`（纯转发 Facade + TextField/NumberField 输入交互）、`UiText`、`UiAnim`、`Dialog_UiConfirm`；`Styles/Material3/` 含 `Material3Theme`（默认水影蓝色板 + Custom*Hex 注入与 HexColorCache + FromHex）与 `Material3Renderer`；`Styles/Fluent2/` 含 `Fluent2Theme` 与 `Fluent2Renderer`。完整保留 0.7.0 的 7 项 MD3 vs Fluent 2 结构差异（Shell/Layer 1、导航、页签、开关、滑块、输入框、按钮与卡片）；业务 UI 全部改用 `MoonLightQoL.UiKit.Core`，风格分支收敛进渲染器（含 Metrics 高亮、Tab、Nav、TitleBar 分割线与风格切换按钮、Chip 选中色 `SelectionFill`）。删除旧 `Theme/MD3Theme.cs`、`UI/MD3Widgets.cs`、`UI/MD3Text.cs`、`UI/UiAnim.cs`、`UI/Dialog_MD3Confirm.cs`；`MoonLightQoLMod.ApplyUiStyleFromSettings()` 在启动与 `ToggleUiStyle()` 时同步 `UiTheme.SetStyle(...)`；`uiStyle` 持久化字段与 `"MD3"` / `"Fluent"` 序列化值保持兼容。
     - 验证：`dotnet build Source\MoonLightQoL\MoonLightQoL.csproj -c Release` 0 警告 0 错误；中英 Keyed 各 135 键且键集完全一致；`UiKit/` 无 Policies/Storage/ManyCats/MoonLightQoLMod/MoonLightQoLSettings 引用；版本号保持 0.7.0。
+  - **v0.7.1 Preview 副标题重绘 + PATCH 版本规则**：
+    - `About/Preview.png`（640×360）仅重绘第二条副标题：保留原深色渐变背景、左侧圆角猫耳头像及青蓝微光描边、`MoonLight QoL` 标题 / 蓝色下划线 / `RIMWORLD 1.7` 徽章与底部分割线；副标题第二行由 `ManyCats Toolbox · MD3 / Fluent UI` 改为 `QoL Features · MD3 / Fluent UI`（第一行保持 `Default Policies · Storage Reset`），文案不再提及 ManyCats Toolbox。重绘方式：按原图背景渐变重建旧文字区域，再用 Segoe UI 16px Regular + 原字色 (195,202,218) 重排新文字，与原第一行风格一致。
+    - 版本号按修正后规则更新 PATCH：`About.xml` / `AssemblyInfo.cs`（0.7.1.0）/ README / notes 同步 0.7.1；MINOR 位仅在成体系大功能发版或明确要求时提升。
+    - 验证：`dotnet build Source\MoonLightQoL\MoonLightQoL.csproj -c Release` 0 警告 0 错误；`Preview.png` 640×360、`About.xml` XML 合法。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

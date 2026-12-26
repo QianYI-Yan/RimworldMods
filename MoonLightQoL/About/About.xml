@@ -5,7 +5,7 @@
   <packageId>yintx.deepseek.moonlightqol</packageId>
   <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
   <modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>
-  <modVersion>0.7.0</modVersion>
+  <modVersion>0.7.1</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
