@@ -115,6 +115,18 @@ namespace YourMod.UiKit.Core
                 textHeight = UiText.CalcWrappedHeight(displayText, textWidth, GameFont.Small);
                 tipHeight = textHeight + padding * 2f;
             }
+            string tipText = displayText;
+            float maxTipHeight = Mathf.Max(120f, Mathf.Min(bounds.height - 8f, Verse.UI.screenHeight - 24f));
+            if (tipHeight > maxTipHeight)
+            {
+                tipHeight = maxTipHeight;
+                textHeight = Mathf.Max(1f, tipHeight - padding * 2f);
+                float lineHeight = Mathf.Max(1f, Text.LineHeightOf(GameFont.Small));
+                int maxLines = Mathf.Max(1, Mathf.FloorToInt((textHeight + 0.01f) / lineHeight));
+                tipText = UiText.ClampToLines(displayText, textWidth, GameFont.Small, maxLines);
+                textHeight = Mathf.Min(textHeight, UiText.CalcWrappedHeight(tipText, textWidth, GameFont.Small));
+                tipHeight = textHeight + padding * 2f;
+            }
 
             Vector2 mouse = Event.current.mousePosition;
             float x = mouse.x + 14f;
@@ -159,7 +171,7 @@ namespace YourMod.UiKit.Core
             textColor.a *= shownAlpha;
             UiText.DrawLabel(
                 new Rect(tipRect.x + padding, tipRect.y + padding, textWidth, textHeight),
-                displayText,
+                tipText,
                 textColor,
                 TextAnchor.UpperLeft,
                 GameFont.Small,

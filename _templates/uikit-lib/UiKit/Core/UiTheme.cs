@@ -104,6 +104,7 @@ namespace YourMod.UiKit.Core
         public static float BodyPadding => Tokens.BodyPadding;
         public static float NavContentGap => Tokens.NavContentGap;
         public static float LeftInset => Tokens.LeftInset;
+        public static float NavItemHorizontalInset => Tokens.NavItemHorizontalInset;
         public static float ToggleReserveWidth => Tokens.ToggleReserveWidth;
 
         public static float ButtonCornerRadius(float height)
