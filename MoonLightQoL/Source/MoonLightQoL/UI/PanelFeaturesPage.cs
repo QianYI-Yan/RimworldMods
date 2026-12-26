@@ -29,7 +29,7 @@ namespace MoonLightQoL.UI
         private void DrawFeaturesContent(Rect viewRect)
         {
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
-            float gap = 10f;
+            float gap = 12f;
             string[] labelKeys =
             {
                 "MLQ.FeatureDisablePseudoTranslation",
@@ -127,9 +127,14 @@ namespace MoonLightQoL.UI
             return 1;
         }
 
+        private static float FeatureToggleWidth(float innerWidth)
+        {
+            return Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth - 120f));
+        }
+
         private static float FeatureLabelWidth(float innerWidth)
         {
-            return Mathf.Max(40f, innerWidth - 82f);
+            return Mathf.Max(40f, innerWidth - FeatureToggleWidth(innerWidth) - 44f);
         }
 
         private float MeasureFeatureToggleRowHeight(string labelKey, float innerWidth)
@@ -159,16 +164,27 @@ namespace MoonLightQoL.UI
             float toggleRowHeight = Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
             Rect row = new Rect(innerX, y, innerWidth, toggleRowHeight);
             UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            int rowAnimId = 76200 + Mathf.Max(0, switchId - 76010);
+            float rowHover = UiAnim.State(rowAnimId, Mouse.IsOver(row), 22f);
+            float rowPressed = UiAnim.State(rowAnimId + 10, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
+            UiWidgets.DrawInteractiveHover(row, 10f, rowHover, rowPressed);
+            float toggleWidth = FeatureToggleWidth(innerWidth);
             DrawWrappedText(
-                row.x + 14f,
+                row.x + 16f,
                 row.y + (row.height - labelHeight) * 0.5f,
                 labelWidth,
                 label,
                 UiTheme.OnSurface,
                 GameFont.Small);
 
-            Rect toggleRect = new Rect(row.xMax - 14f - 52f, row.y + (row.height - 32f) * 0.5f, 52f, 32f);
-            value = UiWidgets.ToggleSwitch(toggleRect, value, switchId, UiTheme.SurfaceContainerHigh);
+            Rect toggleRect = new Rect(row.xMax - 16f - toggleWidth, row.y + (row.height - 32f) * 0.5f, toggleWidth, 32f);
+            value = UiWidgets.ToggleSwitch(
+                toggleRect,
+                value,
+                switchId,
+                UiTheme.SurfaceContainerHigh,
+                "MLQ.ToggleOn".Translate(),
+                "MLQ.ToggleOff".Translate());
             y += toggleRowHeight + 8f;
 
             UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, UiText.CalcCaptionHeight(descKey.Translate(), innerWidth)), descKey.Translate());

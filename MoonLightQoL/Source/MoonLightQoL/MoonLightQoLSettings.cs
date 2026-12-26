@@ -6,7 +6,7 @@ namespace MoonLightQoL
     public enum UiVisualStyle
     {
         MaterialDesign3 = 0,
-        FluentDesign = 1
+        Windows10Dark = 1
     }
 
     public class MoonLightQoLSettings : ModSettings
@@ -22,16 +22,20 @@ namespace MoonLightQoL
         {
             get
             {
-                if (string.Equals(uiStyle, "Fluent", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(uiStyle, "FluentDesign", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(uiStyle, "Win10", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uiStyle, "Windows10", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uiStyle, "Windows10Dark", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uiStyle, "Fluent", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uiStyle, "FluentDesign", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uiStyle, "Fluent2", StringComparison.OrdinalIgnoreCase))
                 {
-                    return UiVisualStyle.FluentDesign;
+                    return UiVisualStyle.Windows10Dark;
                 }
                 return UiVisualStyle.MaterialDesign3;
             }
             set
             {
-                uiStyle = value == UiVisualStyle.FluentDesign ? "Fluent" : "MD3";
+                uiStyle = value == UiVisualStyle.Windows10Dark ? "Win10" : "MD3";
             }
         }
 

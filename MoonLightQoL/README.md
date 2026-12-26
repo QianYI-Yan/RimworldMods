@@ -1,9 +1,9 @@
 # MoonLight QoL
 
-MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与好多猫工具箱自动适配设置，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Fluent Design 2 双风格的独立游戏内面板。
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与好多猫工具箱自动适配设置，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.1
+- 模组版本：0.7.2
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -37,7 +37,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 - 面板顶部指标条显示合计数量与各类型数量；每类型独立卡片内列出全部实际生成的方案名称（大屏下按双列排列）。
 - 可逐条点击勾选，也可按类型「全选 / 清空」或全局「全选 / 全不选」；「刷新列表」会重新扫描当前游戏数据。
-- 「插入所选方案」仅追加已勾选条目；「插入全部方案」会先弹出 MD3 二次确认（显示将追加的总数并说明命名 / 不改已有方案），确认后才追加全部条目。
+- 「插入所选方案」仅追加已勾选条目；「插入全部方案」会先弹出主题化二次确认（显示将追加的总数并说明命名 / 不改已有方案），确认后才追加全部条目。
 - 插入时按「着装 → 食物 → 用药 → 阅读」顺序，将方案通过目标数据库的 `MakeNew*()` 分配到新 id 并追加到列表底部，再用虚方法 `CopyFrom()` 复制筛选 / 用药配置（`ReadingPolicy` 在源侧空筛选时有字段兜底）。
 - **命名规则（仅作用于本模组本次插入的方案）**：
   - 基础名为模板原本地化 `label`，尾部追加 `（default）`（若已以 `（default）` 结尾则不重复）；超长基础名按共享上限 `MaxPolicyNameLength` 预截断，保证最终名称在改名框内可编辑。
@@ -89,19 +89,20 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 ### 5. 游戏内自由面板
 
 - **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
-- **外观**：仿 Windows 桌面窗口：圆角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换胶囊与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。MD3 模式标题栏与内容区之间保留细分割线；Fluent 模式标题栏与导航无缝融入 Mica Base，不画标题栏底色条与分割线。
+- **外观**：仿 Windows 桌面窗口：圆角 / 直角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换按钮与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。MD3 模式标题栏与内容区之间保留细分割线；Win10 模式标题栏收紧为 36f，右上角三按钮齐边贴顶为直角 46×32（关闭悬停平滑过渡为 #E81123 Windows 红 + 白图标）。
 - **双界面风格（标题栏一键切换，写入 ModSettings）**：
-  两套风格都以官方文档为准则做**结构级**区分（不只是换色 + 调圆角）。样式层独立为 `Source/MoonLightQoL/UiKit/`（零业务依赖）：`Core/UiTheme` 持有 `UiStyleKind`、`UiThemeTokens` 与 `IUiStyleRenderer`；`Styles/Material3` 与 `Styles/Fluent2` 各自提供色板 Token 与渲染器；业务页面只调用 `UiWidgets` / `UiText` / `UiTheme` / `UiAnim` / `Dialog_UiConfirm`，不再包含任何风格分支判断：
+  两套风格都以官方文档为准则做**结构级**区分（不只是换色 + 调圆角）。样式层独立为 `Source/MoonLightQoL/UiKit/`（零业务依赖）：`Core/UiTheme` 持有 `UiStyleKind`、`UiThemeTokens` 与 `IUiStyleRenderer`；`Styles/Material3` 与 `Styles/Win10` 各自提供色板 Token 与渲染器；业务页面只调用 `UiWidgets` / `UiText` / `UiTheme` / `UiAnim` / `UiTooltip` / `Dialog_UiConfirm`，不再包含任何风格分支判断（`uiStyle` 持久化兼容旧值 `Fluent` / `FluentDesign` / `Fluent2`，新值写入 `Win10`）：
 
-  | 组件 | Material Design 3 | Fluent Design 2 / WinUI 3 |
-  |------|--------------------|---------------------------|
-  | 窗口骨架 | 基底 `Surface` + App Bar `SurfaceContainer` + 导航 `SurfaceContainerLow`；层级仅靠 Tonal Surface 阶梯，无白高光边、无阴影 | 标题栏 + 导航无缝融入 `#202020` Mica Base（无框无标题栏分割线）；右侧主内容为独立抬起的 Layer 1 容器（`#272727`、8px 圆角、1px `rgba(255,255,255,0.06)` 描边 + 顶部微亮线） |
-  | 导航 | 展开态：`SecondaryContainer` 圆角指示器包裹整行；折叠态：仅包裹图标的 56×32 胶囊，文字居中在胶囊下方 | NavigationView：无外框铺在 Mica Base；选中项 `SubtleFill`（4px 圆角）+ 左侧 3px 宽、固定 16px 高（动画展开）Accent 竖条 |
-  | 页签 | Primary Tabs：透明底 + 全宽 1px `OutlineVariant` 分割线 + 3px 顶部圆角 `Primary` 激活指示条 | Pivot / Segmented：浅层底槽 + 选中项抬起 `ControlFill`（4px 圆角 + 1px 细描边 + 顶部高光）+ 底部居中 2px 短 Accent 指示条 |
-  | 开关 | 48×28 饱满：关 `SurfaceContainerHighest` + 2px `Outline` 描边 + 14px 圆点；开 `Primary` 填充 + 22px `OnPrimary` 圆点内嵌 `Check` 勾选图标，圆点平滑缩放 14↔22 | 40×20 修长：关透明轨道 + 1px 强描边 + 12px 中性圆点；开 `Accent` 填充 + 12px 深色圆点；Hover 圆点平滑放大 12→14 |
-  | 滑块 | M3 Expressive：8px 圆角粗轨道（激活 `Primary` / 未激活 `SurfaceContainerHighest`）+ 4×22 竖直药丸 Handle（左右 4px gap）+ 末端 4px Stop Indicator | 4px 细轨道 + 双层圆形 Thumb：18px 中性浅色外环 + 10px `Accent` 内芯（Hover 12px / 拖动 8px） |
-  | 输入框 | Outlined TextField：6px 圆角 + `Surface` 底 + 全周 1px `Outline`，聚焦全周 2px `Primary`；错误 `Error` | TextBox：4px 圆角 `ControlFill` + 1px 细描边 + 底部 1px `ControlStrongStroke` 强底边；聚焦仅底部变 2px `Accent` 激活条（不整体变蓝框） |
-  | 按钮与卡片 | 按钮 8~10 圆角，区分 Filled（`Primary`/`OnPrimary`）、Filled Tonal（`SecondaryContainer`/`OnSecondaryContainer`）、Outlined；Hover 8% / Pressed 12% 内容色状态层；卡片纯 Tonal 无高光 | 按钮 4px 圆角 + Control Elevation Border（1px 细描边 + 顶部 1px 微亮线）；卡片 Win11 SettingsCard（`#2C2C2C` + 1px 细描边 + 顶部高光，无黑阴影） |
+  | 组件 | Material Design 3 | Windows 10 Dark（UWP / Fluent 1） |
+  |------|--------------------|------------------------------------|
+  | 窗口骨架 | 基底 `Surface` + App Bar `SurfaceContainer` + 导航 `SurfaceContainerLow`；层级仅靠 Tonal Surface 阶梯，无白高光边、无阴影 | 全直角 0f 几何；标题栏与左侧导航全高纯平 `#1F1F1F`，右侧主内容 `#0C0C0C` / `#121212` 纯净平面（无圆角嵌套容器），以 1px `rgba(255,255,255,0.08)` 清晰分割线分层；短标题栏 36f + 齐边贴顶 46×32 直角三按钮 |
+  | 导航 | 展开态：`SecondaryContainer` 圆角指示器包裹整行；折叠态：仅包裹图标的 56×32 胶囊，文字居中在胶囊下方；选中指示器跨项垂直滑动 | 左侧全高 `#1F1F1F`；选中项左侧紧贴边缘 3×24px 锐利 Accent 竖条 + `#2D2D2D` 扁平底色（指示器跨项垂直滑动）；hover 带 Reveal 感浅填充 + 1px 微亮描边 |
+  | 页签 | Primary Tabs：透明底 + 全宽 1px `OutlineVariant` 分割线 + 3px 顶部圆角 `Primary` 激活指示条（水平滑动） | 无边框 Win10 Pivot 页签头（无分段灰底槽）+ 选中底部 2px 锐利 Accent 下划线（水平滑动） |
+  | 开关 | 48×28 饱满：关 `SurfaceContainerHighest` + 2px `Outline` 描边 + 14px 圆点；开 `Primary` 填充 + 22px `OnPrimary` 圆点内嵌 `Check` 勾选图标，圆点平滑缩放 14↔22 | 44×20 胶囊轮廓：关 2px 描边 + 10px 圆形滑块；开 Accent `#0078D7` 实心 + 10px 滑块；空间充足时旁侧显示本地化「开 / 关（On / Off）」 |
+  | 滑块 | M3 Expressive：8px 圆角粗轨道（激活 `Primary` / 未激活 `SurfaceContainerHighest`）+ 4×22 竖直药丸 Handle（左右 4px gap）+ 末端 4px Stop Indicator | 2px 利落横轨 + 8×24 锐利竖条手柄（hover 提亮为纯白） |
+  | 输入框 | Outlined TextField：6px 圆角 + `Surface` 底 + 全周 1px `Outline`，聚焦全周 2px `Primary`；错误 `Error` | 直角 2px 全边框（静息 `rgba(255,255,255,0.40)`、hover `#FFFFFF`、focus Accent）+ `#141414` 底色（非 Win11 仅底线焦点条） |
+  | 按钮与卡片 | 按钮 8~10 圆角，区分 Filled（`Primary`/`OnPrimary`）、Filled Tonal（`SecondaryContainer`/`OnSecondaryContainer`）、Outlined；Hover 8% / Pressed 12% 内容色状态层；卡片纯 Tonal 无高光 | 按钮直角 `#333333` 实心 + hover 2px Reveal 亮边 `rgba(255,255,255,0.45)`，强调按钮 `#0078D7` + 按下加深；卡片 `#121212` 扁平 1px 细描边（无顶部高光、无黑阴影）；滚动条直角细条（静息 6px，hover / 拖动平滑展开 10px） |
+  | Tooltip / 菜单 | 8f 圆角柔和阴影深色卡片 + OnSurface 文字；系统菜单圆角卡片 + 状态层 hover | 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影；系统菜单 `#2B2B2B` + `#454545` 描边 + Accent hover |
 - **类 Windows 非模态行为**：
   - 位于 `WindowLayer.GameUI` 且 `absorbInputAroundWindow = false`、`forcePause = false`、`preventCameraMotion = false`：面板打开时不暂停游戏、不阻挡其他窗口与地图交互。
   - 点击其他窗口时按 `WindowStack` 规则由被点击窗口置前，本面板自动让位；再次点击本面板则重新置前；其他 `Dialog` / 浮窗层级窗口始终可正常交互。
@@ -111,16 +112,18 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 缩放指示器使用 Windows 系统默认缩放光标（Waylith `SystemCursor`：`EwResize` / `NsResize` / `NwseResize` / `NeswResize`），不再使用自绘光标纹理；光标只在可见窗口矩形内的边框带（6px）与角落命中区（12px）亮起，命中区域与实际开始缩放的区域完全一致，标题栏按钮实际矩形内不触发缩放。恢复自定义光标前会清除 Unity 光标缓存，避免 Waylith 系统光标与缓存不同步导致缩放光标卡住不恢复。
   - 最小化折叠为仅标题栏，可点击标题栏按钮或双击标题栏恢复；收起状态下仍可拖动标题栏移动，并可拖动左右边缘横向调整宽度（保持收起高度）；移动与宽度变化会同步记入之后恢复的普通窗口矩形。最大化填满屏幕；打开 / 关闭 / 最小化 / 最大化 / 还原 / 恢复均带缓动动画，最小化折叠期间内容随窗口收缩裁切而非瞬间消失，最大化 / 还原图标平滑切换，关闭动画结束后才真正 `Close()` 且不会污染记忆的普通窗口位置。
   - **最大化标题栏拖动还原**：最大化后按住标题栏拖动超过 4px 会还原为之前的普通窗口尺寸，并按光标在标题栏中的相对位置定位窗口、继续跟随鼠标拖动（单击不拖动保持最大化）；标题栏与上边缘 6px 缩放带重叠时，鼠标按下优先判定为缩放而非拖动窗口。
-  - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭，只有标题栏关闭按钮会触发关闭（带退场动画后调用 `Close()`）；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
+  - **经典系统菜单**：左键单击左上角月亮图标，或在标题栏任意空白处右键单击，会在点击位置 / 图标正下方弹出顶层 Windows 经典系统菜单（独立顶层窗口，最小化时同样可用）：「还原(R)」（仅最大化或最小化时启用）、「移动(M)」（方向键移动模式，Enter / Esc 完成）、「大小(S)」（仅非最大化 / 最小化时启用，方向键调整大小，Enter / Esc 完成）、「最小化(N)」（仅非最小化时启用）、「最大化(X)」（仅非最大化时启用）、分隔线与「关闭(C)」（右侧对齐 `Alt+F4` 提示）；配齐还原 / 最小化 / 最大化 / 关闭小图标与禁用态置灰，菜单项带悬停 / 按下动画、菜单整体淡入展开；点击菜单外、Esc、R/M/S/N/X/C 快捷键或点击条目关闭。双击左上角月亮图标按标准 Windows 行为直接关闭窗口。
+  - **仅可手动关闭**：Esc、回车、点击窗口外均不会关闭面板（Esc 仅关闭已打开的右键菜单或退出移动 / 大小模式），关闭途径为标题栏关闭按钮、系统菜单「关闭」或双击左上角月亮图标（均带退场动画后调用 `Close()`）；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
 - **平板 / 大屏结构与动画**：
-  - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；MD3 下为圆角胶囊选中底色，Fluent 下为浅层背景 + 左侧 3px 圆角 Accent 指示条。
+  - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；MD3 下为圆角胶囊选中底色，Win10 下为全高纯平 `#1F1F1F` + 左侧贴边 3×24px 锐利 Accent 竖条 + `#2D2D2D` 扁平底色；选中指示器跨导航项垂直平滑滑动。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源 mod 与数据来源（新获取 / 存档旧数据 / 存档基线 / 旧版基线 / 默认模板）；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
   - 「功能开关」页：四张说明卡片 + 底部范围说明卡片（滚动区）；响应式列数（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明以次要样式在控件下方最多常显 2 行（超长截断并追加 `...`，悬停整张卡片查看完整说明），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - **字号层级**：页面主标题、指标条统计数字与弹窗标题为 `GameFont.Medium`；卡片 / 分组标题、开关与控件标签、按钮文字、输入框内容为 `GameFont.Small`；页面副标题摘要、控件次要说明、卡片底部备注、方案来源角标、搜索命中数与空状态提示为 `GameFont.Tiny` + `OnSurfaceVariant`。各页顶部固定区域只保留一句简短摘要，完整说明通过标题右侧紧凑的「?」信息徽章悬停 Tooltip 查看（`MLQ.*DetailTip`）。
-  - 界面状态变化均带动画：侧栏宽度 / 标签淡入淡出、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面切换滑入淡入、条目选中与悬停、按钮 / 标题栏按钮悬停、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条拖动高亮与显隐过渡、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
-- **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Fluent 2）切换色板、圆角与控件形态，无硬编码界面配色；动画统一按未缩放时间推进，游戏暂停时仍然流畅。
+  - **主题化 Tooltip 系统**：`UiKit/Core/UiTooltip.cs` 提供 `BeginFrame` / `Register` / `DrawOverlay`，在面板 `DoWindowContents` 末尾统一顶层绘制，替代原版黑灰提示框；约 0.25s 悬停延迟、UiAnim 平滑淡入、自动贴边防裁切（不出面板可视界）；MD3 为 8f 圆角柔和阴影深色卡片 + OnSurface 文字，Win10 为 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影。
+  - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅）：侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面与页签切换淡入 + 微位移、条目选中与悬停、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、风格切换与 `?` 信息徽章、ManyCats 行卡片 hover / press、搜索清空按钮、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条 hover / 拖动宽度与透明度平滑展开、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
+- **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
 
 ## 通用兼容策略
@@ -174,33 +177,35 @@ MoonLightQoL/
   │     ├─ MoonLightQoLGameComponent.cs    方案基线 / 储存区预设持久化与缓存生命周期组件
   │     ├─ UiKit/                          零业务依赖 UI 基础设施（可抽离为共享 Lib）
   │     │  ├─ Core/
-  │     │  │  ├─ UiStyleKind.cs            enum { Material3, Fluent2 }
-  │     │  │  ├─ UiThemeTokens.cs          纯 Token 数据结构（色板 / 圆角 / 描边 / 间距）
-  │     │  │  ├─ IUiStyleRenderer.cs       风格渲染器接口（卡片 / 按钮 / 开关 / 滑块 / 输入框 / 页签 / 导航项等）
-  │     │  │  ├─ UiTheme.cs                统一静态入口（CurrentStyle / Tokens / Renderer）
+  │     │  │  ├─ UiStyleKind.cs            enum { Material3, Win10 }
+  │     │  │  ├─ UiThemeTokens.cs          纯 Token 数据结构（色板 / 圆角 / 描边 / 间距 / 浮层 / 外壳几何）
+  │     │  │  ├─ IUiStyleRenderer.cs       风格渲染器接口（卡片 / 按钮 / 开关 / 滑块 / 输入框 / 页签 / 导航指示器等）
+  │     │  │  ├─ UiTheme.cs                统一静态入口（CurrentStyle / Tokens / Renderer / GlobalAlpha）
   │     │  │  ├─ UiDrawPrimitives.cs       圆角矩形 / 描边 / 分割线 / 高光 / 滚动条 / 顶部高光原语
   │     │  │  ├─ UiWidgets.cs              统一控件 Facade（纯转发，无风格分支）
   │     │  │  ├─ UiText.cs                 三级字号文本绘制（PageTitle / SectionTitle / Body / Caption / ClampedCaption）
   │     │  │  ├─ UiAnim.cs                 动画缓动 / 状态过渡缓存 / 缩放手柄枚举
-  │     │  │  └─ Dialog_UiConfirm.cs       通用主题化二次确认对话框（替代原版 Dialog_MessageBox）
+  │     │  │  ├─ UiTooltip.cs              主题化自绘 Tooltip 顶层提示系统（延迟 / 淡入 / 贴边裁切）
+  │     │  │  └─ Dialog_UiConfirm.cs       通用主题化二次确认对话框（带开关淡入淡出动画）
   │     │  └─ Styles/
   │     │     ├─ Material3/
   │     │     │  ├─ Material3Theme.cs      MD3 色板与 Token
   │     │     │  └─ Material3Renderer.cs   MD3 专属控件绘制
-  │     │     └─ Fluent2/
-  │     │        ├─ Fluent2Theme.cs        Win11 Dark Fluent 2 / WinUI 3 色板与 Token
-  │     │        └─ Fluent2Renderer.cs     Fluent 2 专属控件绘制
+  │     │     └─ Win10/
+  │     │        ├─ Win10Theme.cs          Windows 10 Dark（UWP / Fluent 1）色板与 Token
+  │     │        └─ Win10Renderer.cs       Win10 专属控件绘制（含整数像素对齐）
   │     ├─ UI/                             业务页面（只调用 UiKit.Core，无风格分支）
   │     │  ├─ PinyinSearchBridge.cs        可选「快速拼音搜索」Mod 反射桥接（零硬依赖）
   │     │  ├─ PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
   │     │  ├─ PanelGlyphs.cs               程序化窗口图标纹理
-  │     │  ├─ MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放
-  │     │  ├─ PanelContentUI.cs            面板外壳 / 导航 / 共享绘制 helper（含页面标题 + ? 信息徽章）
+  │     │  ├─ MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放 / 月亮图标
+  │     │  ├─ PanelSystemMenu.cs           Windows 经典系统菜单（顶层窗口 / 方向键移动大小 / 快捷键）
+  │     │  ├─ PanelContentUI.cs            面板外壳 / 导航滑动指示器 / 共享绘制 helper（含页面标题 + ? 信息徽章）
   │     │  ├─ PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
   │     │  ├─ PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
   │     │  ├─ PanelFeaturesPage.cs         功能开关页（ModernExpandMenu 迁入的 4 项低耦合功能）
-  │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签 / 布局 / 按钮 / 标签）
-  │     │  ├─ PanelManyCatsRows.cs         好多猫设置行测量与控件绘制（说明最多 2 行 + 卡片 Tooltip）
+  │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签滑动下划线 / 搜索 / 布局 / 按钮）
+  │     │  ├─ PanelManyCatsRows.cs         好多猫设置行测量与控件绘制（行 hover 动画 / 说明最多 2 行 + 卡片 Tooltip）
   │     │  └─ PanelManyCatsCatalog.cs      好多猫设置目录（4 页签行定义 + 自动发现追加）
   │     ├─ ManyCats/
   │     │  ├─ ManyCatsBridge.cs            ManyCats 反射桥核心（生命周期 / 主设置读写 / 保存）

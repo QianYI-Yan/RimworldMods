@@ -131,16 +131,26 @@ namespace MoonLightQoL.UI
 
             Rect row = new Rect(innerX, y, innerWidth, 58f);
             UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            float rowHover = UiAnim.State(5210, Mouse.IsOver(row), 22f);
+            float rowPressed = UiAnim.State(5211, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
+            UiWidgets.DrawInteractiveHover(row, 10f, rowHover, rowPressed);
+            float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth - 140f));
             DrawLabelVerticallyCentered(
-                new Rect(row.x + 14f, row.y, Mathf.Max(40f, row.width - 82f), row.height),
+                new Rect(row.x + 16f, row.y, Mathf.Max(40f, row.width - toggleWidth - 44f), row.height),
                 "MLQ.EnableStorageResetGizmo".Translate(),
                 UiTheme.OnSurface,
                 TextAnchor.MiddleLeft,
                 GameFont.Small);
 
             bool enabled = IsStorageResetEnabled();
-            Rect toggleRect = new Rect(row.xMax - 14f - 52f, row.y + (row.height - 32f) * 0.5f, 52f, 32f);
-            bool newValue = UiWidgets.ToggleSwitch(toggleRect, enabled, 5201, UiTheme.SurfaceContainerHigh);
+            Rect toggleRect = new Rect(row.xMax - 16f - toggleWidth, row.y + (row.height - 32f) * 0.5f, toggleWidth, 32f);
+            bool newValue = UiWidgets.ToggleSwitch(
+                toggleRect,
+                enabled,
+                5201,
+                UiTheme.SurfaceContainerHigh,
+                "MLQ.ToggleOn".Translate(),
+                "MLQ.ToggleOff".Translate());
             if (newValue != enabled && MoonLightQoLMod.Settings != null)
             {
                 MoonLightQoLMod.Settings.enableStorageResetGizmo = newValue;

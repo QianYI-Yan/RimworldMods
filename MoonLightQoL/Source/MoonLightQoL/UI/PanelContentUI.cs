@@ -20,7 +20,6 @@ namespace MoonLightQoL.UI
         }
 
         private const float ScrollbarReserve = 14f;
-        private const float NavGap = 14f;
         private const float SidebarExpandedWidth = 216f;
         private const float SidebarCompactWidth = 76f;
         private const float SidebarExpandedBreakpoint = 960f;
@@ -28,7 +27,7 @@ namespace MoonLightQoL.UI
         private const float StorageTwoColumnBreakpoint = 820f;
         private const float PageTitleHeight = 36f;
         private const float MetricCardHeight = 52f;
-        private const float PolicyCardPadding = 10f;
+        private const float PolicyCardPadding = 16f;
         private const float PolicyCardHeaderHeight = 30f;
         private const float EntryChipHeight = 36f;
         private const float EntryChipPadLeft = 12f;
@@ -40,9 +39,9 @@ namespace MoonLightQoL.UI
         private const float EntryChipGapY = 8f;
         private const float EntryChipRadius = 8f;
         private const float EntrySourceGap = 24f;
-        private const float GridGap = 10f;
+        private const float GridGap = 12f;
         private const float BottomBarHeight = 68f;
-        private const float StorageCardPadding = 18f;
+        private const float StorageCardPadding = 16f;
         private const float PageTransitionDuration = 0.22f;
         private const float LayoutMorphSpeed = 11f;
         private const float PolicyReflowSpeed = 16f;
@@ -58,6 +57,8 @@ namespace MoonLightQoL.UI
         private float sidebarExpand;
         private float pageTransition = 1f;
         private int pageSlideDirection = 1;
+        private float navIndicatorY;
+        private bool navIndicatorInitialized;
         private float policyColumnsBlend;
         private float storageColumnsBlend;
         private float storageEnabledAnim = 1f;
@@ -108,18 +109,19 @@ namespace MoonLightQoL.UI
             Rect navRect = new Rect(contentRect.x, contentRect.y, navWidth, contentRect.height);
             DrawNavigation(navRect, navT);
 
+            float navGap = UiTheme.NavContentGap;
             Rect mainRect = new Rect(
-                navRect.xMax + NavGap,
+                navRect.xMax + navGap,
                 contentRect.y,
-                Mathf.Max(0f, contentRect.xMax - navRect.xMax - NavGap),
+                Mathf.Max(0f, contentRect.xMax - navRect.xMax - navGap),
                 contentRect.height);
             if (mainRect.width > 80f && mainRect.height > 40f)
             {
                 float layerPad = UiTheme.MainContentPadding;
-                // 风格渲染器负责主内容区容器（Fluent 为独立抬起的 Layer 1；MD3 无容器直接铺 Surface）。
+                // 风格渲染器负责主内容区容器（Win10 为纯平面 + 1px 分割线；MD3 直接铺 Surface）。
                 UiWidgets.DrawMainContentBackdrop(mainRect);
                 float eased = UiAnim.EaseOutCubic(pageTransition);
-                float slide = pageTransition >= 0.999f ? 0f : pageSlideDirection * (1f - eased) * 28f;
+                float slide = pageTransition >= 0.999f ? 0f : pageSlideDirection * (1f - eased) * 18f;
                 GUI.BeginGroup(mainRect);
                 try
                 {
@@ -153,7 +155,7 @@ namespace MoonLightQoL.UI
                     if (pageTransition < 0.999f)
                     {
                         Color overlay = UiTheme.Surface;
-                        overlay.a = (1f - eased) * 0.78f;
+                        overlay.a = (1f - eased) * 0.72f;
                         Widgets.DrawRectFast(
                             new Rect(layerPad, layerPad, Mathf.Max(0f, mainRect.width - layerPad * 2f), Mathf.Max(0f, mainRect.height - layerPad * 2f)),
                             overlay);
@@ -174,16 +176,17 @@ namespace MoonLightQoL.UI
 
         private void DrawNavigation(Rect rect, float t)
         {
-            // 导航容器背景由风格渲染器绘制（MD3 为 SurfaceContainerLow 圆角容器；Fluent 无外框直接铺 Mica Base）。
+            // 导航容器背景由风格渲染器绘制（MD3 为 SurfaceContainerLow 圆角容器；Win10 为全高纯平 #1F1F1F）。
             UiWidgets.DrawNavigationBackdrop(rect);
 
             float y = rect.y + Mathf.Lerp(18f, 14f, t);
+            float headerX = rect.x + UiTheme.LeftInset - (1f - t) * 8f;
             float headerAlpha = Mathf.Clamp01(t);
             if (headerAlpha > 0.01f)
             {
                 Color headerColor = UiAnim.WithAlphaMul(UiTheme.OnSurfaceVariant, headerAlpha);
                 DrawLabelVerticallyCentered(
-                    new Rect(rect.x + 18f - (1f - t) * 8f, y, Mathf.Max(0f, rect.width - 36f), 20f),
+                    new Rect(headerX, y, Mathf.Max(0f, rect.width - UiTheme.LeftInset - 16f), 20f),
                     "MLQ.NavSections".Translate(),
                     headerColor,
                     TextAnchor.MiddleLeft,
@@ -191,22 +194,55 @@ namespace MoonLightQoL.UI
             }
             y += Mathf.Lerp(0f, 28f, t);
 
-            string countBadge = scanResult != null ? scanResult.TotalCount.ToString() : null;
-            DrawNavItem(rect, ref y, t, PanelPage.Policies, PanelGlyphs.Policy, "MLQ.NavPolicies", "MLQ.NavPoliciesShort", countBadge);
-            y += 6f;
-            DrawNavItem(rect, ref y, t, PanelPage.Storage, PanelGlyphs.Storage, "MLQ.NavStorage", "MLQ.NavStorageShort", null);
-            y += 6f;
-            DrawNavItem(rect, ref y, t, PanelPage.Features, PanelGlyphs.Features, "MLQ.NavFeatures", "MLQ.NavFeaturesShort", null);
-            if (ManyCatsBridge.IsAvailable)
+            int count = ManyCatsBridge.IsAvailable ? 4 : 3;
+            var itemRects = new Rect[count];
+            float itemHeight = Mathf.Lerp(68f, 52f, t);
+            float itemWidth = Mathf.Max(0f, rect.width - 16f);
+            float currentY = y;
+            int selectedIndex = 0;
+            bool selectedFound = false;
+            for (int i = 0; i < count; i++)
             {
-                y += 6f;
-                DrawNavItem(rect, ref y, t, PanelPage.ManyCats, PanelGlyphs.ManyCats, "MLQ.NavManyCats", "MLQ.NavManyCatsShort", null);
+                itemRects[i] = new Rect(rect.x + 8f, currentY, itemWidth, itemHeight);
+                PanelPage page = (PanelPage)i;
+                if (!selectedFound && page == currentPage)
+                {
+                    selectedIndex = i;
+                    selectedFound = true;
+                }
+                currentY += itemHeight + 6f;
+            }
+
+            float targetIndicatorY = itemRects[selectedIndex].y;
+            if (!navIndicatorInitialized)
+            {
+                navIndicatorY = targetIndicatorY;
+                navIndicatorInitialized = true;
+            }
+            else if (UiAnim.IsRepaint)
+            {
+                navIndicatorY = UiAnim.Toward(navIndicatorY, targetIndicatorY, 18f, UiAnim.Dt);
+                if (Mathf.Abs(navIndicatorY - targetIndicatorY) < 0.05f)
+                {
+                    navIndicatorY = targetIndicatorY;
+                }
+            }
+            Rect indicatorItemRect = new Rect(rect.x + 8f, navIndicatorY, itemWidth, itemHeight);
+            // 选中指示器由渲染器统一绘制（支持跨导航项垂直平滑滑动）。
+            UiWidgets.DrawNavIndicator(rect, indicatorItemRect, t, 1f);
+
+            string countBadge = scanResult != null ? scanResult.TotalCount.ToString() : null;
+            DrawNavItem(itemRects[0], t, PanelPage.Policies, PanelGlyphs.Policy, "MLQ.NavPolicies", "MLQ.NavPoliciesShort", countBadge);
+            DrawNavItem(itemRects[1], t, PanelPage.Storage, PanelGlyphs.Storage, "MLQ.NavStorage", "MLQ.NavStorageShort", null);
+            DrawNavItem(itemRects[2], t, PanelPage.Features, PanelGlyphs.Features, "MLQ.NavFeatures", "MLQ.NavFeaturesShort", null);
+            if (count > 3)
+            {
+                DrawNavItem(itemRects[3], t, PanelPage.ManyCats, PanelGlyphs.ManyCats, "MLQ.NavManyCats", "MLQ.NavManyCatsShort", null);
             }
         }
 
         private void DrawNavItem(
-            Rect navRect,
-            ref float y,
+            Rect itemRect,
             float t,
             PanelPage page,
             Texture2D glyph,
@@ -214,15 +250,12 @@ namespace MoonLightQoL.UI
             string compactLabelKey,
             string badge)
         {
-            float itemHeight = Mathf.Lerp(68f, 52f, t);
-            float itemWidth = Mathf.Max(0f, navRect.width - 16f);
-            Rect itemRect = new Rect(navRect.x + 8f, y, itemWidth, itemHeight);
             int pageIndex = (int)page;
             bool isCurrent = currentPage == page;
             float active = UiAnim.State(1000 + pageIndex, isCurrent, 18f);
             float hover = UiAnim.State(1010 + pageIndex, Mouse.IsOver(itemRect), 22f);
 
-            // 导航项视觉完全由风格渲染器绘制（MD3 胶囊指示器 / WinUI Accent 竖条）。
+            // 导航项视觉完全由风格渲染器绘制（MD3 胶囊指示器 / Win10 贴边 Accent 竖条）。
             UiWidgets.DrawNavItem(
                 itemRect,
                 t,
@@ -233,14 +266,13 @@ namespace MoonLightQoL.UI
                 compactLabelKey.Translate(),
                 badge);
 
-            TooltipHandler.TipRegion(itemRect, expandedLabelKey.Translate());
+            UiTooltip.Register(itemRect, expandedLabelKey.Translate());
             if (Widgets.ButtonInvisible(itemRect) && currentPage != page)
             {
                 pageSlideDirection = pageIndex > (int)currentPage ? 1 : -1;
                 pageTransition = 0f;
                 currentPage = page;
             }
-            y += itemHeight + 6f;
         }
 
         private void DrawPageTitleWithInfo(Rect titleRect, string titleKey, string detailTipKey)
@@ -249,8 +281,11 @@ namespace MoonLightQoL.UI
             DrawPageTitle(new Rect(titleRect.x, titleRect.y, titleRect.width, titleRect.height), title);
             float titleWidth = UiText.MeasureTextWidth(title, GameFont.Medium);
             const float badgeSize = 20f;
-            float badgeX = Mathf.Min(titleRect.x + titleWidth + 8f, titleRect.x + titleRect.width - badgeSize);
-            Rect badgeRect = new Rect(badgeX, titleRect.y + (titleRect.height - badgeSize) * 0.5f, badgeSize, badgeSize);
+            float badgeX = Mathf.Round(Mathf.Min(titleRect.x + titleWidth + 8f, titleRect.x + titleRect.width - badgeSize));
+            Vector2 titleSize = UiText.CalcSize(title, GameFont.Medium);
+            float textCenterY = titleRect.y + (titleRect.height - titleSize.y) * 0.5f + titleSize.y * 0.5f;
+            float badgeY = Mathf.Round(textCenterY - badgeSize * 0.5f);
+            Rect badgeRect = new Rect(badgeX, badgeY, badgeSize, badgeSize);
             DrawInfoBadge(badgeRect, detailTipKey.Translate());
         }
 
@@ -258,7 +293,7 @@ namespace MoonLightQoL.UI
         {
             bool hovered = Mouse.IsOver(rect);
             float hover = UiAnim.State(6950, hovered, 22f);
-            float radius = rect.height * 0.5f;
+            float radius = UiTheme.Tokens.InfoBadgeCornerRadius;
             UiWidgets.DrawRoundedRectOutline(rect, UiTheme.ControlStroke, radius, 1f, UiTheme.ControlFill);
             if (hover > 0.005f)
             {
@@ -267,7 +302,7 @@ namespace MoonLightQoL.UI
             UiText.DrawLabel(rect, "?", UiTheme.Primary, TextAnchor.MiddleCenter, GameFont.Small);
             if (!string.IsNullOrEmpty(tooltip))
             {
-                TooltipHandler.TipRegion(rect, tooltip);
+                UiTooltip.Register(rect, tooltip);
             }
         }
 

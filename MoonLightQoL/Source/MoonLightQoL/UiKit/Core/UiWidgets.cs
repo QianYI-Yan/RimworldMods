@@ -46,7 +46,17 @@ namespace MoonLightQoL.UiKit.Core
             UiTheme.Renderer.DrawSurfaceTile(rect, surfaceColor, radius);
         }
 
+        public static void DrawInteractiveHover(Rect rect, float radius, float hover, float pressed)
+        {
+            UiTheme.Renderer.DrawInteractiveHover(rect, radius, hover, pressed);
+        }
+
         // ── 导航 / 页签 ───────────────────────────────────────
+        public static void DrawNavIndicator(Rect navRect, Rect itemRect, float expandT, float alpha)
+        {
+            UiTheme.Renderer.DrawNavIndicator(navRect, itemRect, expandT, alpha);
+        }
+
         public static void DrawNavItem(Rect itemRect, float expandT, float active, float hover, Texture2D glyph, string expandedLabel, string compactLabel, string badge)
         {
             UiTheme.Renderer.DrawNavItem(itemRect, expandT, active, hover, glyph, expandedLabel, compactLabel, badge);
@@ -62,6 +72,16 @@ namespace MoonLightQoL.UiKit.Core
         public static bool DrawTab(Rect rect, string label, bool selected, int animId)
         {
             return UiTheme.Renderer.DrawTab(rect, label, selected, animId);
+        }
+
+        public static float TabIndicatorWidth(Rect tabRect, string label)
+        {
+            return UiTheme.Renderer.GetTabIndicatorWidth(tabRect, label);
+        }
+
+        public static void DrawTabIndicator(Rect tabRow, float centerX, float width, float alpha)
+        {
+            UiTheme.Renderer.DrawTabIndicator(tabRow, centerX, width, alpha);
         }
 
         // ── 指标卡 ────────────────────────────────────────────
@@ -92,9 +112,9 @@ namespace MoonLightQoL.UiKit.Core
         }
 
         // ── 开关 / 滑块 ───────────────────────────────────────
-        public static bool ToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop = null)
+        public static bool ToggleSwitch(Rect rect, bool value, int switchId, Color? backdrop = null, string onLabel = null, string offLabel = null)
         {
-            return UiTheme.Renderer.DrawToggleSwitch(rect, value, switchId, backdrop);
+            return UiTheme.Renderer.DrawToggleSwitch(rect, value, switchId, backdrop, onLabel, offLabel);
         }
 
         public static float Slider(Rect rect, float value, float min, float max, int sliderId)

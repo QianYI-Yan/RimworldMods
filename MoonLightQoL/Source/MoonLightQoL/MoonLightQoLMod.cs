@@ -125,15 +125,30 @@ namespace MoonLightQoL
 
         public static void ApplyUiStyleFromSettings()
         {
-            UiStyleKind style = Settings != null && Settings.UiStyle == UiVisualStyle.FluentDesign
-                ? UiStyleKind.Fluent2
+            UiStyleKind style = Settings != null && Settings.UiStyle == UiVisualStyle.Windows10Dark
+                ? UiStyleKind.Win10
                 : UiStyleKind.Material3;
             UiTheme.SetStyle(style);
         }
 
-        public static UiStyleKind CurrentUiStyleKind => Settings != null && Settings.UiStyle == UiVisualStyle.FluentDesign
-            ? UiStyleKind.Fluent2
+        public static UiStyleKind CurrentUiStyleKind => Settings != null && Settings.UiStyle == UiVisualStyle.Windows10Dark
+            ? UiStyleKind.Win10
             : UiStyleKind.Material3;
+
+        public static string UiStyleDisplayNameKey(UiStyleKind style)
+        {
+            return style == UiStyleKind.Win10 ? "MLQ.UiStyleFluent" : "MLQ.UiStyleMD3";
+        }
+
+        public static string UiStyleShortNameKey(UiStyleKind style)
+        {
+            return style == UiStyleKind.Win10 ? "MLQ.UiStyleFluentShort" : "MLQ.UiStyleMD3Short";
+        }
+
+        public static UiStyleKind OtherUiStyleKind(UiStyleKind style)
+        {
+            return style == UiStyleKind.Win10 ? UiStyleKind.Material3 : UiStyleKind.Win10;
+        }
 
         public static void ToggleUiStyle()
         {
@@ -141,9 +156,9 @@ namespace MoonLightQoL
             {
                 return;
             }
-            Settings.UiStyle = Settings.UiStyle == UiVisualStyle.FluentDesign
+            Settings.UiStyle = Settings.UiStyle == UiVisualStyle.Windows10Dark
                 ? UiVisualStyle.MaterialDesign3
-                : UiVisualStyle.FluentDesign;
+                : UiVisualStyle.Windows10Dark;
             ApplyUiStyleFromSettings();
             if (Instance != null)
             {

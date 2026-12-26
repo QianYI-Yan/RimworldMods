@@ -11,6 +11,8 @@ namespace MoonLightQoL.UiKit.Core
         // ── 色板 ──────────────────────────────────────────────
         public Color Primary;
         public Color OnPrimary;
+        public Color AccentFill;
+        public Color AccentFillPressed;
         public Color PrimaryContainer;
         public Color OnPrimaryContainer;
         public Color SecondaryContainer;
@@ -75,7 +77,49 @@ namespace MoonLightQoL.UiKit.Core
         public float SpacingL = 14f;
         public float SpacingXL = 18f;
 
-        // ── 内容区留白（Fluent Layer 1 内边距，MD3 为 0）──
+        // ── 窗口外壳几何 ──────────────────────────────────────
+        public float TitleBarHeight = 44f;
+        public float CaptionButtonWidth = 46f;
+        public float CaptionButtonHeight = 34f;
+        public float CaptionButtonRightMargin = 8f;
+        public bool CaptionButtonsFlushTop;
+        public float BodyPadding = 14f;
+        public float NavContentGap = 14f;
+        public float LeftInset = 16f;
+        public float InfoBadgeCornerRadius = 10f;
+        public float ToggleReserveWidth = 52f;
+
+        // ── 滚动条 ────────────────────────────────────────────
+        public float ScrollbarRestWidth = 5f;
+        public float ScrollbarHoverWidth = 5f;
+        public float ScrollbarRadius = 2.5f;
+
+        // ── 浮层（Tooltip / 系统菜单）──────────────────────────
+        public Color TooltipBackground;
+        public Color TooltipBorder;
+        public Color TooltipText;
+        public Color TooltipShadow;
+        public float TooltipCornerRadius = 8f;
+        public float TooltipBorderThickness;
+        public float TooltipMaxWidth = 380f;
+        public float TooltipPadding = 10f;
+
+        public Color MenuBackground;
+        public Color MenuBorder;
+        public Color MenuText;
+        public Color MenuDisabledText;
+        public Color MenuHoverFill;
+        public Color MenuHoverText;
+        public Color MenuSeparator;
+        public Color MenuShadow;
+        public float MenuCornerRadius = 8f;
+        public float MenuBorderThickness = 1f;
+        public float MenuItemHeight = 30f;
+        public float MenuSeparatorHeight = 9f;
+        public float MenuWidth = 236f;
+        public float MenuPaddingY = 4f;
+
+        // ── 内容区留白（Win10 主内容纯平面内边距；MD3 为 0）──
         public float MainContentPadding;
 
         public float ButtonCornerRadiusFor(float height)

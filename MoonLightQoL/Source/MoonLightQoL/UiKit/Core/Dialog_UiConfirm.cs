@@ -24,6 +24,10 @@ namespace MoonLightQoL.UiKit.Core
         private readonly string cancelLabel;
         private readonly Action onConfirm;
         private readonly int animBase;
+        private float openT;
+        private bool closing;
+        private bool closeCompleted;
+        private Action pendingCloseAction;
 
         public Dialog_UiConfirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm)
         {
@@ -55,52 +59,123 @@ namespace MoonLightQoL.UiKit.Core
 
         public override Vector2 InitialSize => new Vector2(DialogWidth, DialogHeight);
 
-        public override void DoWindowContents(Rect inRect)
+        private void BeginClose(Action action)
         {
-            float cardRadius = UiTheme.DialogCornerRadius;
-            Color borderColor = UiTheme.WindowBorder;
-            UiWidgets.DrawRoundedRect(inRect, borderColor, cardRadius);
-            Rect card = inRect.ContractedBy(1f);
-            UiWidgets.DrawRoundedRect(card, UiTheme.SurfaceContainer, Mathf.Max(0f, cardRadius - 1f));
-
-            float x = card.x + PadX;
-            float width = Mathf.Max(80f, card.width - PadX * 2f);
-            float y = card.y + PadY;
-
-            UiText.DrawLabel(new Rect(x, y, width, TitleHeight), title, UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
-            y += TitleHeight + 8f;
-
-            float buttonY = card.yMax - PadY - ButtonHeight;
-            float textHeight = Mathf.Max(20f, buttonY - 16f - y);
-            UiText.DrawLabel(new Rect(x, y, width, textHeight), text, UiTheme.OnSurfaceVariant, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
-
-            Rect confirmRect = new Rect(card.xMax - PadX - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            Rect cancelRect = new Rect(confirmRect.x - ButtonGap - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            if (UiWidgets.Button(cancelRect, cancelLabel, false, animBase + 1))
+            if (closing)
             {
-                Close();
                 return;
             }
-            if (UiWidgets.Button(confirmRect, confirmLabel, true, animBase + 2))
+            closing = true;
+            pendingCloseAction = action;
+        }
+
+        private void CompleteClose()
+        {
+            if (closeCompleted)
             {
-                Action action = onConfirm;
-                Close();
-                action?.Invoke();
+                return;
+            }
+            closeCompleted = true;
+            Action action = pendingCloseAction;
+            pendingCloseAction = null;
+            Close();
+            action?.Invoke();
+        }
+
+        public override void DoWindowContents(Rect inRect)
+        {
+            if (UiAnim.IsRepaint)
+            {
+                openT = UiAnim.Toward01(openT, closing ? 0f : 1f, closing ? 24f : 16f, UiAnim.Dt);
+                if (closing && openT < 0.02f)
+                {
+                    openT = 0f;
+                }
+                if (!closing && openT > 0.999f)
+                {
+                    openT = 1f;
+                }
+            }
+            if (closing && openT <= 0.001f)
+            {
+                CompleteClose();
+                return;
+            }
+            if (closeCompleted)
+            {
+                return;
+            }
+
+            float eased = UiAnim.SmoothStep(openT);
+            float previousGlobalAlpha = UiTheme.GlobalAlpha;
+            UiTheme.GlobalAlpha = previousGlobalAlpha * eased;
+            try
+            {
+                float slideY = (1f - eased) * 8f;
+                Rect drawRect = new Rect(inRect.x, inRect.y + slideY, inRect.width, inRect.height);
+                float cardRadius = UiTheme.DialogCornerRadius;
+                Color borderColor = UiTheme.WindowBorder;
+                UiWidgets.DrawRoundedRect(drawRect, borderColor, cardRadius);
+                Rect card = drawRect.ContractedBy(1f);
+                UiWidgets.DrawRoundedRect(card, UiTheme.SurfaceContainer, Mathf.Max(0f, cardRadius - 1f));
+
+                float x = card.x + PadX;
+                float width = Mathf.Max(80f, card.width - PadX * 2f);
+                float y = card.y + PadY;
+
+                UiText.DrawLabel(new Rect(x, y, width, TitleHeight), title, UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
+                y += TitleHeight + 8f;
+
+                float buttonY = card.yMax - PadY - ButtonHeight;
+                float textHeight = Mathf.Max(20f, buttonY - 16f - y);
+                UiText.DrawLabel(new Rect(x, y, width, textHeight), text, UiTheme.OnSurfaceVariant, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
+
+                Rect confirmRect = new Rect(card.xMax - PadX - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
+                Rect cancelRect = new Rect(confirmRect.x - ButtonGap - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
+                if (!closing)
+                {
+                    if (UiWidgets.Button(cancelRect, cancelLabel, false, animBase + 1))
+                    {
+                        BeginClose(null);
+                        return;
+                    }
+                    if (UiWidgets.Button(confirmRect, confirmLabel, true, animBase + 2))
+                    {
+                        BeginClose(onConfirm);
+                    }
+                }
+            }
+            finally
+            {
+                UiTheme.GlobalAlpha = previousGlobalAlpha;
             }
         }
 
         public override void OnAcceptKeyPressed()
         {
-            Action action = onConfirm;
-            Close();
-            action?.Invoke();
+            if (!closing)
+            {
+                BeginClose(onConfirm);
+            }
             Event.current?.Use();
         }
 
         public override void OnCancelKeyPressed()
         {
-            Close();
+            if (!closing)
+            {
+                BeginClose(null);
+            }
             Event.current?.Use();
+        }
+
+        public override void PreClose()
+        {
+            if (!closeCompleted)
+            {
+                pendingCloseAction = null;
+            }
+            base.PreClose();
         }
     }
 }

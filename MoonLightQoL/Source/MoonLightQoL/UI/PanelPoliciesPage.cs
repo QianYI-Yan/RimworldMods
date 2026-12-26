@@ -93,7 +93,7 @@ namespace MoonLightQoL.UI
                     GameFont.Medium);
                 if (isTotal)
                 {
-                    TooltipHandler.TipRegion(card, GetScanSummaryText());
+                    UiTooltip.Register(card, GetScanSummaryText());
                 }
             }
         }
@@ -464,22 +464,23 @@ namespace MoonLightQoL.UI
             float selected = entry.SelectionAnim;
             float hover = entry.HoverAnim;
 
-            UiWidgets.DrawSurfaceTile(chip, UiTheme.SurfaceContainerHigh, EntryChipRadius);
+            float chipRadius = Mathf.Min(EntryChipRadius, UiTheme.CardCornerRadius);
+            UiWidgets.DrawSurfaceTile(chip, UiTheme.SurfaceContainerHigh, chipRadius);
             if (hover > 0.005f)
             {
-                UiWidgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(UiTheme.HoverStateLayer, hover), EntryChipRadius);
+                UiWidgets.DrawRoundedRect(chip, UiAnim.WithAlphaMul(UiTheme.HoverStateLayer, hover), chipRadius);
             }
             if (selected > 0.005f)
             {
                 Color selectedBg = UiTheme.SelectionFill;
                 selectedBg.a *= selected;
-                UiWidgets.DrawRoundedRect(chip, selectedBg, EntryChipRadius);
+                UiWidgets.DrawRoundedRect(chip, selectedBg, chipRadius);
             }
 
             Rect box = new Rect(chip.x + EntryChipPadLeft, chip.center.y - EntryChipBoxSize * 0.5f, EntryChipBoxSize, EntryChipBoxSize);
             Color boxFill = Color.Lerp(UiTheme.SurfaceContainer, UiTheme.Primary, selected);
             Color boxOutline = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, selected);
-            UiWidgets.DrawRoundedRectOutline(box, boxOutline, 4f, 1.5f, boxFill);
+            UiWidgets.DrawRoundedRectOutline(box, boxOutline, Mathf.Min(4f, UiTheme.ControlCornerRadius), 1.5f, boxFill);
 
             if (selected > 0.01f)
             {
@@ -559,7 +560,7 @@ namespace MoonLightQoL.UI
         private void DrawPolicyActionBar(Rect bar)
         {
             UiWidgets.DrawSurfaceTile(bar, UiTheme.SurfaceContainer, 12f);
-            const float pad = 10f;
+            const float pad = 16f;
             const float gap = 8f;
             float buttonHeight = 38f;
             float buttonY = bar.y + (bar.height - buttonHeight) * 0.5f;
@@ -571,7 +572,7 @@ namespace MoonLightQoL.UI
             bool compactSnapshotButtons = bar.width < 860f;
             float autoWidth = compactSnapshotButtons ? 108f : 136f;
             float importWidth = compactSnapshotButtons ? 86f : 108f;
-            Rect autoButton = new Rect(bar.x + 14f, buttonY, autoWidth, buttonHeight);
+            Rect autoButton = new Rect(bar.x + pad, buttonY, autoWidth, buttonHeight);
             Rect importButton = new Rect(autoButton.xMax + 8f, buttonY, importWidth, buttonHeight);
             string autoLabel = (compactSnapshotButtons ? "MLQ.SnapshotAutoShort" : "MLQ.SnapshotAuto").Translate();
             string importLabel = (compactSnapshotButtons ? "MLQ.SnapshotImportShort" : "MLQ.SnapshotImport").Translate();
@@ -580,14 +581,14 @@ namespace MoonLightQoL.UI
             {
                 OnSnapshotAutoClicked();
             }
-            TooltipHandler.TipRegion(autoButton, "MLQ.SnapshotAutoTip".Translate());
+            UiTooltip.Register(autoButton, "MLQ.SnapshotAutoTip".Translate());
             if (DrawButton(importButton, importLabel, false, PolicyRegenerator.CanInsertNow(), 6204))
             {
                 OnSnapshotImportClicked();
             }
-            TooltipHandler.TipRegion(importButton, "MLQ.SnapshotImportTip".Translate(GenFilePaths.ConfigFolderPath));
+            UiTooltip.Register(importButton, "MLQ.SnapshotImportTip".Translate(GenFilePaths.ConfigFolderPath));
 
-            Rect textRect = new Rect(importButton.xMax + 10f, bar.y + 6f, Mathf.Max(40f, selectedButton.x - gap - importButton.xMax - 14f), bar.height - 12f);
+            Rect textRect = new Rect(importButton.xMax + 12f, bar.y + 6f, Mathf.Max(40f, selectedButton.x - gap - importButton.xMax - 12f), bar.height - 12f);
 
             int selected = CountSelectedEntries();
             int total = scanResult?.TotalCount ?? 0;

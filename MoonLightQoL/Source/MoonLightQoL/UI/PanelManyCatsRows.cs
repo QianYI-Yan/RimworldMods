@@ -30,10 +30,18 @@ namespace MoonLightQoL.UI
                 return;
             }
             // 整张设置卡片悬停可查看完整说明；常显最多 2 行（超长截断并追加 "..."）。
-            TooltipHandler.TipRegion(cardRect, tip);
+            UiTooltip.Register(cardRect, tip);
             float maxHeight = Text.LineHeightOf(GameFont.Tiny) * 2f;
             float height = Mathf.Min(UiText.CalcWrappedHeight(tip, width, GameFont.Tiny), maxHeight);
             UiText.DrawClampedCaption(new Rect(x, y, width, height), tip, 2);
+        }
+
+        private void DrawManyCatsRowSurface(Rect rect, Color surfaceColor, int animBase)
+        {
+            UiWidgets.DrawSurfaceTile(rect, surfaceColor, 8f);
+            float hover = UiAnim.State(animBase + 4, Mouse.IsOver(rect), 22f);
+            float pressed = UiAnim.State(animBase + 5, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);
+            UiWidgets.DrawInteractiveHover(rect, 8f, hover, pressed);
         }
 
         private void EnsureManyCatsSkillCapBufferInitialized()
@@ -63,7 +71,8 @@ namespace MoonLightQoL.UI
                     return ManyCatsRowPadY * 2f + ManyCatsButtonHeight + descriptionExtra;
                 case ManyCatsRowKind.Bool:
                 {
-                    float labelWidth = Mathf.Max(40f, innerWidth - 52f - 14f - 12f);
+                    float toggleWidth = ManyCatsToggleWidth(innerWidth);
+                    float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
                     float topHeight = Mathf.Max(ManyCatsControlHeight, CalcWrappedHeight(GetManyCatsLabel(row), labelWidth));
                     return ManyCatsRowPadY * 2f + topHeight + descriptionExtra;
                 }
@@ -117,7 +126,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsRow(Rect rect, ManyCatsRow row, int index)
         {
-            int animBase = (IsManyCatsSearchActive ? 710000 : 700000 + manyCatsTabIndex * 1000) + index * 4;
+            int animBase = (IsManyCatsSearchActive ? 710000 : 700000 + manyCatsTabIndex * 1000) + index * 8;
             switch (row.Kind)
             {
                 case ManyCatsRowKind.Header:
@@ -178,18 +187,25 @@ namespace MoonLightQoL.UI
         {
             bool value = row.Maintenance ? ManyCatsBridge.GetMaintenanceBool(row.Member) : ManyCatsBridge.GetMainBool(row.Member);
             Color rowSurface = row.Indent ? UiTheme.SurfaceContainerHigh : UiTheme.SurfaceContainer;
-            UiWidgets.DrawSurfaceTile(rect, rowSurface, 8f);
+            DrawManyCatsRowSurface(rect, rowSurface, animBase);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(40f, rect.width - ManyCatsRowPadX * 2f);
-            float labelWidth = Mathf.Max(40f, innerWidth - 52f - 14f - 12f);
+            float toggleWidth = ManyCatsToggleWidth(innerWidth);
+            float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
             string label = GetManyCatsLabel(row);
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float topY = rect.y + ManyCatsRowPadY;
             float topHeight = Mathf.Max(ManyCatsControlHeight, labelHeight);
             DrawWrappedText(new Rect(innerX, topY + (topHeight - labelHeight) * 0.5f, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
 
-            Rect toggleRect = new Rect(rect.xMax - ManyCatsRowPadX - 52f, topY + (topHeight - ManyCatsControlHeight) * 0.5f, 52f, ManyCatsControlHeight);
-            bool newValue = UiWidgets.ToggleSwitch(toggleRect, value, animBase + 1, rowSurface);
+            Rect toggleRect = new Rect(rect.xMax - ManyCatsRowPadX - toggleWidth, topY + (topHeight - ManyCatsControlHeight) * 0.5f, toggleWidth, ManyCatsControlHeight);
+            bool newValue = UiWidgets.ToggleSwitch(
+                toggleRect,
+                value,
+                animBase + 1,
+                rowSurface,
+                "MLQ.ToggleOn".Translate(),
+                "MLQ.ToggleOff".Translate());
             if (newValue != value)
             {
                 if (row.Maintenance)
@@ -211,7 +227,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsSliderRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            UiWidgets.DrawSurfaceTile(rect, UiTheme.SurfaceContainer, 8f);
+            DrawManyCatsRowSurface(rect, UiTheme.SurfaceContainer, animBase);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
 
@@ -289,7 +305,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsCycleRow(Rect rect, ManyCatsRow row, int animBase, bool isKeyCycle)
         {
-            UiWidgets.DrawSurfaceTile(rect, UiTheme.SurfaceContainer, 8f);
+            DrawManyCatsRowSurface(rect, UiTheme.SurfaceContainer, animBase);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 164f - 12f);
@@ -350,7 +366,7 @@ namespace MoonLightQoL.UI
         private void DrawManyCatsSkillCapRow(Rect rect, ManyCatsRow row, int animBase)
         {
             EnsureManyCatsSkillCapBufferInitialized();
-            UiWidgets.DrawSurfaceTile(rect, UiTheme.SurfaceContainer, 8f);
+            DrawManyCatsRowSurface(rect, UiTheme.SurfaceContainer, animBase);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 132f);
@@ -417,7 +433,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsButtonRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            UiWidgets.DrawSurfaceTile(rect, UiTheme.SurfaceContainer, 8f);
+            DrawManyCatsRowSurface(rect, UiTheme.SurfaceContainer, animBase);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(40f, rect.width - ManyCatsRowPadX * 2f);
             float topY = rect.y + ManyCatsRowPadY;
@@ -436,8 +452,8 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsColorListRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            float innerX = rect.x + 4f;
-            float innerWidth = Mathf.Max(60f, rect.width - 8f);
+            float innerX = rect.x + ManyCatsRowPadX;
+            float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float y = rect.y;
             DrawLabelVerticallyCentered(
                 new Rect(innerX, y, innerWidth, 26f),
@@ -490,28 +506,31 @@ namespace MoonLightQoL.UI
                 }
                 Rect colorRow = new Rect(innerX, y, innerWidth, ManyCatsColorRowHeight);
                 UiWidgets.DrawSurfaceTile(colorRow, UiTheme.SurfaceContainer, 8f);
-                Rect swatchRect = new Rect(colorRow.x + 10f, colorRow.y + (colorRow.height - 32f) * 0.5f, 32f, 32f);
-                UiWidgets.DrawRoundedRect(swatchRect, color, 6f);
+                float colorHover = UiAnim.State(790000 + i * 8 + 5, Mouse.IsOver(colorRow), 22f);
+                UiWidgets.DrawInteractiveHover(colorRow, 8f, colorHover, 0f);
+                Rect swatchRect = new Rect(colorRow.x + 16f, colorRow.y + (colorRow.height - 32f) * 0.5f, 32f, 32f);
+                float swatchRadius = Mathf.Min(6f, UiTheme.CardCornerRadius);
+                UiWidgets.DrawRoundedRect(swatchRect, color, swatchRadius);
                 Color outline = UiTheme.Outline;
                 outline.a = 0.8f;
-                UiWidgets.DrawRoundedRectOutline(swatchRect, outline, 6f, 1f, color);
+                UiWidgets.DrawRoundedRectOutline(swatchRect, outline, swatchRadius, 1f, color);
 
                 float removeWidth = 72f;
-                float slidersX = swatchRect.xMax + 10f;
-                float slidersWidth = Mathf.Max(60f, colorRow.xMax - 10f - removeWidth - 8f - slidersX);
-                float eachWidth = Mathf.Max(20f, (slidersWidth - 12f) / 3f);
+                float slidersX = swatchRect.xMax + 12f;
+                float slidersWidth = Mathf.Max(60f, colorRow.xMax - 16f - removeWidth - 8f - slidersX);
+                float eachWidth = Mathf.Max(20f, (slidersWidth - 16f) / 3f);
                 float changed = 0f;
                 for (int channel = 0; channel < 3; channel++)
                 {
                     float channelValue = channel == 0 ? color.r : (channel == 1 ? color.g : color.b);
-                    Rect channelRect = new Rect(slidersX + channel * (eachWidth + 6f), colorRow.y + 12f, eachWidth, 34f);
+                    Rect channelRect = new Rect(slidersX + channel * (eachWidth + 8f), colorRow.y + 12f, eachWidth, 34f);
                     DrawLabelVerticallyCentered(
                         new Rect(channelRect.x, channelRect.y, channelRect.width, 12f),
                         (channel == 0 ? "R " : (channel == 1 ? "G " : "B ")) + channelValue.ToString("0.00"),
                         UiTheme.OnSurfaceVariant,
                         TextAnchor.MiddleLeft,
                         GameFont.Tiny);
-                    float newVal = UiWidgets.Slider(new Rect(channelRect.x, channelRect.y + 14f, channelRect.width, 20f), channelValue, 0f, 1f, 750000 + i * 8 + channel);
+                    float newVal = UiWidgets.Slider(new Rect(channelRect.x, channelRect.y + 14f, channelRect.width, 20f), channelValue, 0f, 1f, 790000 + i * 8 + channel);
                     if (Mathf.Abs(newVal - channelValue) > 0.0001f)
                     {
                         if (channel == 0) color.r = newVal;
@@ -527,8 +546,8 @@ namespace MoonLightQoL.UI
                     ManyCatsBridge.MarkMainDirty();
                 }
 
-                Rect removeRect = new Rect(colorRow.xMax - 10f - removeWidth, colorRow.y + (colorRow.height - 28f) * 0.5f, removeWidth, 28f);
-                if (UiWidgets.Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, 750000 + i * 8 + 4))
+                Rect removeRect = new Rect(colorRow.xMax - 16f - removeWidth, colorRow.y + (colorRow.height - 28f) * 0.5f, removeWidth, 28f);
+                if (UiWidgets.Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, 790000 + i * 8 + 4))
                 {
                     colorList.RemoveAt(i);
                     i--;
@@ -541,7 +560,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsEnumCycleRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            UiWidgets.DrawSurfaceTile(rect, UiTheme.SurfaceContainer, 8f);
+            DrawManyCatsRowSurface(rect, UiTheme.SurfaceContainer, animBase);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 164f - 12f);
@@ -590,7 +609,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsAutoTextFieldRow(Rect rect, ManyCatsRow row, int animBase)
         {
-            UiWidgets.DrawSurfaceTile(rect, UiTheme.SurfaceContainer, 8f);
+            DrawManyCatsRowSurface(rect, UiTheme.SurfaceContainer, animBase);
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
             float labelWidth = Mathf.Max(40f, innerWidth - 152f);

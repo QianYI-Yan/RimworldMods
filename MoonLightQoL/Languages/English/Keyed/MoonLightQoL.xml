@@ -9,10 +9,20 @@
   <MLQ.WindowRestore>Restore</MLQ.WindowRestore>
   <MLQ.WindowUnminimize>Restore window</MLQ.WindowUnminimize>
   <MLQ.WindowClose>Close</MLQ.WindowClose>
+  <MLQ.SysMenuRestore>Restore</MLQ.SysMenuRestore>
+  <MLQ.SysMenuMove>Move</MLQ.SysMenuMove>
+  <MLQ.SysMenuSize>Size</MLQ.SysMenuSize>
+  <MLQ.SysMenuMinimize>Minimize</MLQ.SysMenuMinimize>
+  <MLQ.SysMenuMaximize>Maximize</MLQ.SysMenuMaximize>
+  <MLQ.SysMenuClose>Close</MLQ.SysMenuClose>
+  <MLQ.SysMenuMoveHint>Arrow keys move window · Enter / Esc to finish</MLQ.SysMenuMoveHint>
+  <MLQ.SysMenuSizeHint>Arrow keys resize window · Enter / Esc to finish</MLQ.SysMenuSizeHint>
+  <MLQ.ToggleOn>On</MLQ.ToggleOn>
+  <MLQ.ToggleOff>Off</MLQ.ToggleOff>
   <MLQ.UiStyleMD3>Material Design 3</MLQ.UiStyleMD3>
-  <MLQ.UiStyleFluent>Fluent Design</MLQ.UiStyleFluent>
+  <MLQ.UiStyleFluent>Windows 10</MLQ.UiStyleFluent>
   <MLQ.UiStyleMD3Short>MD3</MLQ.UiStyleMD3Short>
-  <MLQ.UiStyleFluentShort>Fluent</MLQ.UiStyleFluentShort>
+  <MLQ.UiStyleFluentShort>Win10</MLQ.UiStyleFluentShort>
   <MLQ.UiStyleToggleTip>UI style: {0}. Click to switch to {1}.</MLQ.UiStyleToggleTip>
 
   <MLQ.NavSections>Navigation</MLQ.NavSections>

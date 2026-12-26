@@ -9,10 +9,20 @@
   <MLQ.WindowRestore>还原</MLQ.WindowRestore>
   <MLQ.WindowUnminimize>恢复窗口</MLQ.WindowUnminimize>
   <MLQ.WindowClose>关闭</MLQ.WindowClose>
+  <MLQ.SysMenuRestore>还原(R)</MLQ.SysMenuRestore>
+  <MLQ.SysMenuMove>移动(M)</MLQ.SysMenuMove>
+  <MLQ.SysMenuSize>大小(S)</MLQ.SysMenuSize>
+  <MLQ.SysMenuMinimize>最小化(N)</MLQ.SysMenuMinimize>
+  <MLQ.SysMenuMaximize>最大化(X)</MLQ.SysMenuMaximize>
+  <MLQ.SysMenuClose>关闭(C)</MLQ.SysMenuClose>
+  <MLQ.SysMenuMoveHint>方向键移动窗口 · Enter / Esc 完成</MLQ.SysMenuMoveHint>
+  <MLQ.SysMenuSizeHint>方向键调整大小 · Enter / Esc 完成</MLQ.SysMenuSizeHint>
+  <MLQ.ToggleOn>开</MLQ.ToggleOn>
+  <MLQ.ToggleOff>关</MLQ.ToggleOff>
   <MLQ.UiStyleMD3>Material Design 3</MLQ.UiStyleMD3>
-  <MLQ.UiStyleFluent>Fluent Design</MLQ.UiStyleFluent>
+  <MLQ.UiStyleFluent>Windows 10</MLQ.UiStyleFluent>
   <MLQ.UiStyleMD3Short>MD3</MLQ.UiStyleMD3Short>
-  <MLQ.UiStyleFluentShort>Fluent</MLQ.UiStyleFluentShort>
+  <MLQ.UiStyleFluentShort>Win10</MLQ.UiStyleFluentShort>
   <MLQ.UiStyleToggleTip>界面风格：{0}。点击切换为 {1}。</MLQ.UiStyleToggleTip>
 
   <MLQ.NavSections>功能导航</MLQ.NavSections>

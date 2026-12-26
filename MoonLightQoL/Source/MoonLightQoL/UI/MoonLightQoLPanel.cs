@@ -13,10 +13,6 @@ namespace MoonLightQoL.UI
         private const float ShadowInset = 4f;
         private const float StyleToggleWidth = 96f;
         private const float StyleToggleHeight = 26f;
-        private const float TitleBarHeight = 44f;
-        private const float CaptionButtonWidth = 46f;
-        private const float CaptionButtonHeight = 34f;
-        private const float BodyPadding = 14f;
 
         private const float DefaultContentWidth = 1340f;
         private const float DefaultContentHeight = 840f;
@@ -37,6 +33,13 @@ namespace MoonLightQoL.UI
             Open,
             Minimize,
             Close
+        }
+
+        private enum WindowKeyboardMode
+        {
+            None,
+            Move,
+            Size
         }
 
         private static Rect lastNormalRect = Rect.zero;
@@ -66,10 +69,13 @@ namespace MoonLightQoL.UI
         private float windowAnimStartTime;
         private float windowAnimDuration;
         private ResizeEdges activeCursorEdges;
+        private WindowKeyboardMode keyboardMode = WindowKeyboardMode.None;
 
         private const float CardInset = WindowMargin + ShadowInset;
 
-        private static float MinimizedFullHeight => TitleBarHeight + ShadowInset * 2f + WindowMargin * 2f;
+        private static float TitleBarHeightValue => UiTheme.TitleBarHeight;
+
+        private static float MinimizedFullHeight => TitleBarHeightValue + ShadowInset * 2f + WindowMargin * 2f;
 
         protected override float Margin => WindowMargin;
 
@@ -112,6 +118,8 @@ namespace MoonLightQoL.UI
             windowAnimKind = WindowAnimKind.None;
             closing = false;
             preClosed = false;
+            keyboardMode = WindowKeyboardMode.None;
+            CloseSystemMenu();
             ResetCursor();
         }
 
@@ -152,6 +160,16 @@ namespace MoonLightQoL.UI
                 }
                 UpdateResizeCursor(ResizeEdges.None);
                 return;
+            }
+
+            if (keyboardMode != WindowKeyboardMode.None)
+            {
+                HandleKeyboardWindowMode();
+                if (keyboardMode != WindowKeyboardMode.None)
+                {
+                    UpdateResizeCursor(ResizeEdges.None);
+                    return;
+                }
             }
 
             if (!maximized)
@@ -263,12 +281,15 @@ namespace MoonLightQoL.UI
             float titleX = card.x + 1f;
             float titleY = card.y + 1f;
             float titleWidth = card.width - 2f;
-            float titleHeight = TitleBarHeight - 1f;
-            float capY = titleY + (titleHeight - CaptionButtonHeight) * 0.5f;
-            float buttonsX = titleX + titleWidth - 8f - CaptionButtonWidth * 3f;
-            float buttonsXMax = titleX + titleWidth - 8f;
+            float capW = UiTheme.CaptionButtonWidth;
+            float capH = UiTheme.CaptionButtonHeight;
+            float capY = UiTheme.CaptionButtonsFlushTop
+                ? titleY
+                : titleY + (UiTheme.TitleBarHeight - capH) * 0.5f;
+            float buttonsX = titleX + titleWidth - UiTheme.CaptionButtonRightMargin - capW * 3f;
+            float buttonsXMax = titleX + titleWidth - UiTheme.CaptionButtonRightMargin;
             return mouse.x >= buttonsX && mouse.x <= buttonsXMax
-                && mouse.y >= capY && mouse.y <= capY + CaptionButtonHeight;
+                && mouse.y >= capY && mouse.y <= capY + capH;
         }
 
         private ResizeEdges HitTestActiveResizeEdges(Vector2 mouse)
@@ -425,6 +446,8 @@ namespace MoonLightQoL.UI
             resizeEdges = ResizeEdges.None;
             draggingWindow = false;
             pendingMaximizedDrag = false;
+            keyboardMode = WindowKeyboardMode.None;
+            CloseSystemMenu();
             ResetCursor();
             if (closing)
             {
@@ -456,6 +479,9 @@ namespace MoonLightQoL.UI
         {
             base.PostOpen();
             UiAnim.ResetAll();
+            navIndicatorInitialized = false;
+            manyCatsTabIndicatorInitialized = false;
+            keyboardMode = WindowKeyboardMode.None;
             EnsureScanned();
             StartOpenAnimation();
         }
@@ -476,6 +502,8 @@ namespace MoonLightQoL.UI
             pendingMaximizedDrag = false;
             windowAnimating = false;
             windowAnimKind = WindowAnimKind.None;
+            keyboardMode = WindowKeyboardMode.None;
+            CloseSystemMenu();
             ResetCursor();
             base.PreClose();
             ManyCatsBridge.FlushPendingSaves(force: true);
@@ -509,6 +537,8 @@ namespace MoonLightQoL.UI
                 return;
             }
 
+            UiTooltip.BeginFrame();
+
             const float border = 1f;
             float windowRadius = UiTheme.WindowCornerRadius;
             Color borderColor = UiTheme.WindowBorder;
@@ -518,12 +548,32 @@ namespace MoonLightQoL.UI
             Rect innerCard = card.ContractedBy(border);
             UiWidgets.DrawRoundedRect(innerCard, UiTheme.Surface, Mathf.Max(0f, windowRadius - border));
 
+            if (keyboardMode != WindowKeyboardMode.None
+                && Event.current.type == EventType.MouseDown
+                && Event.current.button == 0)
+            {
+                keyboardMode = WindowKeyboardMode.None;
+                Event.current.Use();
+            }
+            if (keyboardMode != WindowKeyboardMode.None
+                && Event.current.type == EventType.KeyDown)
+            {
+                KeyCode key = Event.current.keyCode;
+                if (key == KeyCode.LeftArrow || key == KeyCode.RightArrow
+                    || key == KeyCode.UpArrow || key == KeyCode.DownArrow
+                    || key == KeyCode.Return || key == KeyCode.KeypadEnter
+                    || key == KeyCode.Escape)
+                {
+                    Event.current.Use();
+                }
+            }
+
             // 最小化折叠动画期间保持正常布局绘制，随卡片收缩裁切；动画结束后才切换为折叠标题栏。
             bool minimizeCollapsing = windowAnimating && windowAnimKind == WindowAnimKind.Minimize;
             bool visualMinimized = minimized && !minimizeCollapsing;
             Rect titleBar = visualMinimized
                 ? innerCard
-                : new Rect(innerCard.x, innerCard.y, innerCard.width, TitleBarHeight - border);
+                : new Rect(innerCard.x, innerCard.y, innerCard.width, TitleBarHeightValue);
             if (DrawTitleBar(titleBar, visualMinimized))
             {
                 return;
@@ -581,37 +631,46 @@ namespace MoonLightQoL.UI
 
             if (!visualMinimized)
             {
-                // 标题栏分割线由风格渲染器决定（MD3 细分割线；Fluent 与 Mica Base 无缝衔接不画线）。
+                // 标题栏分割线由风格渲染器决定（MD3 细分割线；Win10 1px 清晰分割线）。
                 UiWidgets.DrawTitleBarDivider(innerCard, titleBar.yMax);
 
+                float bodyPadding = UiTheme.BodyPadding;
                 Rect body = new Rect(
-                    innerCard.x + BodyPadding,
-                    titleBar.yMax + BodyPadding,
-                    innerCard.width - BodyPadding * 2f,
-                    innerCard.yMax - titleBar.yMax - BodyPadding * 2f);
+                    innerCard.x + bodyPadding,
+                    titleBar.yMax + bodyPadding,
+                    innerCard.width - bodyPadding * 2f,
+                    innerCard.yMax - titleBar.yMax - bodyPadding * 2f);
                 if (body.width > 10f && body.height > 10f)
                 {
                     DrawPanelContent(body);
                 }
             }
+
+            UiTooltip.DrawOverlay(innerCard);
         }
 
         private static Rect GetTitleBarDragArea(Rect titleBar)
         {
-            float reserved = 8f + CaptionButtonWidth * 3f + 8f + StyleToggleWidth;
-            return new Rect(titleBar.x, titleBar.y, Mathf.Max(0f, titleBar.width - reserved), titleBar.height);
+            float reserved = UiTheme.CaptionButtonRightMargin + UiTheme.CaptionButtonWidth * 3f + 8f + StyleToggleWidth;
+            float leftInset = UiTheme.LeftInset + 28f;
+            return new Rect(titleBar.x + leftInset, titleBar.y, Mathf.Max(0f, titleBar.width - reserved - leftInset), titleBar.height);
         }
 
         private bool DrawTitleBar(Rect titleBar, bool titleOnly)
         {
             Color titleBarColor = UiTheme.TitleBarSurface;
-            float titleRadius = UiTheme.WindowCornerRadius - 1f;
+            float titleRadius = Mathf.Max(0f, UiTheme.WindowCornerRadius - 1f);
             UiWidgets.DrawTitleBarBackground(titleBar, titleRadius, titleOnly);
 
-            float capY = titleBar.y + (titleBar.height - CaptionButtonHeight) * 0.5f;
-            Rect closeRect = new Rect(titleBar.xMax - 8f - CaptionButtonWidth, capY, CaptionButtonWidth, CaptionButtonHeight);
-            Rect maximizeRect = new Rect(closeRect.x - CaptionButtonWidth, capY, CaptionButtonWidth, CaptionButtonHeight);
-            Rect minimizeRect = new Rect(maximizeRect.x - CaptionButtonWidth, capY, CaptionButtonWidth, CaptionButtonHeight);
+            float capW = UiTheme.CaptionButtonWidth;
+            float capH = UiTheme.CaptionButtonHeight;
+            float capY = UiTheme.CaptionButtonsFlushTop
+                ? titleBar.y
+                : titleBar.y + (titleBar.height - capH) * 0.5f;
+            float rightEdge = titleBar.xMax - UiTheme.CaptionButtonRightMargin;
+            Rect closeRect = new Rect(rightEdge - capW, capY, capW, capH);
+            Rect maximizeRect = new Rect(closeRect.x - capW, capY, capW, capH);
+            Rect minimizeRect = new Rect(maximizeRect.x - capW, capY, capW, capH);
             Rect styleRect = new Rect(
                 minimizeRect.x - 8f - StyleToggleWidth,
                 titleBar.y + (titleBar.height - StyleToggleHeight) * 0.5f,
@@ -646,13 +705,71 @@ namespace MoonLightQoL.UI
                 closeRect,
                 PanelGlyphs.Close,
                 null,
-                0f,
+                33f,
                 "MLQ.WindowClose".Translate(),
                 true,
                 6303,
                 interactive);
 
-            DrawAppIconAndTitle(titleBar, styleRect.x - 10f, titleBarColor);
+            Rect iconHitRect = DrawAppIconAndTitle(titleBar, styleRect.x - 10f, titleBarColor);
+
+            if (interactive && Event.current != null)
+            {
+                Vector2 mouse = Event.current.mousePosition;
+                bool overControls = styleRect.Contains(mouse)
+                    || closeRect.Contains(mouse)
+                    || maximizeRect.Contains(mouse)
+                    || minimizeRect.Contains(mouse);
+                if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && iconHitRect.Contains(mouse))
+                {
+                    if (Event.current.clickCount >= 2)
+                    {
+                        draggingWindow = false;
+                        resizing = false;
+                        keyboardMode = WindowKeyboardMode.None;
+                        CloseSystemMenu();
+                        BeginCloseAnimation();
+                        Event.current.Use();
+                        return true;
+                    }
+                    draggingWindow = false;
+                    resizing = false;
+                    OpenSystemMenuAt(
+                        new Vector2(
+                            windowRect.x + WindowMargin + iconHitRect.x + 2f,
+                            windowRect.y + WindowMargin + titleBar.yMax + 2f),
+                        fromAppIcon: true);
+                    Event.current.Use();
+                }
+                else if (Event.current.type == EventType.MouseDown
+                    && Event.current.button == 1
+                    && titleBar.Contains(mouse)
+                    && !overControls)
+                {
+                    OpenSystemMenuAt(
+                        new Vector2(
+                            windowRect.x + WindowMargin + mouse.x + 2f,
+                            windowRect.y + WindowMargin + mouse.y + 2f),
+                        fromAppIcon: false);
+                    Event.current.Use();
+                }
+            }
+
+            if (keyboardMode != WindowKeyboardMode.None)
+            {
+                string hintKey = keyboardMode == WindowKeyboardMode.Move ? "MLQ.SysMenuMoveHint" : "MLQ.SysMenuSizeHint";
+                float hintLeft = titleBar.x + UiTheme.LeftInset + 200f;
+                float hintRight = styleRect.x - 10f;
+                if (hintRight > hintLeft + 60f)
+                {
+                    UiText.DrawLabel(
+                        new Rect(hintLeft, titleBar.y, hintRight - hintLeft, titleBar.height),
+                        hintKey.Translate(),
+                        UiTheme.Primary,
+                        TextAnchor.MiddleRight,
+                        GameFont.Tiny);
+                }
+            }
 
             if (closeClicked)
             {
@@ -735,17 +852,29 @@ namespace MoonLightQoL.UI
             int animationId,
             bool interactive)
         {
-            float hover = UiAnim.State(animationId, interactive && Mouse.IsOver(rect), 24f);
+            bool hovered = interactive && Mouse.IsOver(rect);
+            float hover = UiAnim.State(animationId, hovered, 24f);
+            float pressed = UiAnim.State(animationId + 200, hovered && Input.GetMouseButton(0), 32f);
             if (hover > 0.005f)
             {
                 Color hoverBg = isClose ? UiTheme.Error : UiTheme.HoverStateLayer;
+                if (pressed > 0.005f)
+                {
+                    hoverBg = isClose
+                        ? Color.Lerp(hoverBg, Color.black, pressed * 0.22f)
+                        : Color.Lerp(hoverBg, UiTheme.OnSurface, pressed * 0.10f);
+                }
                 hoverBg.a *= hover;
                 UiWidgets.DrawRoundedRect(rect, hoverBg, UiTheme.ControlCornerRadius);
             }
             Color glyphColor = isClose
                 ? Color.Lerp(UiTheme.OnSurface, UiTheme.OnError, hover)
                 : UiTheme.OnSurface;
-            Rect glyphRect = new Rect(rect.center.x - 7f, rect.center.y - 7f, 14f, 14f);
+            Rect glyphRect = new Rect(
+                Mathf.Round(rect.center.x - 7f),
+                Mathf.Round(rect.center.y - 7f),
+                14f,
+                14f);
             if (alternateGlyph == null || alternateT <= 0.005f)
             {
                 DrawGlyph(glyphRect, glyph, glyphColor);
@@ -763,25 +892,25 @@ namespace MoonLightQoL.UI
             {
                 return false;
             }
-            TooltipHandler.TipRegion(rect, tooltip);
+            UiTooltip.Register(rect, tooltip);
             return Widgets.ButtonInvisible(rect);
         }
 
         private void DrawUiStyleToggle(Rect rect, bool interactive)
         {
-            bool fluent = UiTheme.CurrentStyle == UiStyleKind.Fluent2;
             bool hovered = interactive && Mouse.IsOver(rect);
             float hover = UiAnim.State(6401, hovered, 22f);
             float pressed = UiAnim.State(6402, hovered && Input.GetMouseButton(0), 32f);
-            string label = (fluent ? "MLQ.UiStyleFluentShort" : "MLQ.UiStyleMD3Short").Translate();
+            UiStyleKind currentStyle = UiTheme.CurrentStyle;
+            string label = MoonLightQoLMod.UiStyleShortNameKey(currentStyle).Translate();
             UiWidgets.DrawStyleToggleButton(rect, label, hover, pressed);
             if (!interactive)
             {
                 return;
             }
-            string currentName = (fluent ? "MLQ.UiStyleFluent" : "MLQ.UiStyleMD3").Translate();
-            string nextName = (fluent ? "MLQ.UiStyleMD3" : "MLQ.UiStyleFluent").Translate();
-            TooltipHandler.TipRegion(rect, "MLQ.UiStyleToggleTip".Translate(currentName, nextName));
+            string currentName = MoonLightQoLMod.UiStyleDisplayNameKey(currentStyle).Translate();
+            string nextName = MoonLightQoLMod.UiStyleDisplayNameKey(MoonLightQoLMod.OtherUiStyleKind(currentStyle)).Translate();
+            UiTooltip.Register(rect, "MLQ.UiStyleToggleTip".Translate(currentName, nextName));
             if (Widgets.ButtonInvisible(rect))
             {
                 MoonLightQoLMod.ToggleUiStyle();
@@ -789,10 +918,15 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private void DrawAppIconAndTitle(Rect titleBar, float titleAreaMaxX, Color titleBarColor)
+        private Rect DrawAppIconAndTitle(Rect titleBar, float titleAreaMaxX, Color titleBarColor)
         {
             float iconSize = 20f;
-            Rect iconRect = new Rect(titleBar.x + 16f, titleBar.y + (titleBar.height - iconSize) * 0.5f, iconSize, iconSize);
+            float iconX = titleBar.x + UiTheme.LeftInset;
+            Rect iconRect = new Rect(
+                Mathf.Round(iconX),
+                Mathf.Round(titleBar.y + (titleBar.height - iconSize) * 0.5f),
+                iconSize,
+                iconSize);
             UiWidgets.DrawRoundedRect(iconRect, UiTheme.Primary, iconSize * 0.5f);
             Rect cutout = new Rect(iconRect.x + 7f, iconRect.y - 3f, 18f, 18f);
             UiWidgets.DrawRoundedRect(cutout, titleBarColor, 9f);
@@ -808,6 +942,7 @@ namespace MoonLightQoL.UI
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.WordWrap = true;
+            return new Rect(iconX - 6f, titleBar.y, iconSize + 12f, titleBar.height);
         }
 
         private void DrawGlyph(Rect rect, Texture2D glyph, Color color)
@@ -864,12 +999,189 @@ namespace MoonLightQoL.UI
             UpdateResizeCursor(ResizeEdges.None);
         }
 
+        internal bool SystemMenuCanRestore => maximized || minimized;
+        internal bool SystemMenuCanMove => !maximized;
+        internal bool SystemMenuCanSize => !maximized && !minimized;
+        internal bool SystemMenuCanMinimize => !minimized;
+        internal bool SystemMenuCanMaximize => !maximized;
+
+        internal void ExecuteSystemMenuAction(SystemMenuAction action)
+        {
+            draggingWindow = false;
+            resizing = false;
+            resizeEdges = ResizeEdges.None;
+            pendingMaximizedDrag = false;
+            keyboardMode = WindowKeyboardMode.None;
+            switch (action)
+            {
+                case SystemMenuAction.Restore:
+                    if (minimized)
+                    {
+                        RestoreFromMinimize();
+                    }
+                    else if (maximized)
+                    {
+                        ToggleMaximize();
+                    }
+                    break;
+                case SystemMenuAction.Move:
+                    if (SystemMenuCanMove)
+                    {
+                        keyboardMode = WindowKeyboardMode.Move;
+                    }
+                    break;
+                case SystemMenuAction.Size:
+                    if (SystemMenuCanSize)
+                    {
+                        keyboardMode = WindowKeyboardMode.Size;
+                    }
+                    break;
+                case SystemMenuAction.Minimize:
+                    if (!minimized)
+                    {
+                        Minimize();
+                    }
+                    break;
+                case SystemMenuAction.Maximize:
+                    if (!maximized)
+                    {
+                        if (minimized)
+                        {
+                            minimized = false;
+                            wasMaximizedBeforeMinimize = false;
+                            normalRect = NormalOrFallbackRect();
+                            maximized = true;
+                            StartWindowAnimation(MaximizedRect(), WindowAnimDurationMax, WindowAnimKind.Geometry);
+                        }
+                        else
+                        {
+                            ToggleMaximize();
+                        }
+                    }
+                    break;
+                case SystemMenuAction.Close:
+                    BeginCloseAnimation();
+                    break;
+            }
+            UpdateResizeCursor(ResizeEdges.None);
+        }
+
+        private void OpenSystemMenuAt(Vector2 screenAnchor, bool fromAppIcon)
+        {
+            if (windowAnimating || closing || Find.WindowStack == null)
+            {
+                return;
+            }
+            CloseSystemMenu();
+            Vector2 windowSize = SystemMenuWindow.ComputeWindowSize();
+            float screenW = Mathf.Max(1f, Verse.UI.screenWidth);
+            float screenH = Mathf.Max(1f, Verse.UI.screenHeight);
+            float x = Mathf.Clamp(screenAnchor.x - SystemMenuWindow.ShadowInset, 0f, Mathf.Max(0f, screenW - windowSize.x));
+            float y = Mathf.Clamp(screenAnchor.y - SystemMenuWindow.ShadowInset, 0f, Mathf.Max(0f, screenH - windowSize.y));
+            Find.WindowStack.Add(new SystemMenuWindow(this, new Rect(x, y, windowSize.x, windowSize.y), fromAppIcon));
+        }
+
+        internal bool IsScreenPointOnAppIcon(Vector2 screenPoint)
+        {
+            Vector2 local = screenPoint - new Vector2(windowRect.x + WindowMargin, windowRect.y + WindowMargin);
+            float localWidth = Mathf.Max(0f, windowRect.width - WindowMargin * 2f);
+            float localHeight = Mathf.Max(0f, windowRect.height - WindowMargin * 2f);
+            Rect innerCard = new Rect(0f, 0f, localWidth, localHeight).ContractedBy(ShadowInset).ContractedBy(1f);
+            Rect iconHit = new Rect(
+                innerCard.x + UiTheme.LeftInset - 6f,
+                innerCard.y,
+                32f,
+                UiTheme.TitleBarHeight);
+            return iconHit.Contains(local);
+        }
+
+        internal void HandleAppIconDoubleClick()
+        {
+            draggingWindow = false;
+            resizing = false;
+            keyboardMode = WindowKeyboardMode.None;
+            if (!closing)
+            {
+                BeginCloseAnimation();
+            }
+        }
+
+        internal void CloseSystemMenu()
+        {
+            if (Find.WindowStack == null)
+            {
+                return;
+            }
+            SystemMenuWindow menu = Find.WindowStack.WindowOfType<SystemMenuWindow>();
+            if (menu != null)
+            {
+                Find.WindowStack.TryRemove(menu, false);
+            }
+        }
+
+        private void HandleKeyboardWindowMode()
+        {
+            if (keyboardMode == WindowKeyboardMode.None)
+            {
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            {
+                keyboardMode = WindowKeyboardMode.None;
+                SaveNormalRect();
+                return;
+            }
+            if (Input.GetMouseButtonDown(0))
+            {
+                keyboardMode = WindowKeyboardMode.None;
+                return;
+            }
+            float dx = 0f;
+            float dy = 0f;
+            if (Input.GetKeyDown(KeyCode.LeftArrow)) dx -= 16f;
+            if (Input.GetKeyDown(KeyCode.RightArrow)) dx += 16f;
+            if (Input.GetKeyDown(KeyCode.UpArrow)) dy -= 16f;
+            if (Input.GetKeyDown(KeyCode.DownArrow)) dy += 16f;
+            if (Mathf.Abs(dx) < 0.01f && Mathf.Abs(dy) < 0.01f)
+            {
+                return;
+            }
+            if (keyboardMode == WindowKeyboardMode.Move)
+            {
+                windowRect.x += dx;
+                windowRect.y += dy;
+                if (minimized)
+                {
+                    SyncNormalRectFromMinimizedWindow();
+                }
+                else
+                {
+                    normalRect = windowRect;
+                    lastNormalRect = windowRect;
+                }
+                return;
+            }
+            if (maximized || minimized)
+            {
+                keyboardMode = WindowKeyboardMode.None;
+                return;
+            }
+            float minWidth = MinContentWidth + WindowMargin * 2f;
+            float minHeight = MinContentHeight + WindowMargin * 2f;
+            windowRect.width = Mathf.Max(minWidth, windowRect.width + dx);
+            windowRect.height = Mathf.Max(minHeight, windowRect.height + dy);
+            normalRect = windowRect;
+            lastNormalRect = windowRect;
+        }
+
         private void Minimize()
         {
             if (minimized)
             {
                 return;
             }
+            keyboardMode = WindowKeyboardMode.None;
+            CloseSystemMenu();
             pendingMaximizedDrag = false;
             bool wasMaximized = maximized;
             wasMaximizedBeforeMinimize = wasMaximized;
@@ -907,6 +1219,7 @@ namespace MoonLightQoL.UI
 
         private void ToggleMaximize()
         {
+            keyboardMode = WindowKeyboardMode.None;
             pendingMaximizedDrag = false;
             if (maximized)
             {
@@ -936,6 +1249,8 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
+            keyboardMode = WindowKeyboardMode.None;
+            CloseSystemMenu();
             pendingMaximizedDrag = false;
             closing = true;
             draggingWindow = false;
@@ -1046,7 +1361,7 @@ namespace MoonLightQoL.UI
             float screenW = Mathf.Max(1f, Verse.UI.screenWidth);
             float screenH = Mathf.Max(1f, Verse.UI.screenHeight);
             float minVisibleW = Mathf.Min(180f, Mathf.Min(rect.width, screenW));
-            float minVisibleH = Mathf.Min(TitleBarHeight + CardInset, Mathf.Min(rect.height, screenH));
+            float minVisibleH = Mathf.Min(TitleBarHeightValue + CardInset, Mathf.Min(rect.height, screenH));
             float minX = minVisibleW - rect.width;
             float maxX = screenW - minVisibleW;
             float maxY = Mathf.Max(0f, screenH - minVisibleH);
