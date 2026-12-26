@@ -1,0 +1,420 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Verse;
+
+namespace YourMod.UiKit.Core
+{
+    // ═══════════════════════════════════════════════════
+    // UiKit 底层绘制原语：圆角矩形纹理缓存、九宫格拉伸、描边、分割线、
+    // 顶部高光、程序化勾选图标、滚动条与滚动视口辅助。
+    // 不包含任何业务依赖与风格分支（仅读取 UiTheme 当前 Token）。
+    // ═══════════════════════════════════════════════════
+    [StaticConstructorOnStartup]
+    public static class UiDrawPrimitives
+    {
+        // 圆角矩形纹理：64x64，四角圆角半径 16（采样基准）。
+        // StaticConstructorOnStartup 保证静态字段在游戏启动时于主线程初始化，
+        // 满足 Unity 纹理必须主线程创建的要求（消除 RimWorld 启动警告）
+        private const int TextureSize = 64;
+        private const float TextureCorner = 16f;
+        private const int GlyphTextureSize = 32;
+        private const float GlyphCoordinateSize = 16f;
+
+        private static readonly Texture2D roundedRectTexture = CreateRoundedRectTexture();
+        private static readonly Texture2D whiteTexture = CreateWhiteTexture();
+        private static readonly Texture2D fadeTopTexture = CreateFadeTexture(opaqueAtBottom: false);
+        private static readonly Texture2D fadeBottomTexture = CreateFadeTexture(opaqueAtBottom: true);
+
+        /// <summary>程序化勾选图标（白色 alpha 纹理，由调用方按 GUI.color 着色）。</summary>
+        public static readonly Texture2D CheckGlyph = CreateGlyph((x, y) => Mathf.Max(
+            LineAlpha(x, y, 3.5f, 8.5f, 6.5f, 11.5f, 0.95f),
+            LineAlpha(x, y, 6.5f, 11.5f, 12.5f, 4.5f, 0.95f)));
+
+        private static Texture2D CreateWhiteTexture()
+        {
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.SetPixel(0, 0, Color.white);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Point;
+            texture.Apply();
+            return texture;
+        }
+
+        private static Texture2D CreateFadeTexture(bool opaqueAtBottom)
+        {
+            const int height = 16;
+            var texture = new Texture2D(1, height, TextureFormat.RGBA32, false);
+            var pixels = new Color[height];
+            for (int y = 0; y < height; y++)
+            {
+                float alpha = opaqueAtBottom ? (height - 1 - y) / (float)(height - 1) : y / (float)(height - 1);
+                pixels[y] = new Color(1f, 1f, 1f, alpha);
+            }
+            texture.SetPixels(pixels);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.Apply();
+            return texture;
+        }
+
+        private static Texture2D CreateGlyph(System.Func<float, float, float> alphaFunc)
+        {
+            var texture = new Texture2D(GlyphTextureSize, GlyphTextureSize, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color[GlyphTextureSize * GlyphTextureSize];
+            for (int py = 0; py < GlyphTextureSize; py++)
+            {
+                float y = GlyphCoordinateSize - (py + 0.5f) * GlyphCoordinateSize / GlyphTextureSize;
+                for (int px = 0; px < GlyphTextureSize; px++)
+                {
+                    float x = (px + 0.5f) * GlyphCoordinateSize / GlyphTextureSize;
+                    float alpha = Mathf.Clamp01(alphaFunc(x, y));
+                    pixels[py * GlyphTextureSize + px] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply();
+            return texture;
+        }
+
+        private static float LineAlpha(float x, float y, float x1, float y1, float x2, float y2, float halfWidth)
+        {
+            float dx = x2 - x1;
+            float dy = y2 - y1;
+            float lengthSq = dx * dx + dy * dy;
+            float t = lengthSq > 0.0001f ? Mathf.Clamp01(((x - x1) * dx + (y - y1) * dy) / lengthSq) : 0f;
+            float nearestX = x1 + dx * t;
+            float nearestY = y1 + dy * t;
+            float distance = Mathf.Sqrt((x - nearestX) * (x - nearestX) + (y - nearestY) * (y - nearestY));
+            return Mathf.Clamp01((halfWidth - distance) * 2f + 0.5f);
+        }
+
+        /// <summary>
+        /// 绘制垂直渐变遮罩（用于滚动内容上下边缘淡出，避免内容被窗口边缘硬截断）。
+        /// color 为遮罩色（通常取窗口表面色）；opaqueAtBottom=true 时底部不透明。
+        /// </summary>
+        public static void DrawVerticalFade(Rect rect, Color color, bool opaqueAtBottom)
+        {
+            Color oldColor = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, opaqueAtBottom ? fadeBottomTexture : fadeTopTexture);
+            GUI.color = oldColor;
+        }
+
+        /// <summary>
+        /// 绘制圆角矩形描边：先整块填充 outlineColor，再用 fillColor 内缩覆盖中间，留出描边环。
+        /// </summary>
+        public static void DrawRoundedRectOutline(Rect rect, Color outlineColor, float radius, float thickness, Color fillColor)
+        {
+            Rect snapped = SnapRect(rect);
+            float snappedRadius = SnapRadius(radius, snapped);
+            DrawRoundedRectNoSnap(snapped, outlineColor, snappedRadius);
+            int inset = Mathf.Max(1, Mathf.RoundToInt(thickness));
+            float innerWidth = snapped.width - inset * 2f;
+            float innerHeight = snapped.height - inset * 2f;
+            if (innerWidth < 1f || innerHeight < 1f)
+            {
+                return;
+            }
+            Rect inner = new Rect(snapped.x + inset, snapped.y + inset, innerWidth, innerHeight);
+            DrawRoundedRectNoSnap(inner, fillColor, Mathf.Max(0f, snappedRadius - inset));
+        }
+
+        /// <summary>绘制圆角矩形（九宫格拉伸，圆角形状保持正确）。</summary>
+        public static void DrawRoundedRect(Rect rect, Color color, float radius)
+        {
+            Rect snapped = SnapRect(rect);
+            DrawRoundedRectNoSnap(snapped, color, SnapRadius(radius, snapped));
+        }
+
+        /// <summary>绘制 1px 圆角分割线（radius 通常为 0.5f）。</summary>
+        public static void DrawDivider(Rect rect, Color color)
+        {
+            DrawRoundedRect(rect, color, Mathf.Min(rect.height, 1f) * 0.5f);
+        }
+
+        /// <summary>在控件顶部绘制 1px 微亮高光线（由风格决定是否调用）。</summary>
+        public static void DrawTopHighlight(Rect rect, float radius, Color highlightColor)
+        {
+            if (highlightColor.a <= 0.001f || rect.width <= 10f || rect.height <= 3f)
+            {
+                return;
+            }
+            float inset = Mathf.Min(radius, rect.width * 0.25f);
+            float width = rect.width - inset * 2f - 2f;
+            if (width <= 2f)
+            {
+                return;
+            }
+            DrawRoundedRect(new Rect(rect.x + inset + 1f, rect.y + 1f, width, 1f), highlightColor, 0.5f);
+        }
+
+        public static void DrawGlyph(Rect rect, Texture2D glyph, Color color)
+        {
+            if (glyph == null)
+            {
+                return;
+            }
+            Color oldColor = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, glyph, ScaleMode.ScaleToFit, true);
+            GUI.color = oldColor;
+        }
+
+        public static Rect LerpRect(Rect from, Rect to, float t)
+        {
+            return new Rect(
+                Mathf.Lerp(from.x, to.x, t),
+                Mathf.Lerp(from.y, to.y, t),
+                Mathf.Lerp(from.width, to.width, t),
+                Mathf.Lerp(from.height, to.height, t));
+        }
+
+        /// <summary>
+        /// 生成四角圆角矩形纹理：中心与边全不透明，四角按到圆心的距离场
+        /// 计算 alpha，得到平滑圆角遮罩。
+        /// </summary>
+        private static Texture2D CreateRoundedRectTexture()
+        {
+            var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, mipChain: false);
+            var pixels = new Color[TextureSize * TextureSize];
+            for (int y = 0; y < TextureSize; y++)
+            {
+                for (int x = 0; x < TextureSize; x++)
+                {
+                    pixels[y * TextureSize + x] = new Color(1f, 1f, 1f, CornerAlphaAt(x, y));
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.Apply();
+            return texture;
+        }
+
+        /// <summary>计算纹理中某像素的圆角遮罩 alpha（0~1，radius 为圆角半径）。</summary>
+        private static float CornerAlphaAt(int x, int y, float radius)
+        {
+            float dx = 0f;
+            float dy = 0f;
+            bool insideCorner = true;
+
+            if (x < radius && y < radius)
+            {
+                dx = radius - x;
+                dy = radius - y;
+            }
+            else if (x >= TextureSize - radius && y < radius)
+            {
+                dx = x - (TextureSize - radius);
+                dy = radius - y;
+            }
+            else if (x < radius && y >= TextureSize - radius)
+            {
+                dx = radius - x;
+                dy = y - (TextureSize - radius);
+            }
+            else if (x >= TextureSize - radius && y >= TextureSize - radius)
+            {
+                dx = x - (TextureSize - radius);
+                dy = y - (TextureSize - radius);
+            }
+            else
+            {
+                insideCorner = false;
+            }
+
+            if (!insideCorner)
+            {
+                return 1f;
+            }
+            float distance = Mathf.Sqrt(dx * dx + dy * dy);
+            return Mathf.Clamp01(radius - distance);
+        }
+
+        private static float CornerAlphaAt(int x, int y)
+        {
+            return CornerAlphaAt(x, y, TextureCorner);
+        }
+
+        public static Rect SnapRect(Rect rect)
+        {
+            if (rect.width < 1f || rect.height < 1f)
+            {
+                return rect;
+            }
+            // 对齐像素网格：九宫格切片在整数边界拼接，避免非整数坐标下亚像素采样产生 1px 接缝/重叠亮线
+            float snapX = Mathf.Round(rect.x);
+            float snapY = Mathf.Round(rect.y);
+            float snapXMax = Mathf.Round(rect.xMax);
+            float snapYMax = Mathf.Round(rect.yMax);
+            if (snapXMax <= snapX)
+            {
+                snapXMax = snapX + 1f;
+            }
+            if (snapYMax <= snapY)
+            {
+                snapYMax = snapY + 1f;
+            }
+            return new Rect(snapX, snapY, snapXMax - snapX, snapYMax - snapY);
+        }
+
+        public static float SnapRadius(float radius, Rect snappedRect)
+        {
+            return Mathf.Clamp(Mathf.Round(radius), 0f, Mathf.Min(snappedRect.width, snappedRect.height) * 0.5f);
+        }
+
+        public static void DrawRoundedRectNoSnap(Rect rect, Color color, float radius)
+        {
+            if (rect.width < 1f || rect.height < 1f)
+            {
+                return;
+            }
+
+            Color oldColor = GUI.color;
+            // 无圆角或连圆角都放不下时退化为实心矩形
+            // （允许 width == radius*2 的胶囊形，如细滚动条两端半圆）
+            if (radius <= 0f || rect.width < radius * 2f || rect.height < radius * 2f)
+            {
+                GUI.color = color;
+                GUI.DrawTexture(rect, whiteTexture);
+                GUI.color = oldColor;
+                return;
+            }
+
+            float cornerUv = TextureCorner / TextureSize;
+            float centerUv = 1f - cornerUv * 2f;
+
+            GUI.color = color;
+
+            // 中心主体（全实心，UV 任意）
+            DrawTextureWithUv(new Rect(rect.x + radius, rect.y + radius, rect.width - radius * 2f, rect.height - radius * 2f),
+                new Rect(cornerUv, cornerUv, centerUv, centerUv));
+            // 四条边（GUI 纹理 v=0 在底部：目标顶部 ← v 大，目标底部 ← v 小）
+            DrawTextureWithUv(new Rect(rect.x + radius, rect.y, rect.width - radius * 2f, radius),
+                new Rect(cornerUv, 1f - cornerUv, centerUv, cornerUv));
+            DrawTextureWithUv(new Rect(rect.x + radius, rect.yMax - radius, rect.width - radius * 2f, radius),
+                new Rect(cornerUv, 0f, centerUv, cornerUv));
+            DrawTextureWithUv(new Rect(rect.x, rect.y + radius, radius, rect.height - radius * 2f),
+                new Rect(0f, cornerUv, cornerUv, centerUv));
+            DrawTextureWithUv(new Rect(rect.xMax - radius, rect.y + radius, radius, rect.height - radius * 2f),
+                new Rect(1f - cornerUv, cornerUv, cornerUv, centerUv));
+            // 四角：圆角尖端必须朝外（目标角的外侧），
+            // 目标左上角取纹理视觉左上角（v 方向已正确翻转）
+            DrawTextureWithUv(new Rect(rect.x, rect.y, radius, radius),
+                new Rect(0f, 1f - cornerUv, cornerUv, cornerUv));
+            DrawTextureWithUv(new Rect(rect.xMax - radius, rect.y, radius, radius),
+                new Rect(1f - cornerUv, 1f - cornerUv, cornerUv, cornerUv));
+            DrawTextureWithUv(new Rect(rect.x, rect.yMax - radius, radius, radius),
+                new Rect(0f, 0f, cornerUv, cornerUv));
+            DrawTextureWithUv(new Rect(rect.xMax - radius, rect.yMax - radius, radius, radius),
+                new Rect(1f - cornerUv, 0f, cornerUv, cornerUv));
+
+            GUI.color = oldColor;
+        }
+
+        /// <summary>按 UV 子区域绘制圆角纹理。</summary>
+        private static void DrawTextureWithUv(Rect rect, Rect uv)
+        {
+            GUI.DrawTextureWithTexCoords(rect, roundedRectTexture, uv);
+        }
+
+        // 当前正在拖动的滚动条滑块 id（-1 表示无），避免多个滚动条拖动互相冲突
+        private static int draggingScrollbarId = -1;
+
+        /// <summary>
+        /// 自定义细滚动条（替代 U3D 默认滚动条）：轨道贴右缘、上下缩进避开圆角，
+        /// 支持按住滑块拖动。仅在内容超出视口时显示。颜色由当前 UiTheme Token 提供。
+        /// </summary>
+        public static void DrawScrollbar(Rect viewRect, ref Vector2 scrollPosition, float contentHeight, int scrollbarId, float cornerInset)
+        {
+            bool shouldShow = contentHeight > viewRect.height + 0.5f;
+            int visibilityAnimId = 70000 + scrollbarId;
+            int dragAnimId = 71000 + scrollbarId;
+            float visibility = UiAnim.State(visibilityAnimId, shouldShow, 18f);
+            if (!shouldShow && draggingScrollbarId == scrollbarId)
+            {
+                draggingScrollbarId = -1;
+            }
+            float drag = UiAnim.State(dragAnimId, shouldShow && draggingScrollbarId == scrollbarId, 22f);
+            if (!shouldShow && visibility <= 0.005f)
+            {
+                return;
+            }
+            if (draggingScrollbarId != -1 && Event.current.type != EventType.MouseDown && !Input.GetMouseButton(0))
+            {
+                draggingScrollbarId = -1;
+            }
+            float trackTop = viewRect.y + cornerInset;
+            float trackHeight = Mathf.Max(1f, viewRect.height - cornerInset * 2f);
+            float safeContentHeight = Mathf.Max(1f, contentHeight);
+            float thumbHeight = Mathf.Clamp(trackHeight * trackHeight / safeContentHeight, Mathf.Min(24f, trackHeight), trackHeight);
+            float maxScroll = Mathf.Max(1f, contentHeight - viewRect.height);
+            float scrollableTrack = Mathf.Max(1f, trackHeight - thumbHeight);
+            float thumbOffset = scrollableTrack * Mathf.Clamp01(scrollPosition.y / maxScroll);
+            var trackRect = new Rect(viewRect.xMax - UiTheme.ScrollbarWidth - 3f, trackTop, UiTheme.ScrollbarWidth, trackHeight);
+            var thumbRect = new Rect(trackRect.x, trackRect.y + thumbOffset, UiTheme.ScrollbarWidth, thumbHeight);
+
+            // 按下滑块开始拖动；只在实际拖动时更新位置，避免松手在窗口外后状态残留导致下一次点击跳转
+            if (shouldShow && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
+            {
+                draggingScrollbarId = scrollbarId;
+                Event.current.Use();
+            }
+            if (draggingScrollbarId == scrollbarId)
+            {
+                if (Event.current.type == EventType.MouseDrag)
+                {
+                    float mouseY = Event.current.mousePosition.y;
+                    float newOffset = mouseY - trackRect.y - thumbHeight / 2f;
+                    float clampedOffset = Mathf.Clamp(newOffset, 0f, scrollableTrack);
+                    scrollPosition.y = clampedOffset / scrollableTrack * maxScroll;
+                    Event.current.Use();
+                }
+                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                {
+                    draggingScrollbarId = -1;
+                    Event.current.Use();
+                }
+                else if (Event.current.type == EventType.Repaint && !Input.GetMouseButton(0))
+                {
+                    draggingScrollbarId = -1;
+                }
+            }
+
+            // 绘制（拖动颜色与显隐均平滑过渡）
+            DrawRoundedRect(trackRect, UiAnim.WithAlphaMul(UiTheme.ScrollbarTrack, visibility), UiTheme.ScrollbarWidth / 2f);
+            Color thumbColor = Color.Lerp(UiTheme.ScrollbarThumb, UiTheme.ScrollbarThumbDragging, drag);
+            DrawRoundedRect(thumbRect, UiAnim.WithAlphaMul(thumbColor, visibility), UiTheme.ScrollbarWidth / 2f);
+        }
+
+        // 无边框透明文本输入样式（仅文字，背景与描边环由风格渲染器自绘；文字/光标颜色跟随主题，每帧更新）
+        private static GUIStyle transparentTextFieldStyle;
+
+        public static GUIStyle GetTransparentTextFieldStyle()
+        {
+            if (transparentTextFieldStyle == null)
+            {
+                transparentTextFieldStyle = new GUIStyle(GUI.skin.textField)
+                {
+                    border = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0),
+                    padding = new RectOffset(0, 0, 0, 0),
+                    alignment = TextAnchor.MiddleLeft,
+                    wordWrap = false
+                };
+                // 去掉原版灰底 / 白框，只保留文字（背景与描边环由风格渲染器自绘）
+                transparentTextFieldStyle.normal.background = null;
+                transparentTextFieldStyle.hover.background = null;
+                transparentTextFieldStyle.focused.background = null;
+                transparentTextFieldStyle.active.background = null;
+            }
+            transparentTextFieldStyle.normal.textColor = UiTheme.OnSurface;
+            transparentTextFieldStyle.focused.textColor = UiTheme.OnSurface;
+            return transparentTextFieldStyle;
+        }
+    }
+}

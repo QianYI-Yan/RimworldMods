@@ -12,3 +12,5 @@ obj/
 # 工具与临时目录
 _tools/
 projectE/
+.venv/
+replay/
