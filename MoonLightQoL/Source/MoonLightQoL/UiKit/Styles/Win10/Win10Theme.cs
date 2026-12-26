@@ -106,7 +106,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
 
                 TitleBarHeight = 36f,
                 CaptionButtonWidth = 46f,
-                CaptionButtonHeight = 32f,
+                CaptionButtonHeight = 36f,
                 CaptionButtonRightMargin = 0f,
                 CaptionButtonsFlushTop = true,
                 BodyPadding = 0f,

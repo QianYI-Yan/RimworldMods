@@ -72,6 +72,8 @@ namespace MoonLightQoL.Notifications
 
         private static Timer mergeTimer;
         private static Timer orphanTimer;
+        private static long mergeGeneration;
+        private static long orphanGeneration;
         private static PendingGroup pendingAnchor;
         private static ToastItem orphanFirst;
         private static readonly List<string> orphanExtras = new List<string>();
@@ -536,9 +538,10 @@ namespace MoonLightQoL.Notifications
 
         private static void OnMergeTimer(object state)
         {
+            long token = state is long value ? value : 0L;
             lock (SyncRoot)
             {
-                if (pendingAnchor == null)
+                if (token != mergeGeneration || pendingAnchor == null)
                 {
                     return;
                 }
@@ -551,9 +554,10 @@ namespace MoonLightQoL.Notifications
 
         private static void OnOrphanTimer(object state)
         {
+            long token = state is long value ? value : 0L;
             lock (SyncRoot)
             {
-                if (orphanFirst == null)
+                if (token != orphanGeneration || orphanFirst == null)
                 {
                     return;
                 }
@@ -678,37 +682,37 @@ namespace MoonLightQoL.Notifications
 
         private static void ResetMergeTimerLocked(int milliseconds)
         {
+            CancelMergeTimerLocked();
             int delay = Math.Max(1, milliseconds);
-            if (mergeTimer == null)
-            {
-                mergeTimer = new Timer(OnMergeTimer, null, delay, Timeout.Infinite);
-            }
-            else
-            {
-                mergeTimer.Change(delay, Timeout.Infinite);
-            }
+            long token = mergeGeneration;
+            mergeTimer = new Timer(OnMergeTimer, token, delay, Timeout.Infinite);
         }
 
         private static void CancelMergeTimerLocked()
         {
-            mergeTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+            mergeGeneration++;
+            if (mergeTimer != null)
+            {
+                mergeTimer.Dispose();
+                mergeTimer = null;
+            }
         }
 
         private static void ResetOrphanTimerLocked()
         {
-            if (orphanTimer == null)
-            {
-                orphanTimer = new Timer(OnOrphanTimer, null, OrphanWaitMilliseconds, Timeout.Infinite);
-            }
-            else
-            {
-                orphanTimer.Change(OrphanWaitMilliseconds, Timeout.Infinite);
-            }
+            CancelOrphanTimerLocked();
+            long token = orphanGeneration;
+            orphanTimer = new Timer(OnOrphanTimer, token, OrphanWaitMilliseconds, Timeout.Infinite);
         }
 
         private static void CancelOrphanTimerLocked()
         {
-            orphanTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+            orphanGeneration++;
+            if (orphanTimer != null)
+            {
+                orphanTimer.Dispose();
+                orphanTimer = null;
+            }
         }
 
         private static bool IsDuplicateWithinWindow(string fingerprint)

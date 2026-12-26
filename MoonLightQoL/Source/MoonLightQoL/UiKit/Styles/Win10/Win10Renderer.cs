@@ -121,7 +121,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
 
         public void DrawNavItem(Rect itemRect, float expandT, float active, float hover, Texture2D glyph, string expandedLabel, string compactLabel, string badge)
         {
-            Rect hoverRect = UiDrawPrimitives.SnapRect(new Rect(itemRect.x - 8f, itemRect.y, itemRect.width + 16f, itemRect.height));
+            Rect hoverRect = UiDrawPrimitives.SnapRect(itemRect);
             if (hover > 0.005f && active < 0.995f)
             {
                 Color hoverFill = T.HoverStateLayer;

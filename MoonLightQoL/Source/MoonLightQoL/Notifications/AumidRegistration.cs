@@ -25,14 +25,22 @@ namespace MoonLightQoL.Notifications
 
         private const int ClsContextInprocServer = 1;
 
-        public static bool EnsureRegistered(string aumid, string executablePath, string shortcutFileName = ShortcutFileName)
+        public static bool EnsureRegistered(string aumid, string executablePath, out string error, string shortcutFileName = ShortcutFileName)
         {
+            error = string.Empty;
             if (!OperatingSystem.IsWindows())
             {
+                error = "AUMID registration is only supported on Windows.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(aumid) || string.IsNullOrWhiteSpace(executablePath))
+            if (string.IsNullOrWhiteSpace(aumid))
             {
+                error = "AUMID is empty.";
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(executablePath))
+            {
+                error = "Executable path is empty.";
                 return false;
             }
 
@@ -48,24 +56,70 @@ namespace MoonLightQoL.Notifications
 
                 string fileName = string.IsNullOrWhiteSpace(shortcutFileName) ? ShortcutFileName : shortcutFileName;
                 string shortcutPath = Path.Combine(startMenuDirectory, fileName);
-                CreateShortcutViaShellLink(shortcutPath, executablePath);
-                SetAppUserModelId(shortcutPath, aumid);
-                return true;
+                string tempFileName = Path.GetFileNameWithoutExtension(fileName)
+                    + ".tmp-" + Environment.ProcessId + "-" + Environment.TickCount64 + ".lnk";
+                string tempShortcutPath = Path.Combine(startMenuDirectory, tempFileName);
+                try
+                {
+                    if (File.Exists(tempShortcutPath))
+                    {
+                        File.Delete(tempShortcutPath);
+                    }
+                    CreateShortcutViaShellLink(tempShortcutPath, executablePath);
+                    SetAppUserModelId(tempShortcutPath, aumid);
+                    if (!VerifyAppUserModelId(tempShortcutPath, aumid, out string verifyError))
+                    {
+                        throw new InvalidOperationException("AUMID verification failed: " + verifyError);
+                    }
+                    ReplaceShortcutFile(tempShortcutPath, shortcutPath);
+                    return true;
+                }
+                finally
+                {
+                    try
+                    {
+                        if (File.Exists(tempShortcutPath))
+                        {
+                            File.Delete(tempShortcutPath);
+                        }
+                    }
+                    catch
+                    {
+                        // 临时文件清理失败不影响已有有效快捷方式。
+                    }
+                }
             }
-            catch
+            catch (Exception exception)
             {
+                error = exception.Message;
                 return false;
             }
         }
 
         [SupportedOSPlatform("windows")]
-        private static void CreateShortcutViaShellLink(string shortcutPath, string executablePath)
+        private static void ReplaceShortcutFile(string tempShortcutPath, string shortcutPath)
         {
             if (File.Exists(shortcutPath))
             {
-                File.Delete(shortcutPath);
+                try
+                {
+                    File.Replace(tempShortcutPath, shortcutPath, null, true);
+                    return;
+                }
+                catch (IOException)
+                {
+                    // 某些文件系统不支持 Replace 时退回同目录覆盖移动；失败会保留旧快捷方式。
+                }
+                catch (PlatformNotSupportedException)
+                {
+                }
             }
+            File.Move(tempShortcutPath, shortcutPath, true);
+        }
 
+        [SupportedOSPlatform("windows")]
+        private static void CreateShortcutViaShellLink(string shortcutPath, string executablePath)
+        {
             Guid shellLinkInterfaceId = ShellLinkInterfaceId;
             Guid shellLinkClassId = ShellLinkClassId;
             int result = CoCreateInstance(
@@ -179,6 +233,69 @@ namespace MoonLightQoL.Notifications
             }
         }
 
+        [SupportedOSPlatform("windows")]
+        private static bool VerifyAppUserModelId(string shortcutPath, string expectedAumid, out string error)
+        {
+            error = string.Empty;
+            Guid propertyStoreInterfaceId = typeof(IPropertyStore).GUID;
+            const int gpsReadWrite = 2;
+            int result = SHGetPropertyStoreFromParsingName(
+                shortcutPath,
+                IntPtr.Zero,
+                gpsReadWrite,
+                ref propertyStoreInterfaceId,
+                out IntPtr storePointer);
+            if (result != 0)
+            {
+                error = "SHGetPropertyStoreFromParsingName failed: 0x" + result.ToString("X8");
+                return false;
+            }
+
+            try
+            {
+                IPropertyStore propertyStore = (IPropertyStore)Marshal.GetObjectForIUnknown(storePointer);
+                try
+                {
+                    PropertyKey propertyKey = new PropertyKey
+                    {
+                        formatId = AppUserModelIdKey,
+                        propertyId = AppUserModelIdPropertyId
+                    };
+                    propertyStore.GetValue(ref propertyKey, out PropVariant storedValue);
+                    try
+                    {
+                        if (storedValue.type != (short)VarEnum.VT_LPWSTR || storedValue.pointer == IntPtr.Zero)
+                        {
+                            error = "AppUserModelID property is missing or has an unexpected type.";
+                            return false;
+                        }
+                        string actualAumid = Marshal.PtrToStringUni(storedValue.pointer) ?? string.Empty;
+                        if (!string.Equals(actualAumid, expectedAumid, StringComparison.Ordinal))
+                        {
+                            error = "AppUserModelID property does not match the expected value.";
+                            return false;
+                        }
+                        return true;
+                    }
+                    finally
+                    {
+                        if (storedValue.type == (short)VarEnum.VT_LPWSTR && storedValue.pointer != IntPtr.Zero)
+                        {
+                            Marshal.FreeCoTaskMem(storedValue.pointer);
+                        }
+                    }
+                }
+                finally
+                {
+                    Marshal.FinalReleaseComObject(propertyStore);
+                }
+            }
+            finally
+            {
+                Marshal.Release(storePointer);
+            }
+        }
+
         [DllImport("ole32.dll")]
         private static extern int CoCreateInstance(
             ref Guid classId,
@@ -254,7 +371,7 @@ namespace MoonLightQoL.Notifications
         public int propertyId;
     }
 
-    [StructLayout(LayoutKind.Explicit)]
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
     internal struct PropVariant
     {
         [FieldOffset(0)] public short type;

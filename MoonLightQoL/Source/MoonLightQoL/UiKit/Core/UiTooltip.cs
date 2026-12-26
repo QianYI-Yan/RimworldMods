@@ -13,6 +13,7 @@ namespace MoonLightQoL.UiKit.Core
         private const int FadeAnimId = 950000;
 
         private static bool frameHasHover;
+        private static float frameArea;
         private static string frameText;
         private static Rect frameRect;
 
@@ -27,13 +28,14 @@ namespace MoonLightQoL.UiKit.Core
         public static void BeginFrame()
         {
             frameHasHover = false;
+            frameArea = float.PositiveInfinity;
             frameText = null;
             frameRect = default;
         }
 
         public static void Register(Rect rect, string text)
         {
-            if (frameHasHover || string.IsNullOrEmpty(text) || rect.width <= 0.5f || rect.height <= 0.5f)
+            if (string.IsNullOrEmpty(text) || rect.width <= 0.5f || rect.height <= 0.5f)
             {
                 return;
             }
@@ -41,7 +43,14 @@ namespace MoonLightQoL.UiKit.Core
             {
                 return;
             }
+            float area = rect.width * rect.height;
+            if (frameHasHover && area > frameArea + 0.01f)
+            {
+                return;
+            }
+            // 最小面积 / 最内层优先：面积更小或相等的后注册控件替换外层卡片提示。
             frameHasHover = true;
+            frameArea = area;
             frameText = text;
             frameRect = rect;
         }

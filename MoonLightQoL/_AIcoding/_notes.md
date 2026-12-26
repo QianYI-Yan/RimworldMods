@@ -13,7 +13,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.7.3
+- 版本：0.7.4
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -288,6 +288,14 @@
     - **进程内流水线**：`Notifications/NotificationCenter.cs` 彻底取代旧命名管道 / `ToastBridge.exe`；`Patch_LetterStack_ReceiveLetter` / `Patch_Messages_Message`（`Messages.IsLive`）捕获后，按总开关 / 类别 / 仅失焦过滤；保留信件锚点 + 500ms 先行伴随消息缓冲 + 合并窗口 0/1/2/5 秒 + 可选 200ms 墙钟短时去重；`Game.Dispose` 清空未发送缓冲。`ToastXmlBuilder.cs` 负责富文本剥离（`ColoredText.StripTags`）、连续空行压缩、正文首行与标题重复去重、标题 100 字符上限、`ToastGeneric` 三段式（标题 / 正文 / attribution 含殖民地名称）、可选 `<audio silent="true"/>` 与非威胁静音，以及最终 XML UTF-8 `<= 4200` 字节安全截断（探针实测超长正文 4198 字节合法 XML）。DLC Def 分类统一 `DefDatabase<T>.GetNamedSilentFail` 安全查询。
     - **设置与页面**：`MoonLightQoLSettings` 新增 `enableWindowsNotifications`（默认 false）、`notifyOnlyWhenUnfocused`（true）、`enableLetterPush` / `enableMessagePush`、`letterPushThreat`/`Quest`/`Growth`/`Other`、`messagePushThreat`/`Negative`/`Positive`/`Neutral`、`notificationMergeWindowOption`（秒，0/1/2/5，默认 2）、`notificationShortTimeDedup`、`notificationMuteNonThreat`，`ExposeData` 持久化并新增 `ResetNotificationDefaults()`；新增 `UI/PanelNotificationsPage.cs`（MD3 / Win10 双风格、三级字号、一句摘要 + `?` 自绘 Tooltip、自绘滚动条、卡片 hover/press 与开关动画统一 `UiAnim`、测试通知状态显示、`Dialog_UiConfirm` 恢复默认）、`PanelGlyphs.Notifications` 铃铛图标、`PanelContentUI` 显式页面数组（Notifications 位于 ManyCats 之前，ManyCats 仍按可用性条件显示）。
     - **本地化 / 文档**：中英 Keyed 同步新增 73 键（145 → 218，键集与占位符对齐）；About / README / AssemblyInfo（0.7.3.0）/ notes 同步 0.7.3；强调纯进程内原生 WinRT、零外部 `.exe` / WinRT SDK DLL / 命名管道，不写额外 exe 安全警告。
+  - **v0.7.4：双边审查 6 项修复 + PATCH 版本更新**：
+    - **延迟/隐藏信件重复捕获修复**：`Patch_LetterStack_ReceiveLetter.Postfix(Letter let, int delayTicks)` 仅在 `delayTicks <= 0 && let.CanShowInLetterStack && Find.LetterStack.LettersListForReading.Contains(let)` 时捕获，避免 Anomaly 等延迟信件入队与出队两次推送以及隐藏信件误推。
+    - **合并/孤儿定时器 generation 防陈旧回调**：`NotificationCenter` 新增 `mergeGeneration` / `orphanGeneration`；`Reset*TimerLocked` / `Cancel*TimerLocked` 递增 token 并重建/释放 `Timer`，`OnMergeTimer` / `OnOrphanTimer` 获取 `SyncRoot` 后先比对 token，陈旧排队回调直接返回。
+    - **AUMID 明确失败 + 原子替换**：`AumidRegistration.EnsureRegistered(..., out string error)` 返回失败原因；`WinRtToastNative.InitializeRuntime` 在 `Environment.ProcessPath` 为空或注册失败时设置 `initializationError`（测试通知报失败而非假成功）；快捷方式改为先创建临时 `.lnk`、写入并校验 `PKEY_AppUserModel_ID`、`File.Replace` / `File.Move(overwrite)` 替换目标，失败保留旧快捷方式；`PropVariant` 显式尺寸按 x64 24 字节修正。
+    - **UiTooltip 最内层优先**：`UiTooltip.Register` 按 `rect.width * rect.height` 选择最小面积（面积相等后注册顶替），避免外层卡片提示遮挡内部按钮 / `?` 徽章；`Mouse.IsOver` 已受滚动视口输入裁剪保护。
+    - **Win10 标题栏按钮满高**：`Win10Theme.CaptionButtonHeight` 32f → 36f（与 `TitleBarHeight` 一致），About / README 同步 46×36。
+    - **Win10 导航 hover 边界**：`Win10Renderer.DrawNavItem` 移除 `itemRect.x - 8f` / `width + 16f` 硬编码扩展，改用 `SnapRect(itemRect)`。
+    - 版本 `About.xml` / `AssemblyInfo.cs`（0.7.4.0）/ README / notes 同步 0.7.4；`dotnet build Source\MoonLightQoL\MoonLightQoL.csproj -c Release` 0 警告 0 错误。
   - **已知边界**：ManyCats 未安装时导航不显示 ManyCats 页；自动发现仅覆盖公共实例字段中 bool/int/float/string/enum，集合 / 颜色 / 字典等复杂类型需显式适配（当前 `rangeFinderCustomColors` / `colonistGroupShortcutChords` 已显式处理或排除）；IL 页签映射依赖 ManyCats 1.1.8 方法命名，未来版本方法大改时未映射字段退回 QoL 页但不会崩溃；ManyCats 对已被外部修改过的 def（relinquished）不再重新接管属其自身语义。
 
 ## 关键文件

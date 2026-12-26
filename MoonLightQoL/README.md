@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与进程内原生 WinRT Windows 系统通知推送，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.3
+- 模组版本：0.7.4
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -98,13 +98,13 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 ### 6. 游戏内自由面板
 
 - **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
-- **外观**：仿 Windows 桌面窗口：圆角 / 直角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换按钮与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。MD3 模式标题栏与内容区之间保留细分割线；Win10 模式标题栏收紧为 36f，右上角三按钮齐边贴顶为直角 46×32（关闭悬停平滑过渡为 #E81123 Windows 红 + 白图标）。
+- **外观**：仿 Windows 桌面窗口：圆角 / 直角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换按钮与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。MD3 模式标题栏与内容区之间保留细分割线；Win10 模式标题栏收紧为 36f，右上角三按钮齐边贴顶为直角 46×36（关闭悬停平滑过渡为 #E81123 Windows 红 + 白图标）。
 - **双界面风格（标题栏一键切换，写入 ModSettings）**：
   两套风格都以官方文档为准则做**结构级**区分（不只是换色 + 调圆角）。样式层独立为 `Source/MoonLightQoL/UiKit/`（零业务依赖）：`Core/UiTheme` 持有 `UiStyleKind`、`UiThemeTokens` 与 `IUiStyleRenderer`；`Styles/Material3` 与 `Styles/Win10` 各自提供色板 Token 与渲染器；业务页面只调用 `UiWidgets` / `UiText` / `UiTheme` / `UiAnim` / `UiTooltip` / `Dialog_UiConfirm`，不再包含任何风格分支判断（`uiStyle` 持久化兼容旧值 `Fluent` / `FluentDesign` / `Fluent2`，新值写入 `Win10`）：
 
   | 组件 | Material Design 3 | Windows 10 Dark（UWP / Fluent 1） |
   |------|--------------------|------------------------------------|
-  | 窗口骨架 | 基底 `Surface` + App Bar `SurfaceContainer` + 导航 `SurfaceContainerLow`；层级仅靠 Tonal Surface 阶梯，无白高光边、无阴影 | 全直角 0f 几何；标题栏与左侧导航全高纯平 `#1F1F1F`，右侧主内容 `#0C0C0C` / `#121212` 纯净平面（无圆角嵌套容器），以 1px `rgba(255,255,255,0.08)` 清晰分割线分层；短标题栏 36f + 齐边贴顶 46×32 直角三按钮 |
+  | 窗口骨架 | 基底 `Surface` + App Bar `SurfaceContainer` + 导航 `SurfaceContainerLow`；层级仅靠 Tonal Surface 阶梯，无白高光边、无阴影 | 全直角 0f 几何；标题栏与左侧导航全高纯平 `#1F1F1F`，右侧主内容 `#0C0C0C` / `#121212` 纯净平面（无圆角嵌套容器），以 1px `rgba(255,255,255,0.08)` 清晰分割线分层；短标题栏 36f + 齐边贴顶 46×36 直角三按钮 |
   | 导航 | 展开态：`SecondaryContainer` 圆角指示器包裹整行；折叠态：仅包裹图标的 56×32 胶囊，文字居中在胶囊下方；选中指示器跨项垂直滑动 | 左侧全高 `#1F1F1F`；选中项左侧紧贴边缘 3×24px 锐利 Accent 竖条 + `#2D2D2D` 扁平底色（指示器跨项垂直滑动）；hover 带 Reveal 感浅填充 + 1px 微亮描边 |
   | 页签 | Primary Tabs：透明底 + 全宽 1px `OutlineVariant` 分割线 + 3px 顶部圆角 `Primary` 激活指示条（水平滑动） | 无边框 Win10 Pivot 页签头（无分段灰底槽）+ 选中底部 2px 锐利 Accent 下划线（水平滑动） |
   | 开关 | 48×28 饱满：关 `SurfaceContainerHighest` + 2px `Outline` 描边 + 14px 圆点；开 `Primary` 填充 + 22px `OnPrimary` 圆点内嵌 `Check` 勾选图标，圆点平滑缩放 14↔22 | 44×20 胶囊轮廓：关 2px 描边 + 10px 圆形滑块；开 Accent `#0078D7` 实心 + 10px 滑块；空间充足时旁侧显示本地化「开 / 关（On / Off）」 |
@@ -131,7 +131,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 「系统通知」页：大屏双列卡片（常规 / 推送范围 / 通知合并 + 信件类型 / 消息类型 / 实用操作），窄屏自动单列；开关行使用主题化表面块 + Tiny 说明，合并窗口为 4 档分段滑块，操作卡提供测试通知 / 恢复默认与状态提示。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明以次要样式在控件下方最多常显 2 行（超长截断并追加 `...`，悬停整张卡片查看完整说明），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - **字号层级**：页面主标题、指标条统计数字与弹窗标题为 `GameFont.Medium`；卡片 / 分组标题、开关与控件标签、按钮文字、输入框内容为 `GameFont.Small`；页面副标题摘要、控件次要说明、卡片底部备注、方案来源角标、搜索命中数与空状态提示为 `GameFont.Tiny` + `OnSurfaceVariant`。各页顶部固定区域只保留一句简短摘要，完整说明通过标题右侧紧凑的「?」信息徽章悬停 Tooltip 查看（`MLQ.*DetailTip`）。
-  - **主题化 Tooltip 系统**：`UiKit/Core/UiTooltip.cs` 提供 `BeginFrame` / `Register` / `DrawOverlay`，在面板 `DoWindowContents` 末尾统一顶层绘制，替代原版黑灰提示框；约 0.25s 悬停延迟、UiAnim 平滑淡入、自动贴边防裁切（不出面板可视界）；MD3 为 8f 圆角柔和阴影深色卡片 + OnSurface 文字，Win10 为 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影。
+  - **主题化 Tooltip 系统**：`UiKit/Core/UiTooltip.cs` 提供 `BeginFrame` / `Register` / `DrawOverlay`，在面板 `DoWindowContents` 末尾统一顶层绘制，替代原版黑灰提示框；同帧多个悬停命中按最小面积 / 最内层优先，约 0.25s 悬停延迟、UiAnim 平滑淡入、自动贴边防裁切（不出面板可视界）；MD3 为 8f 圆角柔和阴影深色卡片 + OnSurface 文字，Win10 为 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影。
   - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅）：侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、布局列数过渡、方案子列表项目块每行数量变化时的位置/宽度平滑重排（卡片高度同步过渡）、页面与页签切换淡入 + 微位移、条目选中与悬停、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、风格切换与 `?` 信息徽章、ManyCats 行卡片 hover / press、搜索清空按钮、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、方案操作栏状态文字颜色与淡入淡出、滚动条 hover / 拖动宽度与透明度平滑展开、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、窗口打开 / 关闭 / 几何变化。
 - **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。

@@ -150,6 +150,7 @@ namespace MoonLightQoL.Notifications
 
         private static void InitializeRuntime()
         {
+            initializationError = null;
             int initResult = RoInitialize(RoInitMultiThreaded);
             if (initResult < 0 && initResult != RpcEChangedMode)
             {
@@ -157,9 +158,16 @@ namespace MoonLightQoL.Notifications
             }
 
             string executablePath = Environment.ProcessPath;
-            if (!string.IsNullOrEmpty(executablePath))
+            if (string.IsNullOrWhiteSpace(executablePath))
             {
-                AumidRegistration.EnsureRegistered(AumidRegistration.AppUserModelId, executablePath);
+                initializationError = "AUMID registration failed: executable path is unavailable.";
+                return;
+            }
+            if (!AumidRegistration.EnsureRegistered(AumidRegistration.AppUserModelId, executablePath, out string registrationError))
+            {
+                initializationError = "AUMID registration failed: "
+                    + (string.IsNullOrEmpty(registrationError) ? "unknown error" : registrationError);
+                return;
             }
 
             IntPtr managerClassHString = IntPtr.Zero;
