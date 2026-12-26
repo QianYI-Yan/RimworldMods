@@ -23,7 +23,6 @@ namespace YourMod.UiKit.Core
         private static float hoverStartTime;
 
         private static string displayText = string.Empty;
-        private static float shownAlpha;
 
         public static void BeginFrame()
         {
@@ -85,7 +84,7 @@ namespace YourMod.UiKit.Core
             }
 
             bool ready = hasTarget && (Time.unscaledTime - hoverStartTime) >= HoverDelay;
-            shownAlpha = UiAnim.State(FadeAnimId, ready, ready ? 16f : 26f);
+            float shownAlpha = UiAnim.State(FadeAnimId, ready, ready ? 16f : 26f);
             if (shownAlpha <= 0.005f)
             {
                 if (!hasTarget && shownAlpha <= 0.005f)

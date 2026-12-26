@@ -24,7 +24,6 @@ namespace YourMod.UiKit.Core
         private readonly string cancelLabel;
         private readonly Action onConfirm;
         private readonly int animBase;
-        private float openT;
         private bool closing;
         private bool closeCompleted;
         private Action pendingCloseAction;
@@ -42,6 +41,7 @@ namespace YourMod.UiKit.Core
             {
                 nextAnimBase = 880000;
             }
+            UiAnim.SetFloat(animBase + 3, 0f);
             layer = WindowLayer.Dialog;
             forcePause = true;
             absorbInputAroundWindow = true;
@@ -84,25 +84,14 @@ namespace YourMod.UiKit.Core
 
         public override void DoWindowContents(Rect inRect)
         {
-            if (UiAnim.IsRepaint)
-            {
-                openT = UiAnim.Toward01(openT, closing ? 0f : 1f, closing ? 24f : 16f, UiAnim.Dt);
-                if (closing && openT < 0.02f)
-                {
-                    openT = 0f;
-                }
-                if (!closing && openT > 0.999f)
-                {
-                    openT = 1f;
-                }
-            }
-            if (closing && openT <= 0.001f)
-            {
-                CompleteClose();
-                return;
-            }
             if (closeCompleted)
             {
+                return;
+            }
+            float openT = UiAnim.Float(animBase + 3, closing ? 0f : 1f, closing ? 24f : 16f);
+            if (closing && openT <= 0.02f)
+            {
+                CompleteClose();
                 return;
             }
 

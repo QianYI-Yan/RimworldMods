@@ -44,7 +44,7 @@ namespace YourMod.UiKit.Core
         int DrawSegmentSlider(Rect rect, int value, int segmentCount, int sliderId);
 
         // ── 输入框 ────────────────────────────────────────────
-        void DrawTextFieldFrame(Rect rect, bool focused, bool valid);
-        void DrawNumberFieldFrame(Rect rect);
+        void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId);
+        void DrawNumberFieldFrame(Rect rect, int fieldId);
     }
 }

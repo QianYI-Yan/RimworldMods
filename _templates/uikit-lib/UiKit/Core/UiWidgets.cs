@@ -143,7 +143,7 @@ namespace YourMod.UiKit.Core
                 GUI.FocusControl(controlName);
             }
             bool focused = GUI.GetNameOfFocusedControl() == controlName;
-            UiTheme.Renderer.DrawTextFieldFrame(rect, focused, valid);
+            UiTheme.Renderer.DrawTextFieldFrame(rect, focused, valid, fieldId);
 
             GUI.SetNextControlName(controlName);
             GameFont oldFont = Text.Font;
@@ -164,9 +164,9 @@ namespace YourMod.UiKit.Core
             return result;
         }
 
-        public static void NumberField(Rect rect, ref float value, ref string buffer, float min, out bool submitted, out bool cancelled)
+        public static void NumberField(Rect rect, ref float value, ref string buffer, float min, out bool submitted, out bool cancelled, int fieldId = 0)
         {
-            UiTheme.Renderer.DrawNumberFieldFrame(rect);
+            UiTheme.Renderer.DrawNumberFieldFrame(rect, fieldId);
 
             // 原版可靠的数值输入（无上限，仅按下限限制）；文字画在背景上，不被覆盖
             Widgets.TextFieldNumeric(rect.ContractedBy(1f), ref value, ref buffer, min, 1E+09f);
@@ -188,15 +188,15 @@ namespace YourMod.UiKit.Core
             }
         }
 
-        // ── 滚动视口（滚动条绘制原语在 UiDrawPrimitives）────────
-        public static void BeginScrollView(Rect viewRect, ref Vector2 scrollPosition, Rect contentRect)
+        // ── 滚动视口（统一平滑滚轮阻尼 + 手动拖动即时响应，绘制原语在 UiDrawPrimitives）────────
+        public static void BeginScrollView(Rect viewRect, ref Vector2 scrollPosition, Rect contentRect, int scrollbarId)
         {
-            Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect, showScrollbars: false);
+            UiDrawPrimitives.BeginScrollView(viewRect, ref scrollPosition, contentRect, scrollbarId);
         }
 
         public static void EndScrollView(Rect viewRect, ref Vector2 scrollPosition, float contentHeight, int scrollbarId, float cornerInset)
         {
-            Widgets.EndScrollView();
+            UiDrawPrimitives.EndScrollView();
             UiDrawPrimitives.DrawScrollbar(viewRect, ref scrollPosition, contentHeight, scrollbarId, cornerInset);
         }
 

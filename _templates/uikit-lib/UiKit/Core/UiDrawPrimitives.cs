@@ -326,6 +326,82 @@ namespace YourMod.UiKit.Core
         // 当前正在拖动的滚动条滑块 id（-1 表示无），避免多个滚动条拖动互相冲突
         private static int draggingScrollbarId = -1;
 
+        private struct ScrollViewState
+        {
+            public float TargetY;
+            public float DisplayY;
+            public float LastWrittenY;
+            public bool Initialized;
+        }
+
+        private static readonly Dictionary<int, ScrollViewState> scrollViewStates = new Dictionary<int, ScrollViewState>();
+        private const int ScrollAnimIdBase = 1200000;
+
+        /// <summary>
+        /// 平滑阻尼滚动视口：滚轮由 UiAnim.SmoothScroll 阻尼插值；外部重置或手动拖滑块时即时同步。
+        /// </summary>
+        public static void BeginScrollView(Rect viewRect, ref Vector2 scrollPosition, Rect contentRect, int scrollViewId)
+        {
+            int animId = ScrollAnimIdBase + scrollViewId;
+            float maxScroll = Mathf.Max(0f, contentRect.height - viewRect.height);
+            ScrollViewState state = scrollViewStates.TryGetValue(scrollViewId, out ScrollViewState existing)
+                ? existing
+                : default;
+            if (!state.Initialized)
+            {
+                float initial = Mathf.Clamp(scrollPosition.y, 0f, maxScroll);
+                state.TargetY = initial;
+                state.DisplayY = initial;
+                state.LastWrittenY = initial;
+                state.Initialized = true;
+                UiAnim.ResetState(animId);
+            }
+            else if (Mathf.Abs(state.LastWrittenY - scrollPosition.y) > 0.5f)
+            {
+                float external = Mathf.Clamp(scrollPosition.y, 0f, maxScroll);
+                state.TargetY = external;
+                state.DisplayY = external;
+                state.LastWrittenY = external;
+                UiAnim.ResetState(animId);
+            }
+
+            if (Event.current.type == EventType.ScrollWheel && Mouse.IsOver(viewRect) && maxScroll > 0.5f)
+            {
+                state.TargetY = Mathf.Clamp(state.TargetY + Event.current.delta.y * 40f, 0f, maxScroll);
+                Event.current.Use();
+            }
+
+            state.TargetY = Mathf.Clamp(state.TargetY, 0f, maxScroll);
+            state.DisplayY = Mathf.Clamp(UiAnim.SmoothScroll(animId, state.DisplayY, state.TargetY, 16f), 0f, maxScroll);
+            scrollPosition.y = state.DisplayY;
+            Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect, showScrollbars: false);
+            state.DisplayY = scrollPosition.y;
+            state.LastWrittenY = scrollPosition.y;
+            scrollViewStates[scrollViewId] = state;
+        }
+
+        public static void EndScrollView()
+        {
+            if (Widgets.mouseOverScrollViewStack.Count > 0)
+            {
+                Widgets.mouseOverScrollViewStack.Pop();
+            }
+            GUI.EndScrollView(false);
+        }
+
+        private static void SyncScrollImmediate(int scrollViewId, float y)
+        {
+            if (scrollViewStates.TryGetValue(scrollViewId, out ScrollViewState state))
+            {
+                state.TargetY = y;
+                state.DisplayY = y;
+                state.LastWrittenY = y;
+                state.Initialized = true;
+                scrollViewStates[scrollViewId] = state;
+            }
+            UiAnim.ResetState(ScrollAnimIdBase + scrollViewId);
+        }
+
         /// <summary>
         /// 自定义细滚动条（替代 U3D 默认滚动条）：轨道贴右缘、上下缩进避开圆角，
         /// 支持按住滑块拖动。仅在内容超出视口时显示。颜色由当前 UiTheme Token 提供。
@@ -380,7 +456,9 @@ namespace YourMod.UiKit.Core
                     float mouseY = Event.current.mousePosition.y;
                     float newOffset = mouseY - trackRect.y - thumbHeight / 2f;
                     float clampedOffset = Mathf.Clamp(newOffset, 0f, scrollableTrack);
-                    scrollPosition.y = clampedOffset / scrollableTrack * maxScroll;
+                    float draggedScroll = Mathf.Clamp(clampedOffset / scrollableTrack * maxScroll, 0f, Mathf.Max(0f, contentHeight - viewRect.height));
+                    scrollPosition.y = draggedScroll;
+                    SyncScrollImmediate(scrollbarId, draggedScroll);
                     Event.current.Use();
                 }
                 if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
