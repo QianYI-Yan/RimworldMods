@@ -1037,6 +1037,15 @@ namespace MoonLightQoL.SleepQoL
             smart = GetSmartEffective(record);
         }
 
+        public static List<float> GetTargetOptions(Pawn pawn)
+        {
+            if (!IsEligiblePawn(pawn) || pawn.needs?.rest == null)
+            {
+                return new List<float> { 0f };
+            }
+            return BuildTargetOptions(pawn, pawn.needs.rest);
+        }
+
         private static List<float> BuildTargetOptions(Pawn pawn, Need_Rest rest)
         {
             List<float> options = new List<float> { 0f };
@@ -1078,62 +1087,123 @@ namespace MoonLightQoL.SleepQoL
 
         public static void CycleMaintainTarget(Pawn pawn)
         {
-            if (!IsEligiblePawn(pawn))
+            if (!IsEligiblePawn(pawn) || pawn.needs?.rest == null)
             {
                 return;
             }
             PawnSleepQoLRecord record = GetRecord(pawn, true);
-            Need_Rest rest = pawn.needs.rest;
-            if (record == null || rest == null)
+            if (record == null)
             {
                 return;
             }
-            record.maintainTarget = NextTargetOption(pawn, rest, ClampTarget(pawn, rest, record.maintainTarget));
+            SetMaintainTarget(pawn, NextTargetOption(pawn, pawn.needs.rest, ClampTarget(pawn, pawn.needs.rest, record.maintainTarget)));
+        }
+
+        public static void CycleDirectTarget(Pawn pawn)
+        {
+            if (!IsEligiblePawn(pawn) || pawn.needs?.rest == null)
+            {
+                return;
+            }
+            PawnSleepQoLRecord record = GetRecord(pawn, true);
+            if (record == null)
+            {
+                return;
+            }
+            SetDirectTarget(pawn, NextTargetOption(pawn, pawn.needs.rest, ClampTarget(pawn, pawn.needs.rest, record.directTarget)));
+        }
+
+        public static void CycleSleepTarget(Pawn pawn)
+        {
+            if (!IsEligiblePawn(pawn) || pawn.needs?.rest == null)
+            {
+                return;
+            }
+            PawnSleepQoLRecord record = GetRecord(pawn, true);
+            if (record == null)
+            {
+                return;
+            }
+            float current = GetSleepTargetEffective(record, pawn, pawn.needs.rest);
+            SetSleepTarget(pawn, NextTargetOption(pawn, pawn.needs.rest, current));
+        }
+
+        public static void SetMaintainTarget(Pawn pawn, float target)
+        {
+            if (!IsEligiblePawn(pawn) || pawn.needs?.rest == null)
+            {
+                return;
+            }
+            PawnSleepQoLRecord record = GetRecord(pawn, true);
+            if (record == null)
+            {
+                return;
+            }
+            record.maintainTarget = ClampTarget(pawn, pawn.needs.rest, target);
             PawnRuntime runtime = GetRuntime(pawn);
             runtime.maintainSatisfied = false;
             runtime.maintainSatisfiedTarget = record.maintainTarget;
             if (record.maintainTarget <= 0f)
             {
-                runtime.sleepState = SleepQoLState.Idle;
+                if (runtime.lastMode == SleepQoLMode.Maintain)
+                {
+                    runtime.sleepState = SleepQoLState.Idle;
+                }
             }
         }
 
-        public static void CycleDirectTarget(Pawn pawn)
+        public static void SetDirectTarget(Pawn pawn, float target)
         {
-            if (!IsEligiblePawn(pawn))
+            if (!IsEligiblePawn(pawn) || pawn.needs?.rest == null)
             {
                 return;
             }
             PawnSleepQoLRecord record = GetRecord(pawn, true);
-            Need_Rest rest = pawn.needs.rest;
-            if (record == null || rest == null)
+            if (record == null)
             {
                 return;
             }
-            record.directTarget = NextTargetOption(pawn, rest, ClampTarget(pawn, rest, record.directTarget));
+            record.directTarget = ClampTarget(pawn, pawn.needs.rest, target);
             PawnRuntime runtime = GetRuntime(pawn);
             runtime.cooldownUntilTick = 0;
             runtime.sleepState = record.directTarget > 0f ? SleepQoLState.SeekingBed : SleepQoLState.Idle;
+            if (record.directTarget > 0f)
+            {
+                runtime.lastMode = SleepQoLMode.Direct;
+            }
         }
 
-        public static void CycleSleepTarget(Pawn pawn)
+        public static void SetSleepTarget(Pawn pawn, float target)
         {
-            if (!IsEligiblePawn(pawn))
+            if (!IsEligiblePawn(pawn) || pawn.needs?.rest == null)
             {
                 return;
             }
             PawnSleepQoLRecord record = GetRecord(pawn, true);
-            Need_Rest rest = pawn.needs.rest;
-            if (record == null || rest == null)
+            if (record == null)
             {
                 return;
             }
-            float current = GetSleepTargetEffective(record, pawn, rest);
-            record.sleepTargetOverride = NextTargetOption(pawn, rest, current);
+            record.sleepTargetOverride = target <= 0f ? 0f : ClampTarget(pawn, pawn.needs.rest, target);
             PawnRuntime runtime = GetRuntime(pawn);
             runtime.sleepState = SleepQoLState.Idle;
             runtime.sleepWindowKey = 0;
             runtime.cachedRequiredTick = -1;
+        }
+
+        public static void ClearMaintainTarget(Pawn pawn)
+        {
+            SetMaintainTarget(pawn, 0f);
+        }
+
+        public static void ClearDirectTarget(Pawn pawn)
+        {
+            SetDirectTarget(pawn, 0f);
+        }
+
+        public static void ClearSleepTarget(Pawn pawn)
+        {
+            SetSleepTarget(pawn, 0f);
         }
 
         public static void ToggleSmartSchedule(Pawn pawn)

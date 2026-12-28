@@ -115,7 +115,7 @@ namespace MoonLightQoL.UI
                 0.05f,
                 0.35f,
                 0.01f,
-                false,
+                true,
                 78430);
             if (Mathf.Abs(newHysteresis - hysteresis) > 0.0001f)
             {
@@ -235,45 +235,78 @@ namespace MoonLightQoL.UI
             float innerWidth = Mathf.Max(60f, row.width - QolRowPadX * 2f);
             string label = labelKey.Translate();
             DrawLabelVerticallyCentered(
-                new Rect(innerX, row.y + QolRowPadY, innerWidth - 74f, 18f),
+                new Rect(innerX, row.y + QolRowPadY, innerWidth, 18f),
                 label,
                 UiTheme.OnSurface,
                 TextAnchor.MiddleLeft,
                 GameFont.Small);
-            string valueText = FormatQolSliderValue(value, percentDisplay);
-            DrawLabelVerticallyCentered(
-                new Rect(row.xMax - QolRowPadX - 74f, row.y + QolRowPadY, 74f, 18f),
-                valueText,
-                UiTheme.Primary,
-                TextAnchor.MiddleRight,
-                GameFont.Tiny);
             float sliderY = row.y + QolRowPadY + 18f + 4f;
-            float newValue = UiWidgets.Slider(new Rect(innerX, sliderY, innerWidth, 24f), Mathf.Clamp(value, min, max), min, max, controlId);
-            if (step > 0f)
-            {
-                newValue = Mathf.Clamp(Mathf.Round(newValue / step) * step, min, max);
-            }
+            float newValue = UiWidgets.SliderWithInput(
+                new Rect(innerX, sliderY, innerWidth, 24f),
+                Mathf.Clamp(value, min, max),
+                min,
+                max,
+                controlId,
+                785000 + controlId,
+                percentDisplay ? FormatQolPercentInput : FormatQolHoursInput,
+                percentDisplay ? ParseQolPercentInput : ParseQolHoursInput,
+                step);
             string desc = descKey.Translate();
             float descHeight = UiText.CalcCaptionHeight(desc, innerWidth);
             UiText.DrawWrappedCaption(new Rect(innerX, sliderY + 24f + 6f, innerWidth, descHeight), desc);
             return newValue;
         }
 
-        private static string FormatQolSliderValue(float value, bool percentDisplay)
+        private static string FormatQolPercentInput(float value)
         {
-            if (percentDisplay)
-            {
-                if (value <= 0.004f)
-                {
-                    return "MLQ.ToggleOff".Translate();
-                }
-                return Mathf.RoundToInt(value * 100f) + "%";
-            }
             if (value <= 0.004f)
             {
-                return "MLQ.NboQolOvertimeOff".Translate();
+                return "0%";
+            }
+            return Mathf.RoundToInt(value * 100f) + "%";
+        }
+
+        private static float ParseQolPercentInput(string text, float fallback)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return fallback;
+            }
+            string cleaned = text.Trim().TrimEnd('%', ' ');
+            if (!float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                && !float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            {
+                return fallback;
+            }
+            if (text.IndexOf('%') >= 0 || parsed > 2.002f)
+            {
+                parsed /= 100f;
+            }
+            return parsed;
+        }
+
+        private static string FormatQolHoursInput(float value)
+        {
+            if (value <= 0.004f)
+            {
+                return "0h";
             }
             return value.ToString("0.#", CultureInfo.InvariantCulture) + "h";
+        }
+
+        private static float ParseQolHoursInput(string text, float fallback)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return fallback;
+            }
+            string cleaned = text.Trim().TrimEnd('h', 'H', ' ');
+            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                || float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            {
+                return parsed;
+            }
+            return fallback;
         }
 
         private float MeasureQolNoteRow(string key, float width)

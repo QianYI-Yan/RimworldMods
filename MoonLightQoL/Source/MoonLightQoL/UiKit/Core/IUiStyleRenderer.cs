@@ -23,6 +23,8 @@ namespace MoonLightQoL.UiKit.Core
         // ── 导航 / 页签 ───────────────────────────────────────
         void DrawNavIndicator(Rect navRect, Rect itemRect, float expandT, float alpha);
         void DrawNavItem(Rect itemRect, float expandT, float active, float hover, Texture2D glyph, string expandedLabel, string compactLabel, string badge);
+        void DrawMasterDetailNavIndicator(Rect containerRect, Rect itemRect, float alpha);
+        void DrawMasterDetailNavItem(Rect itemRect, float active, float hover, string label);
         float TabGap { get; }
         void DrawTabStripBackground(Rect tabRow);
         bool DrawTab(Rect rect, string label, bool selected, int animId);

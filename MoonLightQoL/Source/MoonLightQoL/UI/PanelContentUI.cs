@@ -64,7 +64,7 @@ namespace MoonLightQoL.UI
         private readonly List<UiFlowItem> featuresFlowItems = new List<UiFlowItem>();
         private readonly float[] featuresSlotWidths = new float[4];
         private readonly UiFlowLayout notificationsFlow = new UiFlowLayout(6830, 15f);
-        private readonly List<Rect> notificationsTargetRects = new List<Rect>(6);
+        private readonly List<UiFlowItem> notificationsFlowItems = new List<UiFlowItem>(6);
         private readonly float[] notificationsSlotWidths = new float[2];
         private readonly int[] lastMetricValues = new int[5];
         private bool metricValuesInitialized;

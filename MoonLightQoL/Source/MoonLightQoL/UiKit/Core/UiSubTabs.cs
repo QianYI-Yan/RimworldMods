@@ -1,13 +1,12 @@
-using MoonLightQoL.UiKit.Core;
 using UnityEngine;
 using Verse;
 
-namespace MoonLightQoL.UI
+namespace MoonLightQoL.UiKit.Core
 {
-    public partial class MoonLightQoLPanel
+    /// <summary>通用二级子页签栏（零业务依赖）：等宽页签 + 平滑底部指示条。</summary>
+    public static class UiSubTabs
     {
-        /// <summary>统一的页内子页签条：等宽页签 + 平滑底部指示条。返回本帧选中的页签索引。</summary>
-        private int DrawSubTabStrip(Rect row, string[] labelKeys, int selectedIndex, int animBase, string[] labels = null)
+        public static int Draw(Rect row, string[] labelKeys, int selectedIndex, int animBase, string[] labels = null)
         {
             int count = labels != null ? labels.Length : (labelKeys != null ? labelKeys.Length : 0);
             if (count <= 0 || row.height <= 0f)
@@ -24,7 +23,7 @@ namespace MoonLightQoL.UI
             for (int i = 0; i < count; i++)
             {
                 tabRects[i] = new Rect(row.x + i * (tabWidth + gap), row.y, tabWidth, row.height);
-                string label = labels != null ? (labels[i] ?? string.Empty) : (labelKeys[i].Translate());
+                string label = labels != null ? (labels[i] ?? string.Empty) : labelKeys[i].Translate();
                 if (UiWidgets.DrawTab(tabRects[i], label, i == selectedIndex, animBase + 10 + i) && result != i)
                 {
                     result = i;

@@ -1,9 +1,9 @@
 # MoonLight QoL
 
-MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与自定义创意工坊更新日志、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页（含 QoL 智能睡眠与单格紧凑 Gizmo / 临睡防拖堂）与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与统一「创意工坊发布工作台」、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页（含 QoL 智能睡眠与单格紧凑 Gizmo / 临睡防拖堂）与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.10
+- 模组版本：0.7.11
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -82,9 +82,9 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 |------|------|
 | 强制显示「上传/更新到创意工坊」按钮 | 跳过 `Prefs.DevMode` 与 `ModMetaData.CanToUploadToWorkshop()` 校验，在模组「更多操作」中始终显示原版上传 / 更新入口；不自动上传，点击后仍走原版确认与 `Workshop.Upload` |
 | 跳过创意工坊上传确认等待倒计时 | 任何设置了 `interactionDelay > 0` 的 `Dialog_MessageBox` 立即可交互（如创意工坊上传确认 6 秒倒计时） |
-| 自定义创意工坊更新日志 | 仅在更新已有工坊条目（`PublishedFileId != Invalid`）时生效：`Workshop.Upload(WorkshopUploadable)` Prefix 在触发上传前弹出随当前 MD3 / Win10 风格化的 `Dialog_WorkshopUpdateLog` 多行更新日志输入框（留空回退原版时间戳，记住上次草稿）与「同时同步 About.xml 介绍 (`<description>)`」勾选框（记住状态；description 接近 / 超过 Steam 8000 字符上限时在弹窗内给醒目提示）；`Workshop.SetWorkshopItemDataFrom` Postfix 仅在 `!creating` 且勾选同步时补调 `SteamUGC.SetItemDescription`；`SteamUGC.SubmitItemUpdate` Prefix 在提交阶段把用户填写的日志替换进 change note；新建条目仍走原版流程；取消弹窗不发送更新 |
+| 自定义创意工坊更新日志 / 发布工作台 | 仅在更新已有工坊条目（`PublishedFileId != Invalid`）时生效：拦截原版法律确认弹窗并打开统一风格化的 `Dialog_WorkshopWorkbench`「创意工坊发布工作台」（MD3 / Win10 双风格），展示预览图 / Mod 名称 / PublishedFileId / 当前版本；中部提供可正常输入中英文的多行更新日志（留空回退原版时间戳，记住上次草稿）、「同时同步 About.xml 介绍 (`<description>)`」开关（实时字符数 / Steam 8000 上限检查）与可展开的本次上传介绍编辑（不修改本地 About.xml，记住草稿与同步勾选状态），以及高级上传选项（翻译 Mod / AssetBundle / 跳过源贴图）；底部整合法律协议提示、倒计时与开始上传按钮，开始后原窗口内平滑切换为实时进度条（读取 `Workshop.GetUpdateStatus` / `Workshop.CurStage`）与完成 / 失败态（可打开 Steam 工坊页）。`Workshop.SetWorkshopItemDataFrom` Postfix 仅在 `!creating` 且勾选同步时补调 `SteamUGC.SetItemDescription`；`SteamUGC.SubmitItemUpdate` Prefix 在提交阶段把用户填写的日志替换进 change note；新建条目仍走原版流程；取消 / 上传中不发送更新 |
 
-伪翻译 / 上传等待 / 强制上传 / 空格暂停 / 自定义更新日志分别对应 `Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs` / `Patch_WorkshopUpdateLog.cs`；界面动画由 `UiKit/Core/UiAnim.cs` 提供，并实时绑定 `UiAnim.Enabled` 与 `UiAnim.SpeedScale`（设置字段 `uiAnimationSpeedPreset`）；Alt+F4 退出二次确认由 `Patches/Patch_QuitConfirmation.cs`（`QuitConfirmationGuard` + `Waylith.EngineApplication.RequestShutdown` Prefix 仅拦截 `WindowClose` + `Root.Shutdown` 2 秒放行窗 + `Root.Update` 弹窗 + `Application.wantsToQuit` 兜底）实现。
+伪翻译 / 上传等待 / 强制上传 / 空格暂停 / 自定义更新日志与发布工作台分别对应 `Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs` / `Patch_WorkshopUpdateLog.cs` 与 `UI/Dialog_WorkshopWorkbench.cs`；多行输入框基于原生 `Text.CurTextAreaStyle` 克隆透明底，支持中文输入法 / 英文 / 退格 / 复制粘贴。界面动画由 `UiKit/Core/UiAnim.cs` 提供，并实时绑定 `UiAnim.Enabled` 与 `UiAnim.SpeedScale`（设置字段 `uiAnimationSpeedPreset`）；Alt+F4 退出二次确认由 `Patches/Patch_QuitConfirmation.cs`（`QuitConfirmationGuard` + `Waylith.EngineApplication.RequestShutdown` Prefix 仅拦截 `WindowClose` + `Root.Shutdown` 2 秒放行窗 + `Root.Update` 弹窗 + `Application.wantsToQuit` 兜底）实现。
 
 ### 4. 好多猫工具箱静默自动适配（可选）
 
@@ -103,14 +103,14 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **捕获与筛选**：Harmony Postfix 挂载 `LetterStack.ReceiveLetter` 与 `Messages.Message`（仅推送 `Messages.IsLive` 存活消息）；总开关默认关闭，开启后可按「信件 / 消息」总类与 4 种信件类型（威胁 / 任务加入 / 成长 / 其他）、4 种消息类型（威胁 / 负面 / 正面 / 中性）分别筛选；默认仅游戏窗口失焦时推送（`GetForegroundWindow` + 进程 ID 匹配当前进程）。DLC 相关 Def 分类统一通过 `DefDatabase<T>.GetNamedSilentFail` 安全查询，不硬依赖 Biotech / Anomaly / Odyssey。
 - **合并与去重**：进程内结构化流水线（无命名管道 / 换行协议）。信件作为事件锚点：先到的伴随消息进入 500ms 先行缓冲，随后信件将其置于正文前，并在合并窗口（不合并 / 1 / 2 / 5 秒，默认 2 秒）内持续吸收后续消息；合并条数超过 8 条时附本地化「……另有 N 条」。可选 200ms 短时去重（默认关闭）。无锚点的消息最多等待 500ms 再单独推送；`Game.Dispose` 清理未发送缓冲。
 - **语义排版与字节闸门**：正文用 `ColoredText.StripTags()` 剥离 `<color>` / `<b>` 等富文本标签并压缩连续空行；正文首个非空行与标题相同则自动去除。Toast 采用三段式 `ToastGeneric`：单行标题（安全上限 100 字符）、干净正文或合并摘要行、`placement="attribution"` 元信息（如「信件 · 重大威胁 · 殖民地名」/「消息 · 任务完成 · 殖民地名」，存档中自动附当前殖民地 / 定居点名称）。最终 XML 严格校验 UTF-8 字节数 `<= 4200`（低于 Windows 5120 字节硬上限），超限时按 UTF-8 安全截断并保持 XML 合法；开启「仅重大威胁发声」时为非 `ThreatBig` 通知写入 `<audio silent="true"/>`，重大威胁保留默认提示音。
-- **页面与操作**：新增导航页「系统通知 / System Notifications」，沿用 `UiKit`（MD3 / Win10 双风格、三级字号、顶部一句摘要 + `?` 自绘 Tooltip 详述、全部动画 `UiAnim`、自绘滚动条）。提供「发送测试通知」（无视「仅后台」限制，页内显示发送中 / 成功 / 失败 / 非 Windows 提示）与「恢复默认设置」（`Dialog_UiConfirm` 二次确认，仅重置通知项，不影响其他设置）。设置持久化字段：`enableWindowsNotifications`、`notifyOnlyWhenUnfocused`、`enableLetterPush` / `enableMessagePush`、`letterPushThreat` / `letterPushQuest` / `letterPushGrowth` / `letterPushOther`、`messagePushThreat` / `messagePushNegative` / `messagePushPositive` / `messagePushNeutral`、`notificationMergeWindowOption`、`notificationShortTimeDedup`、`notificationMuteNonThreat`。
+- **页面与操作**：新增导航页「系统通知 / System Notifications」，沿用 `UiKit`（MD3 / Win10 双风格、三级字号、顶部一句摘要 + `?` 自绘 Tooltip 详述、全部动画 `UiAnim`、自绘滚动条）。卡片排布统一交给 `UiFlowLayout.UpdateBalanced` 做按列高均衡的自动推容（宽屏双列协调、操作按钮不掉出视口）。提供「发送测试通知」（无视「仅后台」限制，页内显示发送中 / 成功 / 失败 / 非 Windows 提示）与「恢复默认设置」（`Dialog_UiConfirm` 二次确认，仅重置通知项，不影响其他设置）。设置持久化字段：`enableWindowsNotifications`、`notifyOnlyWhenUnfocused`、`enableLetterPush` / `enableMessagePush`、`letterPushThreat` / `letterPushQuest` / `letterPushGrowth` / `letterPushOther`、`messagePushThreat` / `messagePushNegative` / `messagePushPositive` / `messagePushNeutral`、`notificationMergeWindowOption`、`notificationShortTimeDedup`、`notificationMuteNonThreat`。
 
 ### 6. Need Bar Overflow 设置（可选）
 
 安装并启用 `AmCh.NeedBarOverflow` 时，面板动态显示「Need Bar Overflow / Need Bar Overflow 设置」导航页（未安装时整页隐藏，零硬依赖反射桥接 `NeedOverflow/NeedOverflowBridge.cs`）。页内提供两个子页签：
 
-- **NBO 设置**：左侧分类列表 + 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部按钮栏 + 详情），包含 5 类：溢出上限（`Setting_Common.overflow`，按原始值编码：`raw >= 0` 启用且等级 `lvl = raw`，`raw < 0` 禁用且 `lvl = -raw - 1`）、食物设置（`Setting_Food+OverflowStats_Food` 前 5 项：OverflowBonus / DisableEating / NonHumanMult / GourmandMult / ShowHediffLvl；写入时克隆替换静态数组引用，避免原地修改共享默认数组 `dfltStats`；`HealthStats` 二维表首版只读折叠）、速率修正（`OverflowStats_DrainGain<Need_Rest / Need_Joy / Need_KillThirst>` 的 FastDrain / SlowGain）、成员范围（`ChecksByType.membershipSetting` 12 项，Biotech 等项按运行时条件显隐）与手动禁用（`ManualConfig.disablingDefs_str` 4 类，修改后调用 `ManualConfig.ParseDisablingDefs()`）。
-- **QoL**：智能睡眠全局设置 + 单格 2×2 紧凑 Gizmo（75×75，四格各 36×36、间距 3px）：
+- **NBO 设置**：左侧分类列表（`UiKit` 通用 `UiMasterDetailNav`：未选中透明底仅 hover 浅高亮，MD3 选中 13f 柔和圆角容器 / Win10 选中 `#252525` 全宽底 + 左侧 3px Accent 竖条）+ 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部导航网格 + 详情），溢出对数滑条接入 `UiWidgets.SliderWithInput`（可输入百分比）；包含 5 类：溢出上限（`Setting_Common.overflow`，按原始值编码：`raw >= 0` 启用且等级 `lvl = raw`，`raw < 0` 禁用且 `lvl = -raw - 1`）、食物设置（`Setting_Food+OverflowStats_Food` 前 5 项：OverflowBonus / DisableEating / NonHumanMult / GourmandMult / ShowHediffLvl；写入时克隆替换静态数组引用，避免原地修改共享默认数组 `dfltStats`；`HealthStats` 二维表首版只读折叠）、速率修正（`OverflowStats_DrainGain<Need_Rest / Need_Joy / Need_KillThirst>` 的 FastDrain / SlowGain）、成员范围（`ChecksByType.membershipSetting` 12 项，Biotech 等项按运行时条件显隐）与手动禁用（`ManualConfig.disablingDefs_str` 4 类，修改后调用 `ManualConfig.ParseDisablingDefs()`）。
+- **QoL**：智能睡眠全局设置 + 单格 2×2 紧凑 Gizmo（75×75，四格各 36×36、间距 3px；完全使用当前 MD3 / Win10 主题绘制，不再使用原版蓝灰贴图；左键点击「闲补 / 强补 / 休息」弹出主题化 `UiMenuWindow` 下拉选单直选目标，右键快捷清空，右下「作息」直接切换智能作息；重睡滞回滑条以百分比显示并支持输入，如 `15%`）：
   - 左上「闲补（Maintain）」：非 `Work` 时段（Anything / Joy / Sleep）低于设定值主动补觉，进入工作时段立即停止，不占工作时段；
   - 右上「强补（Direct）」：无视作息强制睡到设定值后自动关闭，并带短暂防重入冷却；优先级最高；
   - 左下「休息（Sleep Target）」：只管理 `Sleep` 时段，低于目标主动去睡；达到目标且够撑到时段结束即视为自由时段（`Anything`）继续干活，白天自由时段不主动补觉；
@@ -167,7 +167,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
   - 「功能开关」页：顶部「常规功能」/「Mod 上传优化」两个子页签（`PanelSubTabs.cs` 统一上滑下划线 / 平滑指示条），常规页含界面动画（3 档速度分段滑块：舒缓 / 标准 / 轻快）、Alt+F4 退出二次确认、禁用伪翻译、空格仅暂停；上传页含强制上传按钮、跳过上传确认等待与自定义更新日志；卡片按宽度响应式排列（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
   - 「Need Bar Overflow」页：顶部「NBO 设置」/「QoL」子页签；NBO 设置使用左侧分类列表 + 右侧详情 Master-Detail（窄窗折叠为顶部按钮栏），QoL 为可滚动全局设置页（智能作息 / 默认休息目标 / 重睡滞回 / 紧凑 Gizmo / 临睡防拖堂及可选最大拖堂上限）；「YAOPT Compatibility」页：补丁开关卡 + 可滚动冲突诊断与建议卡；页面布局复用 `UiKit` 与 `UiFlowLayout` / `UiText` / `UiWidgets`，不引入额外风格分支。
-  - 「系统通知」页：大屏双列卡片（常规 / 推送范围 / 通知合并 + 信件类型 / 消息类型 / 实用操作），窄屏自动单列；开关行使用主题化表面块 + Tiny 说明，合并窗口为 4 档分段滑块，操作卡提供测试通知 / 恢复默认与状态提示。
+  - 「系统通知」页：大屏双列卡片（常规 / 推送范围 / 通知合并 + 信件类型 / 消息类型 / 实用操作），由 `UiFlowLayout.UpdateBalanced` 按列高均衡分配，窄屏自动单列；开关行使用主题化表面块 + Tiny 说明，合并窗口为 4 档分段滑块，操作卡提供测试通知 / 恢复默认与状态提示。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明以次要样式在控件下方最多常显 2 行（超长截断并追加 `...`，悬停整张卡片查看完整说明），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - **字号层级**：页面主标题、指标条统计数字与弹窗标题为 `GameFont.Medium`；卡片 / 分组标题、开关与控件标签、按钮文字、输入框内容为 `GameFont.Small`；页面副标题摘要、控件次要说明、卡片底部备注、方案来源角标、搜索命中数与空状态提示为 `GameFont.Tiny` + `OnSurfaceVariant`。各页顶部固定区域只保留一句简短摘要，完整说明通过标题右侧紧凑的「?」信息徽章悬停 Tooltip 查看（`MLQ.*DetailTip`）。
   - **主题化 Tooltip 系统**：`UiKit/Core/UiTooltip.cs` 提供 `BeginFrame` / `Register` / `DrawOverlay`，在面板 `DoWindowContents` 末尾统一顶层绘制，替代原版黑灰提示框；同帧多个悬停命中按最小面积 / 最内层优先，约 0.25s 悬停延迟、UiAnim 平滑淡入、自动贴边防裁切（不出面板可视界）；MD3 为 8f 圆角 `SurfaceContainerHighest` 深色卡片 + 1px `Outline` 描边 + 层级阴影 + OnSurface 文字，Win10 为 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影。
@@ -237,8 +237,12 @@ MoonLightQoL/
   │     │  │  ├─ UiWidgets.cs              统一控件 Facade（纯转发，无风格分支）
   │     │  │  ├─ UiText.cs                 三级字号文本绘制（PageTitle / SectionTitle / Body / Caption / ClampedCaption）
   │     │  │  ├─ UiAnim.cs                 通用动画引擎（float / color / rect 托管状态 / 缓动 / 缩放手柄枚举）
-  │     │  │  ├─ UiFlowLayout.cs           通用推容流式布局（整行 / 等列 / 加权列 / 换行 / 动画外框裁切）
+  │     │  │  ├─ UiFlowLayout.cs           通用推容流式布局（整行 / 等列 / 加权列 / 均衡列高 / 换行 / 动画外框裁切）
   │     │  │  ├─ UiTooltip.cs              主题化自绘 Tooltip 顶层提示系统（延迟 / 淡入 / 贴边裁切）
+  │     │  │  ├─ UiSubTabs.cs              通用二级子页签栏（等宽页签 + 平滑指示条）
+  │     │  │  ├─ UiMasterDetailNav.cs      通用 Master-Detail 分类导航列表 / 网格
+  │     │  │  ├─ UiSliderWithInput.cs      可输入数值滑条（滑条 + 紧凑数字输入框，回车 / 失焦钳制回写）
+  │     │  │  ├─ UiMenuWindow.cs           主题化浮动 / 下拉选单（MD3 / Win10 双风格）
   │     │  │  └─ Dialog_UiConfirm.cs       通用主题化二次确认对话框（带开关淡入淡出动画）
   │     │  └─ Styles/
   │     │     ├─ Material3/
@@ -251,7 +255,6 @@ MoonLightQoL/
   │     │  ├─ PinyinSearchBridge.cs        可选「快速拼音搜索」Mod 反射桥接（零硬依赖）
   │     │  ├─ PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
   │     │  ├─ PanelGlyphs.cs               程序化窗口图标纹理（含 NBO / YaOpt 矢量图标）
-  │     │  ├─ PanelSubTabs.cs              通用子页签条（平滑指示条）
   │     │  ├─ MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放 / 月亮图标
   │     │  ├─ PanelSystemMenu.cs           Windows 经典系统菜单（顶层窗口 / 方向键移动大小 / 快捷键）
   │     │  ├─ PanelContentUI.cs            面板外壳 / 导航滑动指示器 / 共享绘制 helper（含页面标题 + ? 信息徽章）
@@ -262,7 +265,7 @@ MoonLightQoL/
   │     │  ├─ PanelNeedOverflowPage.cs     Need Bar Overflow 设置页（Master-Detail 分类列表）
   │     │  ├─ PanelNeedOverflowQolPage.cs  Need Bar Overflow · QoL 智能睡眠全局设置页
   │     │  ├─ PanelYaOptPage.cs            YAOPT 兼容页（兼容补丁开关 + 只读冲突诊断）
-  │     │  ├─ Dialog_WorkshopUpdateLog.cs  自定义创意工坊更新日志弹窗（多行输入 / 同步介绍勾选 / 超限警告）
+  │     │  ├─ Dialog_WorkshopWorkbench.cs   统一创意工坊发布工作台（更新日志 / 同步介绍 / 法务提示 / 实时进度与完成态）
   │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签滑动下划线 / 搜索 / 布局 / 按钮）
   │     │  ├─ PanelManyCatsRows.cs         好多猫设置行测量与控件绘制（行 hover 动画 / 说明最多 2 行 + 卡片 Tooltip）
   │     │  └─ PanelManyCatsCatalog.cs      好多猫设置目录（4 页签行定义 + 自动发现追加）

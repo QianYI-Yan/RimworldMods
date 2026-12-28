@@ -158,6 +158,30 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             }
         }
 
+        public void DrawMasterDetailNavIndicator(Rect containerRect, Rect itemRect, float alpha)
+        {
+            Color activeBg = T.SecondaryContainer;
+            activeBg.a *= alpha;
+            UiDrawPrimitives.DrawRoundedRect(itemRect, activeBg, T.NavItemCornerRadius);
+        }
+
+        public void DrawMasterDetailNavItem(Rect itemRect, float active, float hover, string label)
+        {
+            if (hover > 0.005f && active < 0.995f)
+            {
+                Color hoverColor = T.HoverStateLayer;
+                hoverColor.a *= hover * (1f - active);
+                UiDrawPrimitives.DrawRoundedRect(itemRect, hoverColor, T.NavItemCornerRadius);
+            }
+            Color textColor = Color.Lerp(T.OnSurfaceVariant, T.OnSecondaryContainer, active);
+            UiText.DrawLabelVerticallyCentered(
+                new Rect(itemRect.x + 14f, itemRect.y, Mathf.Max(10f, itemRect.width - 28f), itemRect.height),
+                label,
+                textColor,
+                TextAnchor.MiddleLeft,
+                GameFont.Small);
+        }
+
         public float TabGap => 0f;
 
         public void DrawTabStripBackground(Rect tabRow)

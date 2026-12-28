@@ -69,7 +69,7 @@ namespace MoonLightQoL.UI
             y += UiText.DrawWrappedCaption(rect.x, y, rect.width, "MLQ.NboDesc".Translate()) + 8f;
 
             Rect tabRow = new Rect(rect.x, y, rect.width, 34f);
-            int newTab = DrawSubTabStrip(tabRow, NeedOverflowSubTabKeys, needOverflowSubTabIndex, 78100);
+            int newTab = UiSubTabs.Draw(tabRow, NeedOverflowSubTabKeys, needOverflowSubTabIndex, 78100);
             if (newTab != needOverflowSubTabIndex)
             {
                 NeedOverflowBridge.FlushPendingSaves(force: true);
@@ -117,51 +117,33 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private static string[] BuildNboCategoryLabels()
+        {
+            string[] labels = new string[NboCategoryKeys.Length];
+            for (int i = 0; i < NboCategoryKeys.Length; i++)
+            {
+                labels[i] = NboCategoryKeys[i].Translate();
+            }
+            return labels;
+        }
+
         private void DrawNboCategoryList(Rect rect)
         {
             UiWidgets.DrawCard(rect, UiTheme.SurfaceContainer, 12f);
-            float pad = 12f;
-            float buttonHeight = 38f;
-            float gap = 8f;
-            int count = NboCategoryKeys.Length;
-            float contentHeight = pad * 2f + count * buttonHeight + (count - 1) * gap;
-            Rect viewRect = rect.ContractedBy(1f);
-            if (contentHeight > viewRect.height + 0.5f)
+            int newIndex = UiMasterDetailNav.DrawList(
+                rect,
+                BuildNboCategoryLabels(),
+                nboCategoryIndex,
+                78125,
+                ref nboCategoryScrollPosition,
+                78120,
+                40f,
+                4f,
+                8f);
+            if (newIndex != nboCategoryIndex)
             {
-                float contentWidth = Mathf.Max(1f, viewRect.width - ScrollbarReserve);
-                UiWidgets.BeginScrollView(viewRect, ref nboCategoryScrollPosition, new Rect(0f, 0f, contentWidth, contentHeight), 78120);
-                try
-                {
-                    DrawNboCategoryListContent(new Rect(0f, 0f, contentWidth, contentHeight), pad, buttonHeight, gap);
-                }
-                finally
-                {
-                    UiWidgets.EndScrollView(viewRect, ref nboCategoryScrollPosition, contentHeight, 78120, 8f);
-                }
-            }
-            else
-            {
-                DrawNboCategoryListContent(new Rect(viewRect.x, viewRect.y, viewRect.width, viewRect.height), pad, buttonHeight, gap);
-            }
-        }
-
-        private void DrawNboCategoryListContent(Rect area, float pad, float buttonHeight, float gap)
-        {
-            float x = area.x + pad;
-            float y = area.y + pad;
-            float width = Mathf.Max(60f, area.width - pad * 2f);
-            for (int i = 0; i < NboCategoryKeys.Length; i++)
-            {
-                Rect buttonRect = new Rect(x, y, width, buttonHeight);
-                if (UiWidgets.Button(buttonRect, NboCategoryKeys[i].Translate(), i == nboCategoryIndex, 78130 + i))
-                {
-                    if (i != nboCategoryIndex)
-                    {
-                        nboCategoryIndex = i;
-                        nboDetailScrollPosition = Vector2.zero;
-                    }
-                }
-                y += buttonHeight + gap;
+                nboCategoryIndex = newIndex;
+                nboDetailScrollPosition = Vector2.zero;
             }
         }
 
@@ -175,23 +157,18 @@ namespace MoonLightQoL.UI
         private void DrawNboCategoryBar(Rect rect, int count)
         {
             int columns = rect.width >= 520f ? 3 : 2;
-            int rows = Mathf.Max(1, (count + columns - 1) / columns);
-            float gap = 8f;
-            float buttonWidth = Mathf.Max(80f, (rect.width - gap * (columns - 1)) / columns);
-            float buttonHeight = 32f;
-            for (int i = 0; i < count; i++)
+            int newIndex = UiMasterDetailNav.DrawGrid(
+                rect,
+                BuildNboCategoryLabels(),
+                nboCategoryIndex,
+                columns,
+                78140,
+                32f,
+                8f);
+            if (newIndex != nboCategoryIndex)
             {
-                int row = i / columns;
-                int col = i % columns;
-                Rect buttonRect = new Rect(rect.x + col * (buttonWidth + gap), rect.y + row * (buttonHeight + gap), buttonWidth, buttonHeight);
-                if (UiWidgets.Button(buttonRect, NboCategoryKeys[i].Translate(), i == nboCategoryIndex, 78140 + i))
-                {
-                    if (i != nboCategoryIndex)
-                    {
-                        nboCategoryIndex = i;
-                        nboDetailScrollPosition = Vector2.zero;
-                    }
-                }
+                nboCategoryIndex = newIndex;
+                nboDetailScrollPosition = Vector2.zero;
             }
         }
 
@@ -386,22 +363,24 @@ namespace MoonLightQoL.UI
                 }
                 if (enabled)
                 {
-                    float sliderWidth = Mathf.Max(60f, innerWidth - 76f);
-                    Rect sliderRect = new Rect(innerX, row.y + 38f, sliderWidth, 20f);
+                    Rect sliderRect = new Rect(innerX, row.y + 38f, innerWidth, 20f);
                     float pos = Mathf.Clamp(Mathf.Log10(Mathf.Max(1f, level)), 0f, 2.002f);
-                    float newPos = UiWidgets.Slider(sliderRect, pos, 0f, 2.002f, 782001 + i * 4);
+                    float newPos = UiWidgets.SliderWithInput(
+                        sliderRect,
+                        pos,
+                        0f,
+                        2.002f,
+                        782001 + i * 4,
+                        786100 + i * 4,
+                        FormatNboLogPercent,
+                        ParseNboOverflowLogPosition,
+                        0.001f);
                     if (Mathf.Abs(newPos - pos) > 0.0001f)
                     {
                         float newLevel = RoundLevel(Mathf.Max(1f, Mathf.Pow(10f, newPos)));
                         NeedOverflowBridge.SetOverflowRaw(type, newLevel);
                         level = newLevel;
                     }
-                    DrawLabelVerticallyCentered(
-                        new Rect(row.xMax - 12f - 70f, row.y + 38f, 70f, 20f),
-                        (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%",
-                        UiTheme.OnSurfaceVariant,
-                        TextAnchor.MiddleRight,
-                        GameFont.Tiny);
                 }
                 y += rowHeight + NboRowGap;
             }
@@ -751,6 +730,43 @@ namespace MoonLightQoL.UI
         private static float NboToggleWidth(float innerWidth)
         {
             return Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth * 0.25f));
+        }
+
+        private static string FormatNboLogPercent(float sliderPosition)
+        {
+            float level = Mathf.Max(1f, Mathf.Pow(10f, sliderPosition));
+            return (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static float ParseNboOverflowLogPosition(string text, float fallback)
+        {
+            if (!TryParseNboPercentLevel(text, out float level))
+            {
+                return fallback;
+            }
+            level = Mathf.Clamp(level, 1f, 100f);
+            return Mathf.Clamp(Mathf.Log10(level), 0f, 2.002f);
+        }
+
+        private static bool TryParseNboPercentLevel(string text, out float level)
+        {
+            level = 1f;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+            string cleaned = text.Trim().TrimEnd('%', ' ');
+            if (!float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                && !float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            {
+                return false;
+            }
+            if (text.IndexOf('%') >= 0 || parsed > 20f)
+            {
+                parsed /= 100f;
+            }
+            level = parsed;
+            return true;
         }
 
         private static float RoundLevel(float value)

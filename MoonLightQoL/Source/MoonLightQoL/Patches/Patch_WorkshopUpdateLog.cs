@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 using MoonLightQoL.UI;
+using RimWorld;
 using Steamworks;
 using Verse;
 using Verse.Steam;
@@ -11,10 +12,12 @@ namespace MoonLightQoL.Patches
     internal static class WorkshopUpdateLogGuard
     {
         private static ModMetaData approvedMod;
-        private static Dialog_WorkshopUpdateLog activeDialog;
-        private static bool dialogOpen;
+        private static Dialog_WorkshopWorkbench activeWorkbench;
         private static string pendingChangeNote;
         private static bool pendingSyncDescription;
+        private static string pendingDescription;
+
+        public static Dialog_WorkshopWorkbench ActiveWorkbench => activeWorkbench;
 
         public static bool ShouldIntercept(WorkshopUploadable item)
         {
@@ -27,7 +30,7 @@ namespace MoonLightQoL.Patches
                 approvedMod = null;
                 return false;
             }
-            EnsureDialogState();
+            EnsureWorkbenchState();
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             if (settings == null || !settings.enableWorkshopUpdateLog)
             {
@@ -41,64 +44,106 @@ namespace MoonLightQoL.Patches
             {
                 return false;
             }
-            if (dialogOpen)
+            if (activeWorkbench != null)
             {
                 return true;
             }
-            OpenDialog(mod, settings);
+            OpenWorkbench(mod, settings);
             return true;
         }
 
-        private static void EnsureDialogState()
+        public static bool TryInterceptWindowAdd(Window window)
         {
-            if (!dialogOpen)
+            if (window is Dialog_ConfirmModUpload confirmDialog)
             {
-                return;
+                MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+                if (settings == null || !settings.enableWorkshopUpdateLog)
+                {
+                    return false;
+                }
+                ModMetaData mod = GetConfirmDialogMod(confirmDialog);
+                if (mod == null || mod.GetPublishedFileId() == PublishedFileId_t.Invalid)
+                {
+                    return false;
+                }
+                EnsureWorkbenchState();
+                if (Workshop.CurStage != WorkshopInteractStage.None && activeWorkbench == null)
+                {
+                    return false;
+                }
+                if (activeWorkbench != null)
+                {
+                    return true;
+                }
+                OpenWorkbench(mod, settings);
+                return true;
             }
-            if (activeDialog == null || Find.WindowStack == null || !Find.WindowStack.IsOpen(activeDialog))
+            if (window is Dialog_WorkshopOperationInProgress)
             {
-                dialogOpen = false;
-                activeDialog = null;
+                EnsureWorkbenchState();
+                if (activeWorkbench != null && activeWorkbench.IsUploading)
+                {
+                    return true;
+                }
+                return false;
+            }
+            if (window is Dialog_MessageBox messageBox)
+            {
+                EnsureWorkbenchState();
+                if (activeWorkbench != null && activeWorkbench.IsUploading)
+                {
+                    activeWorkbench.NotifyUploadFailure(messageBox.text);
+                    return true;
+                }
+                return false;
+            }
+            return false;
+        }
+
+        private static ModMetaData GetConfirmDialogMod(Dialog_ConfirmModUpload dialog)
+        {
+            try
+            {
+                FieldInfo field = AccessTools.Field(typeof(Dialog_ConfirmModUpload), "mod");
+                return field?.GetValue(dialog) as ModMetaData;
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
-        private static void OpenDialog(ModMetaData mod, MoonLightQoLSettings settings)
+        private static void EnsureWorkbenchState()
+        {
+            if (activeWorkbench == null)
+            {
+                return;
+            }
+            if (Find.WindowStack == null || !Find.WindowStack.IsOpen(activeWorkbench))
+            {
+                activeWorkbench = null;
+                pendingChangeNote = null;
+                pendingSyncDescription = false;
+                pendingDescription = null;
+            }
+        }
+
+        private static void OpenWorkbench(ModMetaData mod, MoonLightQoLSettings settings)
         {
             if (Find.WindowStack == null)
             {
                 return;
             }
-            dialogOpen = true;
-            string initialDraft = settings.workshopUpdateLogDraft ?? string.Empty;
-            bool initialSync = settings.workshopUpdateLogSyncDescription;
-            Dialog_WorkshopUpdateLog dialog = new Dialog_WorkshopUpdateLog(
+            Dialog_WorkshopWorkbench workbench = new Dialog_WorkshopWorkbench(
                 mod,
-                initialDraft,
-                initialSync,
-                (draft, sync) =>
-                {
-                    dialogOpen = false;
-                    activeDialog = null;
-                    PersistDraftAndSync(draft, sync);
-                    pendingChangeNote = string.IsNullOrWhiteSpace(draft) ? null : draft;
-                    pendingSyncDescription = sync;
-                    approvedMod = mod;
-                    ContinueUpload(mod);
-                },
-                (draft, sync) =>
-                {
-                    dialogOpen = false;
-                    activeDialog = null;
-                    PersistDraftAndSync(draft, sync);
-                    approvedMod = null;
-                    pendingChangeNote = null;
-                    pendingSyncDescription = false;
-                });
-            activeDialog = dialog;
-            Find.WindowStack.Add(dialog);
+                settings.workshopUpdateLogDraft ?? string.Empty,
+                settings.workshopUpdateLogSyncDescription,
+                settings.skipUploadWait);
+            activeWorkbench = workbench;
+            Find.WindowStack.Add(workbench);
         }
 
-        private static void PersistDraftAndSync(string draft, bool sync)
+        public static void PersistDraftAndSync(string draft, bool sync)
         {
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             if (settings == null)
@@ -111,31 +156,54 @@ namespace MoonLightQoL.Patches
             MoonLightQoLMod.Instance?.SaveSettingsIfDirty();
         }
 
-        private static void ContinueUpload(ModMetaData mod)
+        public static void StartUpload(ModMetaData mod, string draft, bool syncDescription, string description)
         {
+            PersistDraftAndSync(draft, syncDescription);
+            pendingChangeNote = string.IsNullOrWhiteSpace(draft) ? null : draft;
+            pendingSyncDescription = syncDescription;
+            pendingDescription = description ?? string.Empty;
+            approvedMod = mod;
             try
             {
-                MethodInfo upload = AccessTools.Method(typeof(Workshop), "Upload", new[] { typeof(WorkshopUploadable) });
-                if (upload == null)
+                MethodInfo bakeAndUpload = AccessTools.Method(typeof(Workshop), "BakeAndUpload", new[] { typeof(ModMetaData) });
+                if (bakeAndUpload == null)
                 {
-                    Log.Warning("[MoonLightQoL] Workshop.Upload(WorkshopUploadable) not found; custom update log upload aborted.");
-                    ResetPending();
+                    Log.Warning("[MoonLightQoL] Workshop.BakeAndUpload(ModMetaData) not found; falling back to Workshop.Upload.");
+                    MethodInfo upload = AccessTools.Method(typeof(Workshop), "Upload", new[] { typeof(WorkshopUploadable) });
+                    if (upload == null)
+                    {
+                        Log.Warning("[MoonLightQoL] Workshop.Upload(WorkshopUploadable) not found; upload aborted.");
+                        ResetPending();
+                        return;
+                    }
+                    upload.Invoke(null, new object[] { mod });
                     return;
                 }
-                upload.Invoke(null, new object[] { mod });
+                bakeAndUpload.Invoke(null, new object[] { mod });
             }
             catch (Exception ex)
             {
-                Log.Warning("[MoonLightQoL] Failed to continue Workshop upload after custom update log dialog: " + ex.Message);
+                Log.Warning("[MoonLightQoL] Failed to start Workshop upload: " + ex.Message);
                 ResetPending();
+                activeWorkbench?.NotifyUploadFailure(ex.InnerException?.Message ?? ex.Message);
             }
         }
 
-        private static void ResetPending()
+        public static void OnWorkbenchClosed(Dialog_WorkshopWorkbench workbench)
+        {
+            if (activeWorkbench == workbench)
+            {
+                activeWorkbench = null;
+            }
+            ResetPending();
+        }
+
+        public static void ResetPending()
         {
             approvedMod = null;
             pendingChangeNote = null;
             pendingSyncDescription = false;
+            pendingDescription = null;
         }
 
         public static bool TryConsumeChangeNote(out string note)
@@ -154,20 +222,22 @@ namespace MoonLightQoL.Patches
             return true;
         }
 
-        public static bool ConsumeSyncDescription()
+        public static bool TryConsumeSyncDescription(out string description)
         {
+            description = null;
             if (!pendingSyncDescription)
             {
                 return false;
             }
+            description = pendingDescription;
             pendingSyncDescription = false;
+            pendingDescription = null;
             return true;
         }
 
         public static void Reset()
         {
-            dialogOpen = false;
-            activeDialog = null;
+            activeWorkbench = null;
             ResetPending();
         }
     }
@@ -186,6 +256,15 @@ namespace MoonLightQoL.Patches
         }
     }
 
+    [HarmonyPatch(typeof(WindowStack), nameof(WindowStack.Add))]
+    public static class Patch_WindowStack_Add_WorkshopWorkbench
+    {
+        private static bool Prefix(Window window)
+        {
+            return !WorkshopUpdateLogGuard.TryInterceptWindowAdd(window);
+        }
+    }
+
     [HarmonyPatch]
     public static class Patch_WorkshopSetItemData_SyncDescription
     {
@@ -200,17 +279,18 @@ namespace MoonLightQoL.Patches
             {
                 return;
             }
-            if (!WorkshopUpdateLogGuard.ConsumeSyncDescription())
+            if (!WorkshopUpdateLogGuard.TryConsumeSyncDescription(out string description))
             {
                 return;
             }
             try
             {
-                SteamUGC.SetItemDescription(updateHandle, hook.Description);
+                string finalDescription = description ?? hook.Description ?? string.Empty;
+                SteamUGC.SetItemDescription(updateHandle, finalDescription);
             }
             catch (Exception ex)
             {
-                Log.Warning("[MoonLightQoL] Failed to sync About description to Workshop update: " + ex.Message);
+                Log.Warning("[MoonLightQoL] Failed to sync description to Workshop update: " + ex.Message);
             }
         }
     }

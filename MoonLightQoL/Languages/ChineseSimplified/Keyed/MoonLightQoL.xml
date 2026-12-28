@@ -255,7 +255,7 @@
   <MLQ.UiAnimSpeedStandard>标准</MLQ.UiAnimSpeedStandard>
   <MLQ.UiAnimSpeedFast>轻快</MLQ.UiAnimSpeedFast>
   <MLQ.FeatureWorkshopUpdateLog>更新 Mod 时自定义更新日志</MLQ.FeatureWorkshopUpdateLog>
-  <MLQ.FeatureWorkshopUpdateLogDesc>更新已有创意工坊条目时，在上传前弹出主题化对话框填写更新日志（留空自动回退原版时间戳），可选同时同步 About.xml 的介绍；会记住上次草稿与勾选状态。默认关闭。</MLQ.FeatureWorkshopUpdateLogDesc>
+  <MLQ.FeatureWorkshopUpdateLogDesc>更新已有创意工坊条目时，以统一的「创意工坊发布工作台」接管上传流程：填写更新日志（留空自动回退原版时间戳）、可选同步或微调本次上传的介绍文本（不修改本地 About.xml）、查看实时进度与完成态；会记住上次草稿与勾选状态。默认关闭。</MLQ.FeatureWorkshopUpdateLogDesc>
   <MLQ.FeaturesUploadNote>以上开关写入 ModSettings，不写入存档。自定义更新日志仅在更新已有创意工坊条目时生效；新创建条目仍走原版流程。</MLQ.FeaturesUploadNote>
 
   <MLQ.WorkshopLogDialogTitle>创意工坊更新日志</MLQ.WorkshopLogDialogTitle>
@@ -267,6 +267,36 @@
   <MLQ.WorkshopLogDescSoftWarning>About.xml 介绍当前为 {0} 个字符，Steam 上限为 {1} 个字符；同步可能被截断或失败。</MLQ.WorkshopLogDescSoftWarning>
   <MLQ.WorkshopLogDescHardWarning>About.xml 介绍当前为 {0} 个字符，已超过 Steam 的 {1} 字符上限；同步很可能失败或被截断。</MLQ.WorkshopLogDescHardWarning>
   <MLQ.WorkshopLogContinue>继续上传</MLQ.WorkshopLogContinue>
+
+  <MLQ.WorkshopWorkbenchTitle>创意工坊发布工作台</MLQ.WorkshopWorkbenchTitle>
+  <MLQ.WorkshopWorkbenchMeta>PublishedFileId: {0}    ·    当前版本 {1}</MLQ.WorkshopWorkbenchMeta>
+  <MLQ.WorkshopWorkbenchDescLabel>本次上传的 About 介绍（仅改动本次上传，不会修改本地 About.xml）</MLQ.WorkshopWorkbenchDescLabel>
+  <MLQ.WorkshopWorkbenchDescHint>可在此微调本次上传到创意工坊的介绍文本</MLQ.WorkshopWorkbenchDescHint>
+  <MLQ.WorkshopWorkbenchDescExpand>微调本次上传的介绍文本</MLQ.WorkshopWorkbenchDescExpand>
+  <MLQ.WorkshopWorkbenchDescCollapse>收起本次上传的介绍文本</MLQ.WorkshopWorkbenchDescCollapse>
+  <MLQ.WorkshopWorkbenchDescCount>当前 {0} / {1} 字符</MLQ.WorkshopWorkbenchDescCount>
+  <MLQ.WorkshopWorkbenchDescSoftWarning>本次上传的介绍当前为 {0} 个字符，已接近 Steam 的 {1} 字符上限，建议精简。</MLQ.WorkshopWorkbenchDescSoftWarning>
+  <MLQ.WorkshopWorkbenchDescHardWarning>本次上传的介绍当前为 {0} 个字符，已超过 Steam 的 {1} 字符上限；请精简或关闭同步。</MLQ.WorkshopWorkbenchDescHardWarning>
+  <MLQ.WorkshopWorkbenchAdvancedShow>展开高级上传选项</MLQ.WorkshopWorkbenchAdvancedShow>
+  <MLQ.WorkshopWorkbenchAdvancedHide>收起高级上传选项</MLQ.WorkshopWorkbenchAdvancedHide>
+  <MLQ.WorkshopWorkbenchTranslationMod>标记为语言翻译 Mod</MLQ.WorkshopWorkbenchTranslationMod>
+  <MLQ.WorkshopWorkbenchBuildAssetPack>构建并上传 AssetBundle（推荐）</MLQ.WorkshopWorkbenchBuildAssetPack>
+  <MLQ.WorkshopWorkbenchSkipSourceTextures>跳过上传源贴图（缩小上传体积）</MLQ.WorkshopWorkbenchSkipSourceTextures>
+  <MLQ.WorkshopWorkbenchStart>开始上传</MLQ.WorkshopWorkbenchStart>
+  <MLQ.WorkshopWorkbenchStartCountdown>开始上传（{0} 秒）</MLQ.WorkshopWorkbenchStartCountdown>
+  <MLQ.WorkshopWorkbenchUploadingTitle>正在上传到 Steam 创意工坊</MLQ.WorkshopWorkbenchUploadingTitle>
+  <MLQ.WorkshopWorkbenchUploadingHint>上传期间请勿关闭游戏；进度会实时刷新，完成后可在此直接打开创意工坊页面。</MLQ.WorkshopWorkbenchUploadingHint>
+  <MLQ.WorkshopWorkbenchUploadingFooter>正在上传，请稍候……</MLQ.WorkshopWorkbenchUploadingFooter>
+  <MLQ.WorkshopWorkbenchPreparing>正在准备上传内容……</MLQ.WorkshopWorkbenchPreparing>
+  <MLQ.WorkshopWorkbenchCompletedTitle>上传完成</MLQ.WorkshopWorkbenchCompletedTitle>
+  <MLQ.WorkshopWorkbenchCompletedDesc>「{0}」已成功更新到 Steam 创意工坊。</MLQ.WorkshopWorkbenchCompletedDesc>
+  <MLQ.WorkshopWorkbenchCompletedHint>Steam 客户端可能需要一点时间刷新页面；可点击下方按钮直接打开工坊条目。</MLQ.WorkshopWorkbenchCompletedHint>
+  <MLQ.WorkshopWorkbenchOpenSteam>打开 Steam 工坊页</MLQ.WorkshopWorkbenchOpenSteam>
+  <MLQ.WorkshopWorkbenchClose>关闭</MLQ.WorkshopWorkbenchClose>
+  <MLQ.WorkshopWorkbenchFailedTitle>上传失败</MLQ.WorkshopWorkbenchFailedTitle>
+  <MLQ.WorkshopWorkbenchFailedHint>请检查 Steam 网络连接与登录状态后重试；也可以在原版模组界面再次发起更新。</MLQ.WorkshopWorkbenchFailedHint>
+  <MLQ.WorkshopWorkbenchFailedUnknown>Steam 未返回具体错误信息。</MLQ.WorkshopWorkbenchFailedUnknown>
+  <MLQ.WorkshopWorkbenchTimeout>上传等待超时，请检查 Steam 客户端状态后重试。</MLQ.WorkshopWorkbenchTimeout>
 
   <MLQ.NboTitle>需求条溢出设置</MLQ.NboTitle>
   <MLQ.NboDetailTip>通过反射配置 AmCh.NeedBarOverflow，不修改其源码或程序集；仅在 Need Bar Overflow 已启用时显示本页。编辑先落在本桥工作副本中，停止操作约 0.4 秒（或离开页面 / 关闭面板）后提交：按需 ParseDisablingDefs、清 CanOverflow 缓存，再写入 NeedBarOverflow 自己的 ModSettings 并应用其补丁；拖动滑条不会每帧调用 ApplyPatches。QoL 子页签本轮为下一轮功能占位。</MLQ.NboDetailTip>

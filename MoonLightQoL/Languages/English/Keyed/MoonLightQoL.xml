@@ -255,7 +255,7 @@
   <MLQ.UiAnimSpeedStandard>Standard</MLQ.UiAnimSpeedStandard>
   <MLQ.UiAnimSpeedFast>Fast</MLQ.UiAnimSpeedFast>
   <MLQ.FeatureWorkshopUpdateLog>Custom Workshop update changelog</MLQ.FeatureWorkshopUpdateLog>
-  <MLQ.FeatureWorkshopUpdateLogDesc>When updating an existing Steam Workshop item, shows a themed dialog before upload for an update changelog (blank falls back to the vanilla timestamp) and an optional About.xml description sync. The last draft and checkbox state are remembered. Off by default.</MLQ.FeatureWorkshopUpdateLogDesc>
+  <MLQ.FeatureWorkshopUpdateLogDesc>When updating an existing Steam Workshop item, takes over the upload flow with a unified Workshop Publishing Workbench: enter an update changelog (blank falls back to the vanilla timestamp), optionally sync or tweak this upload's description (without modifying local About.xml), and view live progress and completion states. The last draft and checkbox state are remembered. Off by default.</MLQ.FeatureWorkshopUpdateLogDesc>
   <MLQ.FeaturesUploadNote>Saved in ModSettings, not in saves. The custom update changelog only applies when updating an existing Workshop item; creating a new item still uses the vanilla flow.</MLQ.FeaturesUploadNote>
 
   <MLQ.WorkshopLogDialogTitle>Workshop update changelog</MLQ.WorkshopLogDialogTitle>
@@ -267,6 +267,36 @@
   <MLQ.WorkshopLogDescSoftWarning>About.xml description is {0} characters; Steam's limit is {1}. Syncing may truncate or fail.</MLQ.WorkshopLogDescSoftWarning>
   <MLQ.WorkshopLogDescHardWarning>About.xml description is {0} characters, exceeding Steam's {1}-character limit. Syncing will likely fail or be truncated.</MLQ.WorkshopLogDescHardWarning>
   <MLQ.WorkshopLogContinue>Continue upload</MLQ.WorkshopLogContinue>
+
+  <MLQ.WorkshopWorkbenchTitle>Workshop Publishing Workbench</MLQ.WorkshopWorkbenchTitle>
+  <MLQ.WorkshopWorkbenchMeta>PublishedFileId: {0}    ·    Current version {1}</MLQ.WorkshopWorkbenchMeta>
+  <MLQ.WorkshopWorkbenchDescLabel>Description for this upload only (does not modify the local About.xml)</MLQ.WorkshopWorkbenchDescLabel>
+  <MLQ.WorkshopWorkbenchDescHint>Optionally edit the description sent to Steam for this upload</MLQ.WorkshopWorkbenchDescHint>
+  <MLQ.WorkshopWorkbenchDescExpand>Edit description for this upload</MLQ.WorkshopWorkbenchDescExpand>
+  <MLQ.WorkshopWorkbenchDescCollapse>Hide upload description editor</MLQ.WorkshopWorkbenchDescCollapse>
+  <MLQ.WorkshopWorkbenchDescCount>{0} / {1} characters</MLQ.WorkshopWorkbenchDescCount>
+  <MLQ.WorkshopWorkbenchDescSoftWarning>This upload description is {0} characters, approaching Steam's {1}-character limit. Consider trimming it.</MLQ.WorkshopWorkbenchDescSoftWarning>
+  <MLQ.WorkshopWorkbenchDescHardWarning>This upload description is {0} characters, exceeding Steam's {1}-character limit. Trim it or turn off syncing.</MLQ.WorkshopWorkbenchDescHardWarning>
+  <MLQ.WorkshopWorkbenchAdvancedShow>Show advanced upload options</MLQ.WorkshopWorkbenchAdvancedShow>
+  <MLQ.WorkshopWorkbenchAdvancedHide>Hide advanced upload options</MLQ.WorkshopWorkbenchAdvancedHide>
+  <MLQ.WorkshopWorkbenchTranslationMod>Mark as a translation mod</MLQ.WorkshopWorkbenchTranslationMod>
+  <MLQ.WorkshopWorkbenchBuildAssetPack>Build and upload AssetBundle (recommended)</MLQ.WorkshopWorkbenchBuildAssetPack>
+  <MLQ.WorkshopWorkbenchSkipSourceTextures>Skip uploading source textures (smaller upload)</MLQ.WorkshopWorkbenchSkipSourceTextures>
+  <MLQ.WorkshopWorkbenchStart>Start upload</MLQ.WorkshopWorkbenchStart>
+  <MLQ.WorkshopWorkbenchStartCountdown>Start upload ({0}s)</MLQ.WorkshopWorkbenchStartCountdown>
+  <MLQ.WorkshopWorkbenchUploadingTitle>Uploading to Steam Workshop</MLQ.WorkshopWorkbenchUploadingTitle>
+  <MLQ.WorkshopWorkbenchUploadingHint>Do not close the game during upload. Progress refreshes live, and you can open the Workshop page directly when finished.</MLQ.WorkshopWorkbenchUploadingHint>
+  <MLQ.WorkshopWorkbenchUploadingFooter>Uploading, please wait...</MLQ.WorkshopWorkbenchUploadingFooter>
+  <MLQ.WorkshopWorkbenchPreparing>Preparing upload contents...</MLQ.WorkshopWorkbenchPreparing>
+  <MLQ.WorkshopWorkbenchCompletedTitle>Upload complete</MLQ.WorkshopWorkbenchCompletedTitle>
+  <MLQ.WorkshopWorkbenchCompletedDesc>"{0}" was successfully updated on Steam Workshop.</MLQ.WorkshopWorkbenchCompletedDesc>
+  <MLQ.WorkshopWorkbenchCompletedHint>Steam may take a moment to refresh the page. Use the button below to open the Workshop item directly.</MLQ.WorkshopWorkbenchCompletedHint>
+  <MLQ.WorkshopWorkbenchOpenSteam>Open Workshop page</MLQ.WorkshopWorkbenchOpenSteam>
+  <MLQ.WorkshopWorkbenchClose>Close</MLQ.WorkshopWorkbenchClose>
+  <MLQ.WorkshopWorkbenchFailedTitle>Upload failed</MLQ.WorkshopWorkbenchFailedTitle>
+  <MLQ.WorkshopWorkbenchFailedHint>Check your Steam connection and login, then retry from the mod list when ready.</MLQ.WorkshopWorkbenchFailedHint>
+  <MLQ.WorkshopWorkbenchFailedUnknown>Steam did not return a specific error message.</MLQ.WorkshopWorkbenchFailedUnknown>
+  <MLQ.WorkshopWorkbenchTimeout>Upload timed out. Check the Steam client and try again.</MLQ.WorkshopWorkbenchTimeout>
 
   <MLQ.NboTitle>Need Bar Overflow Settings</MLQ.NboTitle>
   <MLQ.NboDetailTip>Configure AmCh.NeedBarOverflow through reflection without modifying its source or assemblies. This page is shown only while Need Bar Overflow is active. Edits are kept in a local working copy and committed after a short debounce (or when leaving the page / closing the panel): ParseDisablingDefs when needed, clear the CanOverflow cache, then write NeedBarOverflow's own ModSettings and apply its patches. Dragging a slider never calls ApplyPatches every frame. The QoL sub-tab is a placeholder for the next update.</MLQ.NboDetailTip>

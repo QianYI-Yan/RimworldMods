@@ -172,6 +172,39 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             }
         }
 
+        public void DrawMasterDetailNavIndicator(Rect containerRect, Rect itemRect, float alpha)
+        {
+            Rect bg = UiDrawPrimitives.SnapRect(new Rect(containerRect.x, itemRect.y, containerRect.width, itemRect.height));
+            Color bgColor = T.SelectionFill;
+            bgColor.a *= alpha;
+            UiDrawPrimitives.DrawRoundedRectNoSnap(bg, bgColor, 0f);
+            float barWidth = T.NavAccentBarWidth;
+            float barHeight = T.NavAccentBarHeight;
+            Rect accentBar = new Rect(
+                Round(containerRect.x),
+                Round(itemRect.center.y - barHeight * 0.5f),
+                barWidth,
+                barHeight);
+            UiDrawPrimitives.DrawRoundedRect(accentBar, UiThemeTokens.WithAlpha(T.Primary, T.Primary.a * alpha), 0f);
+        }
+
+        public void DrawMasterDetailNavItem(Rect itemRect, float active, float hover, string label)
+        {
+            if (hover > 0.005f && active < 0.995f)
+            {
+                Color hoverFill = T.HoverStateLayer;
+                hoverFill.a *= hover * (1f - active);
+                UiDrawPrimitives.DrawRoundedRectNoSnap(UiDrawPrimitives.SnapRect(itemRect), hoverFill, 0f);
+            }
+            Color textColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, active);
+            UiText.DrawLabelVerticallyCentered(
+                new Rect(itemRect.x + UiTheme.LeftInset, itemRect.y, Mathf.Max(10f, itemRect.width - UiTheme.LeftInset - 12f), itemRect.height),
+                label,
+                textColor,
+                TextAnchor.MiddleLeft,
+                GameFont.Small);
+        }
+
         public float TabGap => 4f;
 
         public void DrawTabStripBackground(Rect tabRow)

@@ -7,7 +7,7 @@ namespace MoonLightQoL.UiKit.Core
     /// 统一控件 Facade：业务层只调用这里；控件外观 / 结构差异全部直接转发给 UiTheme.Renderer，
     /// 本文件不包含任何风格分支判断。
     /// </summary>
-    public static class UiWidgets
+    public static partial class UiWidgets
     {
         // ── 外壳 / 层级 ───────────────────────────────────────
         public static void DrawMainContentBackdrop(Rect mainRect)
@@ -60,6 +60,16 @@ namespace MoonLightQoL.UiKit.Core
         public static void DrawNavItem(Rect itemRect, float expandT, float active, float hover, Texture2D glyph, string expandedLabel, string compactLabel, string badge)
         {
             UiTheme.Renderer.DrawNavItem(itemRect, expandT, active, hover, glyph, expandedLabel, compactLabel, badge);
+        }
+
+        public static void DrawMasterDetailNavIndicator(Rect containerRect, Rect itemRect, float alpha)
+        {
+            UiTheme.Renderer.DrawMasterDetailNavIndicator(containerRect, itemRect, alpha);
+        }
+
+        public static void DrawMasterDetailNavItem(Rect itemRect, float active, float hover, string label)
+        {
+            UiTheme.Renderer.DrawMasterDetailNavItem(itemRect, active, hover, label);
         }
 
         public static float TabGap => UiTheme.Renderer.TabGap;
@@ -177,7 +187,9 @@ namespace MoonLightQoL.UiKit.Core
             GUI.SetNextControlName(controlName);
             GameFont oldFont = Text.Font;
             Text.Font = GameFont.Small;
-            string result = GUI.TextArea(rect.ContractedBy(8f), text ?? string.Empty, UiDrawPrimitives.GetTransparentTextAreaStyle());
+            // 基于原生 Text.CurTextAreaStyle 克隆：保留 Waylith 的输入 / 光标 / 中文输入法行为，只去掉灰底并统一主题文字色。
+            GUIStyle areaStyle = GetTransparentNativeTextAreaStyle();
+            string result = GUI.TextArea(rect.ContractedBy(8f), text ?? string.Empty, areaStyle);
             Text.Font = oldFont;
             if (!focused && string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(hint))
             {
@@ -192,6 +204,32 @@ namespace MoonLightQoL.UiKit.Core
                     wrap: true);
             }
             return result;
+        }
+
+        private static GUIStyle transparentNativeTextAreaStyle;
+
+        private static GUIStyle GetTransparentNativeTextAreaStyle()
+        {
+            if (transparentNativeTextAreaStyle == null)
+            {
+                transparentNativeTextAreaStyle = new GUIStyle(Text.CurTextAreaStyle);
+                transparentNativeTextAreaStyle.border = new RectOffset(0, 0, 0, 0);
+                transparentNativeTextAreaStyle.margin = new RectOffset(0, 0, 0, 0);
+                transparentNativeTextAreaStyle.padding = new RectOffset(0, 0, 0, 0);
+                transparentNativeTextAreaStyle.alignment = TextAnchor.UpperLeft;
+                transparentNativeTextAreaStyle.wordWrap = true;
+            }
+            GUIStyle s = transparentNativeTextAreaStyle;
+            Color text = UiTheme.OnSurface;
+            s.normal.background = null;
+            s.hover.background = null;
+            s.active.background = null;
+            s.focused.background = null;
+            s.normal.textColor = text;
+            s.hover.textColor = text;
+            s.active.textColor = text;
+            s.focused.textColor = text;
+            return s;
         }
 
         public static void NumberField(Rect rect, ref float value, ref string buffer, float min, out bool submitted, out bool cancelled, int fieldId = 0)

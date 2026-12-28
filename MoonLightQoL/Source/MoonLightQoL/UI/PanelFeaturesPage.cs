@@ -56,7 +56,7 @@ namespace MoonLightQoL.UI
             y += UiText.DrawWrappedCaption(rect.x, y, rect.width, "MLQ.FeaturesDesc".Translate()) + 8f;
 
             Rect tabRow = new Rect(rect.x, y, rect.width, 34f);
-            int newTab = DrawSubTabStrip(tabRow, FeatureSubTabKeys, featuresSubTabIndex, 76020);
+            int newTab = UiSubTabs.Draw(tabRow, FeatureSubTabKeys, featuresSubTabIndex, 76020);
             if (newTab != featuresSubTabIndex)
             {
                 featuresSubTabIndex = newTab;

@@ -120,56 +120,20 @@ namespace MoonLightQoL.UI
         private void DrawNotificationsContent(Rect viewRect)
         {
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
-            bool twoColumn = contentWidth >= NotificationsTwoColumnBreakpoint;
-            int columns = twoColumn ? 2 : 1;
+            int columns = contentWidth >= NotificationsTwoColumnBreakpoint ? 2 : 1;
             UiFlowLayout.ComputeColumns(contentWidth, columns, NotificationsCardGap, null, null, notificationsSlotWidths);
             float cardWidth = notificationsSlotWidths[0];
 
-            float[] heights =
-            {
-                MeasureNotificationToggleCard(cardWidth, NotificationGeneralLabelKeys, NotificationGeneralDescKeys),
-                MeasureNotificationToggleCard(cardWidth, NotificationScopeLabelKeys, NotificationScopeDescKeys),
-                MeasureNotificationMergeCard(cardWidth),
-                MeasureNotificationToggleCard(cardWidth, NotificationLetterLabelKeys, NotificationLetterDescKeys),
-                MeasureNotificationToggleCard(cardWidth, NotificationMessageLabelKeys, NotificationMessageDescKeys),
-                MeasureNotificationActionsCard(cardWidth)
-            };
+            notificationsFlowItems.Clear();
+            notificationsFlowItems.Add(new UiFlowItem(MeasureNotificationToggleCard(cardWidth, NotificationGeneralLabelKeys, NotificationGeneralDescKeys)));
+            notificationsFlowItems.Add(new UiFlowItem(MeasureNotificationToggleCard(cardWidth, NotificationScopeLabelKeys, NotificationScopeDescKeys)));
+            notificationsFlowItems.Add(new UiFlowItem(MeasureNotificationMergeCard(cardWidth)));
+            notificationsFlowItems.Add(new UiFlowItem(MeasureNotificationToggleCard(cardWidth, NotificationLetterLabelKeys, NotificationLetterDescKeys)));
+            notificationsFlowItems.Add(new UiFlowItem(MeasureNotificationToggleCard(cardWidth, NotificationMessageLabelKeys, NotificationMessageDescKeys)));
+            notificationsFlowItems.Add(new UiFlowItem(MeasureNotificationActionsCard(cardWidth)));
 
-            notificationsTargetRects.Clear();
-            for (int i = 0; i < heights.Length; i++)
-            {
-                notificationsTargetRects.Add(Rect.zero);
-            }
-            float totalHeight;
-            if (twoColumn)
-            {
-                // 左列：通用 / 推送范围 / 测试操作；右列：合并窗口 / 信件类型 / 消息类型。
-                // 两列保持统一卡片间距，把较短列的余量加到最后一张卡片高度上，使左右末卡底边严格对齐。
-                int[] leftIndices = { NotificationCardGeneral, NotificationCardScope, NotificationCardActions };
-                int[] rightIndices = { NotificationCardMerge, NotificationCardLetter, NotificationCardMessage };
-                float leftNatural = NotificationColumnHeight(leftIndices, heights);
-                float rightNatural = NotificationColumnHeight(rightIndices, heights);
-                float targetColumnHeight = Mathf.Max(leftNatural, rightNatural);
-                PlaceNotificationColumn(notificationsTargetRects, leftIndices, heights, 0f, cardWidth, targetColumnHeight - leftNatural);
-                PlaceNotificationColumn(notificationsTargetRects, rightIndices, heights, notificationsSlotWidths[0] + NotificationsCardGap, notificationsSlotWidths[1], targetColumnHeight - rightNatural);
-                totalHeight = targetColumnHeight + NotificationsContentBottomPad;
-            }
-            else
-            {
-                float y = 0f;
-                for (int i = 0; i < heights.Length; i++)
-                {
-                    notificationsTargetRects[i] = new Rect(0f, Mathf.Round(y), Mathf.Round(contentWidth), Mathf.Max(1f, Mathf.Round(heights[i])));
-                    y += heights[i];
-                    if (i < heights.Length - 1)
-                    {
-                        y += NotificationsCardGap;
-                    }
-                }
-                totalHeight = y + NotificationsContentBottomPad;
-            }
-            notificationsFlow.UpdateTargets(columns, contentWidth, notificationsTargetRects, Mathf.Max(1f, totalHeight));
-            totalHeight = Mathf.Max(1f, notificationsFlow.EffectiveHeight);
+            notificationsFlow.UpdateBalanced(contentWidth, columns, notificationsFlowItems, NotificationsCardGap);
+            float totalHeight = Mathf.Max(1f, notificationsFlow.EffectiveHeight) + NotificationsContentBottomPad;
 
             float maxScroll = Mathf.Max(0f, totalHeight - viewRect.height);
             notificationsScrollPosition.x = 0f;
@@ -187,40 +151,6 @@ namespace MoonLightQoL.UI
             finally
             {
                 UiWidgets.EndScrollView(viewRect, ref notificationsScrollPosition, totalHeight, NotificationsScrollbarId, 8f);
-            }
-        }
-
-        private static float NotificationColumnHeight(int[] indices, float[] heights)
-        {
-            float height = 0f;
-            for (int i = 0; i < indices.Length; i++)
-            {
-                height += heights[indices[i]];
-                if (i < indices.Length - 1)
-                {
-                    height += NotificationsCardGap;
-                }
-            }
-            return height;
-        }
-
-        private static void PlaceNotificationColumn(List<Rect> cards, int[] indices, float[] heights, float x, float width, float extraHeight)
-        {
-            float y = 0f;
-            for (int i = 0; i < indices.Length; i++)
-            {
-                int index = indices[i];
-                float height = heights[index];
-                if (i == indices.Length - 1)
-                {
-                    height += Mathf.Max(0f, extraHeight);
-                }
-                cards[index] = new Rect(Mathf.Round(x), Mathf.Round(y), Mathf.Max(1f, Mathf.Round(width)), Mathf.Max(1f, Mathf.Round(height)));
-                y += heights[index];
-                if (i < indices.Length - 1)
-                {
-                    y += NotificationsCardGap;
-                }
             }
         }
 

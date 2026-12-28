@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using MoonLightQoL.UiKit.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -35,6 +38,14 @@ namespace MoonLightQoL.SleepQoL
                 new Rect(total.x, total.y + CellSize + Gap, CellSize, CellSize),
                 new Rect(total.x + CellSize + Gap, total.y + CellSize + Gap, CellSize, CellSize)
             };
+            float[] currentTargets = { maintain, direct, sleepTarget, smart ? 1f : 0f };
+            bool[] active =
+            {
+                maintain > 0f,
+                direct > 0f,
+                sleepTarget > 0f,
+                smart
+            };
 
             string[] labels =
             {
@@ -57,64 +68,83 @@ namespace MoonLightQoL.SleepQoL
                 "MLQ.SleepGizmoSleepTargetTip".Translate(FormatTarget(sleepTarget), FormatTarget(maxRest)),
                 "MLQ.SleepGizmoSmartTip".Translate(smart ? "MLQ.ToggleOn".Translate() : "MLQ.ToggleOff".Translate())
             };
-            bool[] active =
-            {
-                maintain > 0f,
-                direct > 0f,
-                sleepTarget > 0f,
-                smart
-            };
 
+            UiThemeTokens tokens = UiTheme.Tokens;
+            float cellRadius = Mathf.Max(0f, tokens.ButtonCornerRadiusSmall);
             bool interacted = false;
             bool anyHover = false;
-            Text.Font = GameFont.Tiny;
+            int animBase = 820000 + (Mathf.Abs(pawn.thingIDNumber) % 4000) * 8;
             for (int i = 0; i < cells.Length; i++)
             {
                 Rect cell = cells[i];
                 bool hovered = Mouse.IsOver(cell);
                 anyHover |= hovered;
-                if (hovered)
+                float hover = UiAnim.State(animBase + i * 2, hovered, 22f);
+                Color fill = active[i] ? tokens.SecondaryContainer : tokens.ControlFill;
+                Color border = active[i] ? tokens.Primary : tokens.OutlineVariant;
+                UiWidgets.DrawRoundedRectOutline(cell, border, cellRadius, 1f, fill);
+                if (hover > 0.005f)
                 {
-                    Widgets.DrawHighlight(cell);
+                    Color hoverFill = tokens.HoverStateLayer;
+                    hoverFill.a *= hover;
+                    UiWidgets.DrawRoundedRect(cell.ContractedBy(1f), hoverFill, Mathf.Max(0f, cellRadius - 1f));
                 }
-                Color oldColor = GUI.color;
-                GUI.color = active[i] ? new Color(0.74f, 0.9f, 1f, 1f) : Color.white;
-                GUI.DrawTexture(cell, Command.BGTex, ScaleMode.StretchToFill);
-                GUI.color = oldColor;
-                if (active[i])
-                {
-                    Widgets.DrawBoxSolid(cell, new Color(0.12f, 0.45f, 0.8f, 0.22f));
-                }
-                Text.Anchor = TextAnchor.UpperCenter;
-                Widgets.Label(new Rect(cell.x + 1f, cell.y + 2f, cell.width - 2f, 16f), labels[i]);
-                Text.Anchor = TextAnchor.LowerCenter;
-                Widgets.Label(new Rect(cell.x + 1f, cell.yMax - 18f, cell.width - 2f, 16f), values[i]);
-                Text.Anchor = TextAnchor.UpperLeft;
+                Color textColor = active[i] ? tokens.OnSecondaryContainer : tokens.OnSurfaceVariant;
+                UiText.DrawLabel(
+                    new Rect(cell.x + 1f, cell.y + 2f, cell.width - 2f, 16f),
+                    labels[i],
+                    textColor,
+                    TextAnchor.UpperCenter,
+                    GameFont.Tiny);
+                UiText.DrawLabel(
+                    new Rect(cell.x + 1f, cell.yMax - 18f, cell.width - 2f, 16f),
+                    values[i],
+                    active[i] ? tokens.Primary : tokens.OnSurfaceVariant,
+                    TextAnchor.LowerCenter,
+                    GameFont.Tiny);
                 TooltipHandler.TipRegion(cell, tips[i]);
-                if (Widgets.ButtonInvisible(cell))
+
+                bool rightClicked = Event.current != null
+                    && Event.current.type == EventType.MouseDown
+                    && Event.current.button == 1
+                    && hovered;
+                if (rightClicked)
                 {
                     if (i == 0)
                     {
-                        SleepQoLManager.CycleMaintainTarget(pawn);
+                        SleepQoLManager.ClearMaintainTarget(pawn);
                     }
                     else if (i == 1)
                     {
-                        SleepQoLManager.CycleDirectTarget(pawn);
+                        SleepQoLManager.ClearDirectTarget(pawn);
                     }
                     else if (i == 2)
                     {
-                        SleepQoLManager.CycleSleepTarget(pawn);
+                        SleepQoLManager.ClearSleepTarget(pawn);
                     }
                     else
                     {
                         SleepQoLManager.ToggleSmartSchedule(pawn);
                     }
                     SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                    Event.current.Use();
+                    interacted = true;
+                    continue;
+                }
+                if (Widgets.ButtonInvisible(cell))
+                {
+                    if (i == 3)
+                    {
+                        SleepQoLManager.ToggleSmartSchedule(pawn);
+                    }
+                    else
+                    {
+                        OpenTargetMenu(i, currentTargets[i]);
+                    }
+                    SoundDefOf.Tick_High.PlayOneShotOnCamera();
                     interacted = true;
                 }
             }
-            Text.Font = GameFont.Small;
-            Text.Anchor = TextAnchor.UpperLeft;
             if (interacted)
             {
                 return new GizmoResult(GizmoState.Interacted, Event.current);
@@ -126,7 +156,51 @@ namespace MoonLightQoL.SleepQoL
             return new GizmoResult(GizmoState.Clear, null);
         }
 
+        private void OpenTargetMenu(int cellIndex, float current)
+        {
+            if (Find.WindowStack == null)
+            {
+                return;
+            }
+            List<float> options = SleepQoLManager.GetTargetOptions(pawn);
+            List<UiMenuItem> menuItems = new List<UiMenuItem>(options.Count);
+            for (int i = 0; i < options.Count; i++)
+            {
+                float option = options[i];
+                menuItems.Add(new UiMenuItem
+                {
+                    Label = FormatMenuOption(option),
+                    Selected = Mathf.Abs(option - current) < 0.001f,
+                    OnSelected = () =>
+                    {
+                        if (cellIndex == 0)
+                        {
+                            SleepQoLManager.SetMaintainTarget(pawn, option);
+                        }
+                        else if (cellIndex == 1)
+                        {
+                            SleepQoLManager.SetDirectTarget(pawn, option);
+                        }
+                        else
+                        {
+                            SleepQoLManager.SetSleepTarget(pawn, option);
+                        }
+                    }
+                });
+            }
+            Find.WindowStack.Add(new UiMenuWindow(menuItems, Verse.UI.MousePositionOnUIInverted, 184f));
+        }
+
         private static string FormatTarget(float value)
+        {
+            if (value <= 0.004f)
+            {
+                return "MLQ.ToggleOff".Translate();
+            }
+            return Mathf.RoundToInt(value * 100f) + "%";
+        }
+
+        private static string FormatMenuOption(float value)
         {
             if (value <= 0.004f)
             {
