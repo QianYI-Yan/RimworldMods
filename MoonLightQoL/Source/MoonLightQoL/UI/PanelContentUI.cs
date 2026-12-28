@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using MoonLightQoL.ManyCats;
+using MoonLightQoL.NeedOverflow;
 using MoonLightQoL.Policies;
 using MoonLightQoL.Storage;
 using MoonLightQoL.UiKit.Core;
+using MoonLightQoL.YaOpt;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -17,25 +19,13 @@ namespace MoonLightQoL.UI
             Storage,
             Features,
             Notifications,
+            NeedOverflow,
+            YaOpt,
             ManyCats
         }
 
-        private static readonly PanelPage[] NavPagesWithManyCats =
-        {
-            PanelPage.Policies,
-            PanelPage.Storage,
-            PanelPage.Features,
-            PanelPage.Notifications,
-            PanelPage.ManyCats
-        };
-
-        private static readonly PanelPage[] NavPagesWithoutManyCats =
-        {
-            PanelPage.Policies,
-            PanelPage.Storage,
-            PanelPage.Features,
-            PanelPage.Notifications
-        };
+        private readonly List<PanelPage> navPagesScratch = new List<PanelPage>(7);
+        private PanelPage lastRenderedPage = PanelPage.Policies;
 
         private const float ScrollbarReserve = 14f;
         private const float SidebarExpandedWidth = 216f;
@@ -126,6 +116,18 @@ namespace MoonLightQoL.UI
             {
                 RescanPolicies();
             }
+            if (currentPage == PanelPage.ManyCats && !ManyCatsBridge.IsAvailable)
+            {
+                currentPage = PanelPage.Policies;
+            }
+            if (currentPage == PanelPage.NeedOverflow && !NeedOverflowBridge.IsAvailable)
+            {
+                currentPage = PanelPage.Policies;
+            }
+            if (currentPage == PanelPage.YaOpt && !YaOptBridge.IsAvailable)
+            {
+                currentPage = PanelPage.Policies;
+            }
 
             bool expandedTarget = contentRect.width >= SidebarExpandedBreakpoint;
             float sidebarExpand = UiAnim.Float(900, expandedTarget ? 1f : 0f, 12f);
@@ -134,6 +136,15 @@ namespace MoonLightQoL.UI
             float navWidth = Mathf.Lerp(SidebarCompactWidth, SidebarExpandedWidth, navT);
             Rect navRect = new Rect(contentRect.x, contentRect.y, navWidth, contentRect.height);
             DrawNavigation(navRect, navT);
+            if (lastRenderedPage != currentPage)
+            {
+                if (lastRenderedPage == PanelPage.NeedOverflow)
+                {
+                    NeedOverflowBridge.FlushPendingSaves(force: true);
+                }
+                lastRenderedPage = currentPage;
+            }
+            NeedOverflowBridge.FlushPendingSaves(force: false);
             float pageTransition = UiAnim.Float(901, 1f, 18f);
 
             float navGap = UiTheme.NavContentGap;
@@ -172,6 +183,26 @@ namespace MoonLightQoL.UI
                             break;
                         case PanelPage.Notifications:
                             DrawNotificationsPage(pageRect);
+                            break;
+                        case PanelPage.NeedOverflow:
+                            if (NeedOverflowBridge.IsAvailable)
+                            {
+                                DrawNeedOverflowPage(pageRect);
+                            }
+                            else
+                            {
+                                DrawPoliciesPage(pageRect);
+                            }
+                            break;
+                        case PanelPage.YaOpt:
+                            if (YaOptBridge.IsAvailable)
+                            {
+                                DrawYaOptPage(pageRect);
+                            }
+                            else
+                            {
+                                DrawPoliciesPage(pageRect);
+                            }
                             break;
                         case PanelPage.ManyCats:
                             if (ManyCatsBridge.IsAvailable)
@@ -224,8 +255,25 @@ namespace MoonLightQoL.UI
             }
             y += Mathf.Lerp(0f, 28f, t);
 
-            PanelPage[] pages = ManyCatsBridge.IsAvailable ? NavPagesWithManyCats : NavPagesWithoutManyCats;
-            int count = pages.Length;
+            navPagesScratch.Clear();
+            navPagesScratch.Add(PanelPage.Policies);
+            navPagesScratch.Add(PanelPage.Storage);
+            navPagesScratch.Add(PanelPage.Features);
+            navPagesScratch.Add(PanelPage.Notifications);
+            if (NeedOverflowBridge.IsAvailable)
+            {
+                navPagesScratch.Add(PanelPage.NeedOverflow);
+            }
+            if (YaOptBridge.IsAvailable)
+            {
+                navPagesScratch.Add(PanelPage.YaOpt);
+            }
+            if (ManyCatsBridge.IsAvailable)
+            {
+                navPagesScratch.Add(PanelPage.ManyCats);
+            }
+            List<PanelPage> pages = navPagesScratch;
+            int count = pages.Count;
             var itemRects = new Rect[count];
             float itemHeight = Mathf.Lerp(68f, 52f, t);
             float itemInset = UiTheme.NavItemHorizontalInset;
@@ -282,6 +330,17 @@ namespace MoonLightQoL.UI
                         expandedKey = "MLQ.NavNotifications";
                         compactKey = "MLQ.NavNotificationsShort";
                         break;
+                    case PanelPage.NeedOverflow:
+                        glyph = PanelGlyphs.NeedOverflow;
+                        expandedKey = "MLQ.NavNeedOverflow";
+                        compactKey = "MLQ.NavNeedOverflowShort";
+                        break;
+                    case PanelPage.YaOpt:
+                        glyph = PanelGlyphs.YaOpt;
+                        expandedKey = "MLQ.NavYaOpt";
+                        compactKey = "MLQ.NavYaOptShort";
+                        break;
+                    case PanelPage.ManyCats:
                     default:
                         glyph = PanelGlyphs.ManyCats;
                         expandedKey = "MLQ.NavManyCats";

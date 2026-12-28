@@ -164,6 +164,36 @@ namespace MoonLightQoL.UiKit.Core
             return result;
         }
 
+        public static string MultilineTextField(Rect rect, string text, int fieldId, bool valid, string hint = null)
+        {
+            string controlName = TextFieldControlName(fieldId);
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect))
+            {
+                GUI.FocusControl(controlName);
+            }
+            bool focused = GUI.GetNameOfFocusedControl() == controlName;
+            UiTheme.Renderer.DrawTextFieldFrame(rect, focused, valid, fieldId);
+
+            GUI.SetNextControlName(controlName);
+            GameFont oldFont = Text.Font;
+            Text.Font = GameFont.Small;
+            string result = GUI.TextArea(rect.ContractedBy(8f), text ?? string.Empty, UiDrawPrimitives.GetTransparentTextAreaStyle());
+            Text.Font = oldFont;
+            if (!focused && string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(hint))
+            {
+                Color hintColor = UiTheme.OnSurfaceVariant;
+                hintColor.a *= 0.75f;
+                UiText.DrawLabel(
+                    new Rect(rect.x + 9f, rect.y + 8f, Mathf.Max(1f, rect.width - 18f), Mathf.Max(1f, rect.height - 16f)),
+                    hint,
+                    hintColor,
+                    TextAnchor.UpperLeft,
+                    GameFont.Small,
+                    wrap: true);
+            }
+            return result;
+        }
+
         public static void NumberField(Rect rect, ref float value, ref string buffer, float min, out bool submitted, out bool cancelled, int fieldId = 0)
         {
             UiTheme.Renderer.DrawNumberFieldFrame(rect, fieldId);

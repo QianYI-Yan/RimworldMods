@@ -567,5 +567,29 @@ namespace MoonLightQoL.UiKit.Core
             transparentTextFieldStyle.focused.textColor = UiTheme.OnSurface;
             return transparentTextFieldStyle;
         }
+
+        private static GUIStyle transparentTextAreaStyle;
+
+        public static GUIStyle GetTransparentTextAreaStyle()
+        {
+            if (transparentTextAreaStyle == null)
+            {
+                transparentTextAreaStyle = new GUIStyle(GUI.skin.textArea)
+                {
+                    border = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0),
+                    padding = new RectOffset(0, 0, 0, 0),
+                    alignment = TextAnchor.UpperLeft,
+                    wordWrap = true
+                };
+                transparentTextAreaStyle.normal.background = null;
+                transparentTextAreaStyle.hover.background = null;
+                transparentTextAreaStyle.focused.background = null;
+                transparentTextAreaStyle.active.background = null;
+            }
+            transparentTextAreaStyle.normal.textColor = UiTheme.OnSurface;
+            transparentTextAreaStyle.focused.textColor = UiTheme.OnSurface;
+            return transparentTextAreaStyle;
+        }
     }
 }

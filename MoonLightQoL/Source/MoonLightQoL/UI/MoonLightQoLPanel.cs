@@ -523,6 +523,7 @@ namespace MoonLightQoL.UI
             ResetCursor();
             base.PreClose();
             ManyCatsBridge.FlushPendingSaves(force: true);
+            MoonLightQoL.NeedOverflow.NeedOverflowBridge.FlushPendingSaves(force: true);
             MoonLightQoLMod.NotifyPseudoTranslationSettingChangedIfNeeded();
             if (MoonLightQoLMod.Instance != null)
             {
@@ -1337,7 +1338,7 @@ namespace MoonLightQoL.UI
             windowAnimStartRect = windowRect;
             windowAnimTargetRect = target;
             windowAnimStartTime = Time.realtimeSinceStartup;
-            windowAnimDuration = Mathf.Max(0.01f, duration);
+            windowAnimDuration = Mathf.Max(0.01f, duration / Mathf.Max(0.25f, UiAnim.SpeedScale));
             windowAnimKind = kind;
             if (!UiAnim.Enabled)
             {

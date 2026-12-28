@@ -1,9 +1,9 @@
 # MoonLight QoL
 
-MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关、好多猫工具箱自动适配设置与进程内原生 WinRT Windows 系统通知推送，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与自定义创意工坊更新日志、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.8
+- 模组版本：0.7.9
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -65,18 +65,26 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 ### 3. 功能开关（从 ModernExpandMenu 迁入并适配 1.7）
 
-面板「功能开关」页提供六项低耦合功能，其中界面动画与 Alt+F4 退出游戏二次确认默认开启、其余默认关闭，只影响本机行为 / 界面，写入本模组 ModSettings（不写存档）：
+面板「功能开关」页拆为「常规功能」与「Mod 上传优化」两个子页签（统一下划线动画），低耦合开关只影响本机行为 / 界面，写入本模组 ModSettings（不写存档）：
+
+**常规功能**
 
 | 开关 | 行为 |
 |------|------|
-| 界面动画 | 统一控制 `UiAnim` 驱动的页面、悬停、滑条、输入框、滚动与弹窗过渡；关闭后所有动画立即吸附目标值，开启时游戏暂停也流畅 |
+| 界面动画 | 统一控制 `UiAnim` 驱动的页面、悬停、滑条、输入框、滚动与弹窗过渡；关闭后所有动画立即吸附目标值，开启时游戏暂停也流畅。提供 3 档速度预设：舒缓（默认，0.65x）/ 标准（0.85x）/ 轻快（1.0x）；窗口打开 / 关闭 / 最大最小化等几何动画时长同步按 `1 / SpeedScale` 缩放（不改动 Alt+F4 确认的 2 秒放行窗） |
 | Alt+F4 退出游戏二次确认 | 开启后按 Alt+F4 或点击窗口关闭按钮时，通过 Harmony Prefix 拦截 RimWorld 1.7（Waylith）的 `EngineApplication.RequestShutdown("WindowClose")` 并弹出随当前 MD3 / Win10 风格变化的 `Dialog_UiConfirm` 确认框（局内提示未保存进度可能丢失，主菜单使用简明文案），确认后才放行退出；游戏内正常菜单退出（`Root.Shutdown` / `Quit(0)`）与系统关机 / 注销（`SessionEnding` / `Terminating`）自动放行，连按 Alt+F4 不会叠弹多个确认框；仍保留 `Application.wantsToQuit` 兜底 |
 | 禁用开发者模式伪翻译 | 开发者模式下未翻译文本直接显示原文，不再变成带重音伪翻译字符；关闭面板后刷新界面文本 |
-| 跳过创意工坊上传确认等待倒计时 | 任何设置了 `interactionDelay > 0` 的 `Dialog_MessageBox` 立即可交互（如创意工坊上传确认 6 秒倒计时） |
-| 强制显示「上传/更新到创意工坊」按钮 | 跳过 `Prefs.DevMode` 与 `ModMetaData.CanToUploadToWorkshop()` 校验，在模组「更多操作」中始终显示原版上传 / 更新入口；不自动上传，点击后仍走原版确认与 `Workshop.Upload` |
 | 空格键仅暂停、不解除暂停 | 已暂停且本次 `TickManager.TogglePaused` 由 `KeyBindingDefOf.TogglePause` 触发时保持暂停；暂停按钮等其他解除方式不受影响 |
 
-伪翻译 / 上传等待 / 强制上传 / 空格暂停对应 4 个独立 Harmony 补丁（`Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs`）；界面动画由 `UiKit/Core/UiAnim.cs` 提供，并实时绑定 `UiAnim.Enabled`；Alt+F4 退出二次确认由 `Patches/Patch_QuitConfirmation.cs`（`QuitConfirmationGuard` + `Waylith.EngineApplication.RequestShutdown` Prefix 仅拦截 `WindowClose` + `Root.Shutdown` 2 秒放行窗 + `Root.Update` 弹窗 + `Application.wantsToQuit` 兜底）实现。
+**Mod 上传优化**
+
+| 开关 | 行为 |
+|------|------|
+| 强制显示「上传/更新到创意工坊」按钮 | 跳过 `Prefs.DevMode` 与 `ModMetaData.CanToUploadToWorkshop()` 校验，在模组「更多操作」中始终显示原版上传 / 更新入口；不自动上传，点击后仍走原版确认与 `Workshop.Upload` |
+| 跳过创意工坊上传确认等待倒计时 | 任何设置了 `interactionDelay > 0` 的 `Dialog_MessageBox` 立即可交互（如创意工坊上传确认 6 秒倒计时） |
+| 自定义创意工坊更新日志 | 仅在更新已有工坊条目（`PublishedFileId != Invalid`）时生效：`Workshop.Upload(WorkshopUploadable)` Prefix 在触发上传前弹出随当前 MD3 / Win10 风格化的 `Dialog_WorkshopUpdateLog` 多行更新日志输入框（留空回退原版时间戳，记住上次草稿）与「同时同步 About.xml 介绍 (`<description>)`」勾选框（记住状态；description 接近 / 超过 Steam 8000 字符上限时在弹窗内给醒目提示）；`Workshop.SetWorkshopItemDataFrom` Postfix 仅在 `!creating` 且勾选同步时补调 `SteamUGC.SetItemDescription`；`SteamUGC.SubmitItemUpdate` Prefix 在提交阶段把用户填写的日志替换进 change note；新建条目仍走原版流程；取消弹窗不发送更新 |
+
+伪翻译 / 上传等待 / 强制上传 / 空格暂停 / 自定义更新日志分别对应 `Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs` / `Patch_WorkshopUpdateLog.cs`；界面动画由 `UiKit/Core/UiAnim.cs` 提供，并实时绑定 `UiAnim.Enabled` 与 `UiAnim.SpeedScale`（设置字段 `uiAnimationSpeedPreset`）；Alt+F4 退出二次确认由 `Patches/Patch_QuitConfirmation.cs`（`QuitConfirmationGuard` + `Waylith.EngineApplication.RequestShutdown` Prefix 仅拦截 `WindowClose` + `Root.Shutdown` 2 秒放行窗 + `Root.Update` 弹窗 + `Application.wantsToQuit` 兜底）实现。
 
 ### 4. 好多猫工具箱静默自动适配（可选）
 
@@ -97,7 +105,27 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **语义排版与字节闸门**：正文用 `ColoredText.StripTags()` 剥离 `<color>` / `<b>` 等富文本标签并压缩连续空行；正文首个非空行与标题相同则自动去除。Toast 采用三段式 `ToastGeneric`：单行标题（安全上限 100 字符）、干净正文或合并摘要行、`placement="attribution"` 元信息（如「信件 · 重大威胁 · 殖民地名」/「消息 · 任务完成 · 殖民地名」，存档中自动附当前殖民地 / 定居点名称）。最终 XML 严格校验 UTF-8 字节数 `<= 4200`（低于 Windows 5120 字节硬上限），超限时按 UTF-8 安全截断并保持 XML 合法；开启「仅重大威胁发声」时为非 `ThreatBig` 通知写入 `<audio silent="true"/>`，重大威胁保留默认提示音。
 - **页面与操作**：新增导航页「系统通知 / System Notifications」，沿用 `UiKit`（MD3 / Win10 双风格、三级字号、顶部一句摘要 + `?` 自绘 Tooltip 详述、全部动画 `UiAnim`、自绘滚动条）。提供「发送测试通知」（无视「仅后台」限制，页内显示发送中 / 成功 / 失败 / 非 Windows 提示）与「恢复默认设置」（`Dialog_UiConfirm` 二次确认，仅重置通知项，不影响其他设置）。设置持久化字段：`enableWindowsNotifications`、`notifyOnlyWhenUnfocused`、`enableLetterPush` / `enableMessagePush`、`letterPushThreat` / `letterPushQuest` / `letterPushGrowth` / `letterPushOther`、`messagePushThreat` / `messagePushNegative` / `messagePushPositive` / `messagePushNeutral`、`notificationMergeWindowOption`、`notificationShortTimeDedup`、`notificationMuteNonThreat`。
 
-### 6. 游戏内自由面板
+### 6. Need Bar Overflow 设置（可选）
+
+安装并启用 `AmCh.NeedBarOverflow` 时，面板动态显示「Need Bar Overflow / Need Bar Overflow 设置」导航页（未安装时整页隐藏，零硬依赖反射桥接 `NeedOverflow/NeedOverflowBridge.cs`）。页内提供两个子页签：
+
+- **NBO 设置**：左侧分类列表 + 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部按钮栏 + 详情），包含 5 类：溢出上限（`Setting_Common.overflow`，按原始值编码：`raw >= 0` 启用且等级 `lvl = raw`，`raw < 0` 禁用且 `lvl = -raw - 1`）、食物设置（`Setting_Food+OverflowStats_Food` 前 5 项：OverflowBonus / DisableEating / NonHumanMult / GourmandMult / ShowHediffLvl；写入时克隆替换静态数组引用，避免原地修改共享默认数组 `dfltStats`；`HealthStats` 二维表首版只读折叠）、速率修正（`OverflowStats_DrainGain<Need_Rest / Need_Joy / Need_KillThirst>` 的 FastDrain / SlowGain）、成员范围（`ChecksByType.membershipSetting` 12 项，Biotech 等项按运行时条件显隐）与手动禁用（`ManualConfig.disablingDefs_str` 4 类，修改后调用 `ManualConfig.ParseDisablingDefs()`）。
+- **QoL**：本轮为简洁占位说明卡（智能睡眠 / 睡饱免睡线 / 单格紧凑 Gizmo / 防拖堂将在下一轮接入）。
+
+写入防抖约 400ms（切页签 / 关闭面板时强制 flush），提交顺序为 `ParseDisablingDefs`（如有改动）→ `Cache.CanOverflow_Clear()` → `NeedBarOverflow.ModInstance.WriteSettings()`（不可用时回退 `PatchApplier.ApplyPatches()`）；不在拖动滑条时逐帧调用 `ApplyPatches()`。页面只读浏览不会修改 NBO 配置。
+
+### 7. YAOPT 兼容页（可选）
+
+安装并启用 `sz.yaopt` 时，面板动态显示「YAOPT Compatibility」页（未安装时整页隐藏，零硬依赖反射桥接 `YaOpt/YaOptBridge.cs`；绝不静默修改第三方 YaOpt 配置）。提供两项低侵入兼容补丁（各自独立开关、版本 / 签名探测，异常或签名缺失时自动降级并给出明确状态 / 提示）：
+
+| 补丁 | 行为 |
+|------|------|
+| `ProjectEConstructionGuard` | 仅在检测到 `Natsuki.ProjectE` 时启用：针对 `EnergyCondenserConstructionUtility` 收紧供料资格与有效接触格可达性（使用独立 `GenAdj.CellsAdjacent8Way` + `WalkableBy` + `CanReach` + `ReachabilityImmediate.CanReachImmediate` 检查，不依赖已被 YaOpt 改写的 `CanTouchTargetFromValidCell` / `RCellFinder.TryFindGoodAdjacentSpotToTouch`）；在 `HasJobOnThing` 扫描阶段禁止 ProjectE 立即生成材料（`TrySpawnMissingConstructionResources` 前缀拦截），确保扫描阶段不扣资源、单一供料所有权；`ResourceDeliverJobFor` Postfix（Priority.Last）清理不可达结果，避免与 `OptConstructDeliverResources` 竞态 |
+| `ReplaceStuffFrameCacheGuard` | 仅在检测到 `Memegoddess.ReplaceStuff` 时启用：针对受 ReplaceStuff 影响的特殊 Frame（`ReplaceFrame` / `IsNewThingReplacement` 普通 Frame），在 `Frame.WorkToBuild` 期间同时旁路 YaOpt `OptFrameWorkToBuildCache` 的 `TryGet` 与 `Store`，避免特殊 Frame 反向污染普通 Frame 缓存；找不到稳定挂点时自动降级为只读告警并提示手动关闭 `OptFrameWorkToBuildCache` |
+
+页面下方提供只读冲突诊断与建议，清楚标注 3 项保守规避项：ProjectE TimeWatch × `OptFastThingPhase` / `OptFastTickInterval`（需重启；`OptLocalDateCache` 暂不干预）、AccelerationTorch × `OptFastThingPhase` / `OptMinifiedTickRate`（`Thing.DoTick` 双 Transpiler，需重启）、NeedBarOverflow × `OptFoodNeedLocalHoist`（`Need_Food.NeedInterval` IL 碰撞，建议关闭）。提供「复制诊断信息」按钮；若用户点击「Disable & write」，必须经由主题化二次确认框确认后才调用 `YaOptBridge.TrySetOptionEnabled` 写入 YaOpt 自己的 ModSettings，并明确提示「Harmony 项读档生效 / Prepatcher 项需重启游戏」。
+
+### 8. 游戏内自由面板
 
 - **入口**：右下角全局功能按钮（通过 `PlaySettings.DoPlaySettingsGlobalControls` 追加，使用本模组自定义图标 `UI/Commands/MLQ_OpenPanelIcon`，贴图缺失时回退 `TexButton.OpenInspectSettings`），或从原版「选项 → Mod 设置 → MoonLight QoL」中的「打开 MoonLight QoL 面板」按钮打开（主菜单与游戏内均可用；点击时关闭当前 Mod 设置对话框，避免模态窗口遮挡面板）。
 - **外观**：仿 Windows 桌面窗口：圆角 / 直角卡片 + 1px 描边 + 极弱阴影；顶部标题栏含应用图标、标题、界面风格切换按钮与最小化 / 最大化（还原）/ 关闭按钮（关闭悬停使用 Error 高亮）。MD3 模式标题栏与内容区之间保留细分割线；Win10 模式标题栏收紧为 36f，右上角三按钮齐边贴顶为直角 46×36（关闭悬停平滑过渡为 #E81123 Windows 红 + 白图标）。
@@ -107,7 +135,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   | 组件 | Material Design 3 | Windows 10 Dark（UWP / Fluent 1） |
   |------|--------------------|------------------------------------|
   | 窗口骨架 | 基底 `Surface` + App Bar `SurfaceContainer` + 导航 `SurfaceContainerLow`；层级仅靠 Tonal Surface 阶梯，无白高光边、无阴影；Dark Primary 为 Tone 80 柔和浅蓝 `#9CCAFF`（OnPrimary `#003258`） | 全直角 0f 几何；标题栏与左侧导航全高纯平 `#1F1F1F`，右侧主内容 `#0C0C0C` / `#111111` 纯净平面（无圆角嵌套容器），以 1px `rgba(255,255,255,0.08)` 清晰分割线分层；短标题栏 36f + 齐边贴顶 46×36 直角三按钮；Accent 填充 `#0078D7` 配纯白 `OnPrimary` |
-  | 导航 | 展开态与折叠态均为完整 Full Pill 胶囊指示器（展开整行胶囊、折叠 56×32 胶囊），文字居中在胶囊下方；选中指示器跨项垂直滑动 | 左侧全高 `#1F1F1F`；选中项左侧紧贴边缘 3×24px 锐利 Accent 竖条 + `#252525` 扁平底色（指示器跨项垂直滑动）；hover 仅用柔和浅亮填充（不画矩形白框）；热区、hover 与选中指示器全宽对齐 |
+  | 导航 | 折叠态为 56×32 完整胶囊指示器（16f），展开态为 13f 柔和圆角矩形（对齐 Material 3 2026 的 Material Wrapped! 风格，悬停背景共用同一圆角与矩形），文字居中在胶囊下方；选中指示器跨项垂直滑动 | 左侧全高 `#1F1F1F`；选中项左侧紧贴边缘 3×24px 锐利 Accent 竖条 + `#252525` 扁平底色（指示器跨项垂直滑动）；hover 仅用柔和浅亮填充（不画矩形白框）；热区、hover 与选中指示器全宽对齐 |
   | 页签 | Primary Tabs：透明底 + 全宽 1px `OutlineVariant` 分割线 + 3px 顶部圆角 `Primary` 激活指示条（水平滑动） | 无边框 Win10 Pivot 页签头（无分段灰底槽）+ 选中底部 2px 锐利 Accent 下划线（水平滑动） |
   | 开关 | 52×32：关 `SurfaceContainerHighest` + 2px `Outline` 描边 + 16px 圆点；开 `Primary` 填充 + 24px `OnPrimary` 圆点内嵌 `Check` 勾选图标；带悬停 State Layer 光环与按压微放大 | 44×20 胶囊轮廓：关 `#2B2B2B` 轨道 + 2px 亮描边 + 浅色 10px 圆形滑块；开 Accent `#0078D7` 实心 + 10px 滑块，开态悬停提亮 `#1A88E0` / 按下 `#005A9E`；空间充足时旁侧显示本地化「开 / 关（On / Off）」 |
   | 滑块 | M3 Expressive：8px 圆角粗轨道（激活 `Primary` / 未激活 `SurfaceContainerHighest`）+ 4×22 竖直药丸 Handle（左右 4px gap）+ 末端 4px Stop Indicator | 2px 利落横轨 + 8×24 radius 4px 圆角胶囊手柄（默认 Accent `#0078D7`，hover 提亮为纯白） |
@@ -126,15 +154,16 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - **经典系统菜单**：左键单击左上角月亮图标（图标本身无悬停背景高亮，贴合原生 Windows 10 标题栏），或在标题栏任意空白处右键单击，会在点击位置 / 图标正下方弹出顶层 Windows 经典系统菜单（独立顶层窗口，最小化时同样可用）：「还原(R)」（仅最大化或最小化时启用）、「移动(M)」（方向键移动模式，Enter / Esc 完成）、「大小(S)」（仅非最大化 / 最小化时启用，方向键调整大小，Enter / Esc 完成）、「最小化(N)」（仅非最小化时启用）、「最大化(X)」（仅非最大化时启用）、分隔线与「关闭(C)」（右侧对齐 `Ctrl+W` 提示）；配齐还原 / 最小化 / 最大化 / 关闭小图标与禁用态置灰，菜单项带悬停 / 按下动画、菜单整体淡入展开；点击菜单外、Esc、R/M/S/N/X/C 快捷键或点击条目关闭；Ctrl+W 也可直接关闭面板（文本输入框聚焦时不抢占）。双击左上角月亮图标按标准 Windows 行为直接关闭窗口；系统菜单关闭 `closeOnClickedOutside` 并由 `Notify_ClickOutsideWindow` 自行接管外部点击与图标双击判定，单击不会误判双击秒关，独立第二次双击可稳定关闭窗口。
   - **仅面板内操作关闭**：Esc、回车、点击窗口外均不会关闭面板（Esc 仅关闭已打开的右键菜单或退出移动 / 大小模式），关闭途径为标题栏关闭按钮、系统菜单「关闭」、Ctrl+W 或双击左上角月亮图标（均带退场动画后调用 `Close()`）；上层模态窗口（`absorbInputAroundWindow`）阻塞输入时，面板不会响应边缘缩放 / 拖拽 / 光标切换，并会取消进行中的拖拽或缩放。
 - **平板 / 大屏结构与动画**：
-  - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」「系统通知」与（安装 ManyCats Toolbox 时）「好多猫工具箱」页面；MD3 下为圆角胶囊选中底色，Win10 下为全高纯平 `#1F1F1F` + 左侧贴边 3×24px 锐利 Accent 竖条 + `#252525` 扁平底色；选中指示器跨导航项垂直平滑滑动。
+  - 左侧导航栏（大屏为展开式导航 + 数量徽标，窄窗口平滑折叠为紧凑图标栏）：切换「默认方案」「储物设置」「功能开关」「系统通知」，以及运行时检测到对应模组时动态追加的「好多猫工具箱」「Need Bar Overflow」「YAOPT Compatibility」页面（未安装时整页隐藏、当前页自动回退「默认方案」）；MD3 下为圆角选中底色（折叠 56×32 胶囊 / 展开 13f 柔和圆角矩形），Win10 下为全高纯平 `#1F1F1F` + 左侧贴边 3×24px 锐利 Accent 竖条 + `#252525` 扁平底色；选中指示器跨导航项垂直平滑滑动。
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源 mod 与数据来源（新获取 / 存档旧数据 / 存档基线 / 旧版基线 / 默认模板）；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
-  - 「功能开关」页：六张说明卡片 + 底部范围说明卡片（滚动区）；响应式列数（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
+  - 「功能开关」页：顶部「常规功能」/「Mod 上传优化」两个子页签（`PanelSubTabs.cs` 统一上滑下划线 / 平滑指示条），常规页含界面动画（3 档速度分段滑块：舒缓 / 标准 / 轻快）、Alt+F4 退出二次确认、禁用伪翻译、空格仅暂停；上传页含强制上传按钮、跳过上传确认等待与自定义更新日志；卡片按宽度响应式排列（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
+  - 「Need Bar Overflow」页：顶部「NBO 设置」/「QoL」子页签；NBO 设置使用左侧分类列表 + 右侧详情 Master-Detail（窄窗折叠为顶部按钮栏），QoL 为占位说明卡；「YAOPT Compatibility」页：补丁开关卡 + 可滚动冲突诊断与建议卡；页面布局复用 `UiKit` 与 `UiFlowLayout` / `UiText` / `UiWidgets`，不引入额外风格分支。
   - 「系统通知」页：大屏双列卡片（常规 / 推送范围 / 通知合并 + 信件类型 / 消息类型 / 实用操作），窄屏自动单列；开关行使用主题化表面块 + Tiny 说明，合并窗口为 4 档分段滑块，操作卡提供测试通知 / 恢复默认与状态提示。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明以次要样式在控件下方最多常显 2 行（超长截断并追加 `...`，悬停整张卡片查看完整说明），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - **字号层级**：页面主标题、指标条统计数字与弹窗标题为 `GameFont.Medium`；卡片 / 分组标题、开关与控件标签、按钮文字、输入框内容为 `GameFont.Small`；页面副标题摘要、控件次要说明、卡片底部备注、方案来源角标、搜索命中数与空状态提示为 `GameFont.Tiny` + `OnSurfaceVariant`。各页顶部固定区域只保留一句简短摘要，完整说明通过标题右侧紧凑的「?」信息徽章悬停 Tooltip 查看（`MLQ.*DetailTip`）。
   - **主题化 Tooltip 系统**：`UiKit/Core/UiTooltip.cs` 提供 `BeginFrame` / `Register` / `DrawOverlay`，在面板 `DoWindowContents` 末尾统一顶层绘制，替代原版黑灰提示框；同帧多个悬停命中按最小面积 / 最内层优先，约 0.25s 悬停延迟、UiAnim 平滑淡入、自动贴边防裁切（不出面板可视界）；MD3 为 8f 圆角 `SurfaceContainerHighest` 深色卡片 + 1px `Outline` 描边 + 层级阴影 + OnSurface 文字，Win10 为 0f 直角 `#2B2B2B` + 1px `#454545` 描边 + 轻阴影。
-  - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅；通用状态 API 首次访问自动吸附目标，帧号戳周期回收过期状态）：各页推容布局统一由零业务依赖的 `UiKit/Core/UiFlowLayout.cs` 驱动（`ComputeColumns` / `ArrangeFlow` / `ArrangeWrap` / `UpdateTargets`：单 / 多列与列数阈值变化平滑插值、整数像素坐标对齐、按离散最终目标宽排版并在动画外框内裁切，普通连续拖拽宽度变化即时贴合；侧栏宽度与页面布局宽度按最终侧栏宽度稳定计算，消除最大化 / 还原、窗口缩放与重排时文字高频闪烁及亚像素抖动）；侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、窗口几何动画期间按稳定布局宽度绘制并裁切、页面与页签切换淡入 + 微位移、条目选中 / 悬停 / 按下、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、风格切换与 `?` 信息徽章、MD3 ↔ Win10 切换脉冲、ManyCats 行卡片 hover / press、搜索框边框 / 搜索清空按钮 / 命中数 / 空状态过渡、ManyCats 搜索与列数阈值内容切换、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、Policies 指标数字直接显示真实统计值（仅保留变更脉冲，推容重排时不再数字乱跳）/ 卡片刷新与全选清空反馈 / 条目按下态 / 底部操作栏紧凑展开过渡 / 状态文字 Reveal、Storage 开关状态文字交叉淡入 / 指令预览卡悬停 / 卡片高度过渡、通知页子分组与通用卡子行淡暗 / 测试结果提示条 Reveal、滚动条 hover / 拖动宽度与透明度平滑展开、全部 5 个可滚动页面统一平滑滚轮阻尼滚动（拖动手动滑块即时直跟并严格钳制范围）、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、滑块点击 / 档位切换平滑滑动（直接拖拽直跟）、输入框 hover / focus / error 边框过渡、窗口打开 / 关闭 / 几何变化；「功能开关」页提供全局动画开关（`enableUiAnimations`，默认开启，实时绑定 `UiAnim.Enabled`）与 Alt+F4 退出游戏二次确认开关（`confirmAltF4Quit`，默认开启）。
+  - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅；通用状态 API 首次访问自动吸附目标，帧号戳周期回收过期状态）：各页推容布局统一由零业务依赖的 `UiKit/Core/UiFlowLayout.cs` 驱动（`ComputeColumns` / `ArrangeFlow` / `ArrangeWrap` / `UpdateTargets`：单 / 多列与列数阈值变化平滑插值、整数像素坐标对齐、按离散最终目标宽排版并在动画外框内裁切，普通连续拖拽宽度变化即时贴合；侧栏宽度与页面布局宽度按最终侧栏宽度稳定计算，消除最大化 / 还原、窗口缩放与重排时文字高频闪烁及亚像素抖动）；侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、窗口几何动画期间按稳定布局宽度绘制并裁切、页面与页签切换淡入 + 微位移、条目选中 / 悬停 / 按下、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、风格切换与 `?` 信息徽章、MD3 ↔ Win10 切换脉冲、ManyCats 行卡片 hover / press、搜索框边框 / 搜索清空按钮 / 命中数 / 空状态过渡、ManyCats 搜索与列数阈值内容切换、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、Policies 指标数字直接显示真实统计值（仅保留变更脉冲，推容重排时不再数字乱跳）/ 卡片刷新与全选清空反馈 / 条目按下态 / 底部操作栏紧凑展开过渡 / 状态文字 Reveal、Storage 开关状态文字交叉淡入 / 指令预览卡悬停 / 卡片高度过渡、通知页子分组与通用卡子行淡暗 / 测试结果提示条 Reveal、滚动条 hover / 拖动宽度与透明度平滑展开、全部可滚动页面统一平滑滚轮阻尼滚动（拖动手动滑块即时直跟并严格钳制范围）、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、滑块点击 / 档位切换平滑滑动（直接拖拽直跟）、输入框 hover / focus / error 边框过渡、窗口打开 / 关闭 / 几何变化；「功能开关」页提供全局动画开关（`enableUiAnimations`，默认开启，实时绑定 `UiAnim.Enabled`）、3 档动画速度预设（`uiAnimationSpeedPreset`：Slow 0.65x 默认 / Standard 0.85x / Fast 1.0x，实时绑定 `UiAnim.SpeedScale`；窗口几何动画时长按 `1 / SpeedScale` 缩放，不改动 Alt+F4 确认的 2 秒放行窗）与 Alt+F4 退出游戏二次确认开关（`confirmAltF4Quit`，默认开启）。
 - **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
 
@@ -148,6 +177,8 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **底栏按钮 / 窗口类**：`PlaySettings.DoPlaySettingsGlobalControls` Postfix 只向 `WidgetRow` 追加图标，不清理 / 替换已有按钮；面板为独立 `Window` 子类与独立 MD3 命名空间，不触碰 `Dialog_ModSettings` 内部之外的其他模组窗口（仅在用户点击本模组 Mod 设置页的打开按钮时关闭当前 `Dialog_ModSettings` 以显示面板）。
 - **ManyCats 适配类**：全部通过运行期反射与字符串类型名接入，不引用 ManyCats 程序集、不修改其文件；未安装时所有反射 API 安全跳过；对其设置的写入只在用户操作面板控件时发生，且仅写 ManyCats 自己的 ModSettings 配置。
 - **系统通知类**：纯进程内原生 WinRT COM（`combase.dll` P/Invoke + 轻量 vtable，无外部 exe / WinRT SDK DLL / 命名管道）；仅 Windows 启用，非 Windows 平台静默跳过；后台单线程队列发送，不访问 Unity / RimWorld API；DLC 相关 Def 分类统一走 `DefDatabase<T>.GetNamedSilentFail` 安全查询，无硬 DLC 依赖；通知设置写入 ModSettings，不写存档。
+- **Need Bar Overflow 类**：零硬依赖运行期反射桥接（`NeedOverflow/NeedOverflowBridge.cs`），仅在 `AmCh.NeedBarOverflow` 激活时加载页面；写入前克隆静态设置数组并替换字段引用，不原地污染共享默认数组 `dfltStats`；400ms 防抖后按 `ParseDisablingDefs` → `Cache.CanOverflow_Clear()` → `WriteSettings()` 顺序提交，不在拖动滑条时逐帧重刷补丁；未安装时整页隐藏、不影响其他功能。
+- **YaOpt 兼容类**：零硬依赖反射桥接（`YaOpt/YaOptBridge.cs`），仅在 `sz.yaopt` 激活时显示页面；`ProjectEConstructionGuard` 仅在同时加载 `Natsuki.ProjectE` 时生效，`ReplaceStuffFrameCacheGuard` 仅在同时加载 `Memegoddess.ReplaceStuff` 时生效；两项补丁在 `[StaticConstructorOnStartup]` 引导阶段安装（避免 Mod 构造顺序早于第三方模组而误判不可用），各自带版本 / 签名探测与失败降级；绝不自动写入 YaOpt 配置，所有写入均在用户主动确认后调用其自身 `WriteSettings`，且明确提示读档 / 重启生效范围。
 
 ## 模组元数据声明
 
@@ -157,7 +188,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - 前置依赖：`modDependencies` 声明 Harmony（`brrainz.harmony`，含 `displayName` 与 `steamWorkshopUrl`）
 - 加载顺序：`loadAfter` 声明 `brrainz.harmony`，确保依赖先加载再挂载 Harmony 补丁
 
-无需声明 DLC 或 ManyCats Toolbox 硬依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据；ManyCats 适配在运行时通过反射按需探测，未安装时静默跳过；系统通知仅在 Windows 启用且为纯进程内原生 WinRT COM 实现，不依赖外部 exe / SDK DLL / 命名管道。
+无需声明 DLC、ManyCats Toolbox、Need Bar Overflow、YaOpt、ProjectE 或 ReplaceStuff 硬依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据；ManyCats / Need Bar Overflow / YaOpt 适配在运行时通过反射按需探测，未安装时静默跳过；系统通知仅在 Windows 启用且为纯进程内原生 WinRT COM 实现，不依赖外部 exe / SDK DLL / 命名管道。
 
 ## 目录结构
 
@@ -186,7 +217,7 @@ MoonLightQoL/
   │  └─ MoonLightQoL/
   │     ├─ MoonLightQoL.csproj
   │     ├─ MoonLightQoLMod.cs              Mod 入口 / Settings / Harmony PatchAll
-  │     ├─ MoonLightQoLSettings.cs         持久化设置（含系统通知字段）
+  │     ├─ MoonLightQoLSettings.cs         持久化设置（含动画速度预设、更新日志草稿、NBO / YaOpt 兼容字段与系统通知字段）
   │     ├─ MoonLightQoLGameComponent.cs    方案基线 / 储存区预设持久化与缓存生命周期组件
   │     ├─ UiKit/                          零业务依赖 UI 基础设施（可抽离为共享 Lib）
   │     │  ├─ Core/
@@ -211,14 +242,18 @@ MoonLightQoL/
   │     ├─ UI/                             业务页面（只调用 UiKit.Core，无风格分支）
   │     │  ├─ PinyinSearchBridge.cs        可选「快速拼音搜索」Mod 反射桥接（零硬依赖）
   │     │  ├─ PanelCursors.cs              Windows 系统默认缩放光标映射（Waylith SystemCursor）
-  │     │  ├─ PanelGlyphs.cs               程序化窗口图标纹理
+  │     │  ├─ PanelGlyphs.cs               程序化窗口图标纹理（含 NBO / YaOpt 矢量图标）
+  │     │  ├─ PanelSubTabs.cs              通用子页签条（平滑指示条）
   │     │  ├─ MoonLightQoLPanel.cs         窗口外观 / 标题栏 / 最小化最大化 / 八向缩放 / 月亮图标
   │     │  ├─ PanelSystemMenu.cs           Windows 经典系统菜单（顶层窗口 / 方向键移动大小 / 快捷键）
   │     │  ├─ PanelContentUI.cs            面板外壳 / 导航滑动指示器 / 共享绘制 helper（含页面标题 + ? 信息徽章）
   │     │  ├─ PanelPoliciesPage.cs         默认方案页（指标卡 / 分类卡片 / 条目块 / 操作栏）
   │     │  ├─ PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
-  │     │  ├─ PanelFeaturesPage.cs         功能开关页（低耦合功能开关 + 全局界面动画 / Alt+F4 退出二次确认）
+  │     │  ├─ PanelFeaturesPage.cs         功能开关页（常规功能 / Mod 上传优化双子页签）
   │     │  ├─ PanelNotificationsPage.cs    系统通知页（常规 / 推送范围 / 合并窗口 / 类型筛选 / 测试与恢复默认）
+  │     │  ├─ PanelNeedOverflowPage.cs     Need Bar Overflow 设置页（Master-Detail 分类列表 + QoL 占位）
+  │     │  ├─ PanelYaOptPage.cs            YAOPT 兼容页（兼容补丁开关 + 只读冲突诊断）
+  │     │  ├─ Dialog_WorkshopUpdateLog.cs  自定义创意工坊更新日志弹窗（多行输入 / 同步介绍勾选 / 超限警告）
   │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签滑动下划线 / 搜索 / 布局 / 按钮）
   │     │  ├─ PanelManyCatsRows.cs         好多猫设置行测量与控件绘制（行 hover 动画 / 说明最多 2 行 + 卡片 Tooltip）
   │     │  └─ PanelManyCatsCatalog.cs      好多猫设置目录（4 页签行定义 + 自动发现追加）
@@ -241,7 +276,13 @@ MoonLightQoL/
   │     │  └─ PolicySnapshotWorkflow.cs    自动快速新游戏捕获 / 自动返回原存档 / 快照导入
   │     ├─ Storage/
   │     │  └─ StorageResetUtility.cs       储物目标收集 / 默认设定重置 / 指令
-  │     └─ Patches/                        12 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、功能开关与 Alt+F4 退出确认等）
+  │     ├─ NeedOverflow/
+  │     │  └─ NeedOverflowBridge.cs        AmCh.NeedBarOverflow 零硬依赖反射桥（读取 / 防抖提交 / 静态数组替换）
+  │     ├─ YaOpt/
+  │     │  ├─ YaOptBridge.cs               sz.yaopt 反射桥（只读诊断 / 确认后写设置）
+  │     │  ├─ ProjectEConstructionGuard.cs ProjectE 凝聚器供料兼容护栏
+  │     │  └─ ReplaceStuffFrameCacheGuard.cs ReplaceStuff × FrameWorkToBuildCache 旁路护栏
+  │     └─ Patches/                        13 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、功能开关、更新日志与 Alt+F4 退出确认等）
   ├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
   ├─ README.md
   └─ _AIcoding/

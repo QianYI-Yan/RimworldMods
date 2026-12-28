@@ -1,9 +1,12 @@
+using System;
 using System.Reflection;
 using HarmonyLib;
 using MoonLightQoL.ManyCats;
+using MoonLightQoL.NeedOverflow;
 using MoonLightQoL.Patches;
 using MoonLightQoL.UiKit.Core;
 using MoonLightQoL.UI;
+using MoonLightQoL.YaOpt;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -29,10 +32,14 @@ namespace MoonLightQoL
             ApplyUiStyleFromSettings();
             ApplyUiAnimationsFromSettings();
             ManyCatsBridge.Initialize();
+            NeedOverflowBridge.Initialize();
+            YaOptBridge.Initialize();
             QuitConfirmationGuard.Initialize();
-            Harmony harmony = new Harmony(PackageId);
-            harmony.PatchAll(Assembly.GetExecutingAssembly());
+            Patcher = new Harmony(PackageId);
+            Patcher.PatchAll(Assembly.GetExecutingAssembly());
         }
+
+        internal static Harmony Patcher;
 
         public override string SettingsCategory()
         {
@@ -141,6 +148,9 @@ namespace MoonLightQoL
         public static void ApplyUiAnimationsFromSettings()
         {
             UiAnim.Enabled = Settings == null || Settings.enableUiAnimations;
+            UiAnim.SpeedScale = Settings != null
+                ? Settings.UiAnimationSpeedScale
+                : MoonLightQoLSettings.UiAnimationScaleSlow;
         }
 
         public static UiStyleKind CurrentUiStyleKind => Settings != null && Settings.UiStyle == UiVisualStyle.Windows10Dark
@@ -180,6 +190,7 @@ namespace MoonLightQoL
         }
 
         public static void NotifyPseudoTranslationSettingChangedIfNeeded()
+
         {
             if (Settings == null)
             {
@@ -198,6 +209,24 @@ namespace MoonLightQoL
             foreach (Window window in Find.WindowStack.Windows)
             {
                 window?.Notify_ResolutionChanged();
+            }
+        }
+    }
+
+    [StaticConstructorOnStartup]
+    internal static class CompatibilityGuardBootstrap
+    {
+        static CompatibilityGuardBootstrap()
+        {
+            try
+            {
+                Harmony harmony = MoonLightQoLMod.Patcher ?? new Harmony(MoonLightQoLMod.PackageId);
+                ProjectEConstructionGuard.Install(harmony);
+                ReplaceStuffFrameCacheGuard.Install(harmony);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Could not install compatibility guards: " + ex.Message);
             }
         }
     }

@@ -221,7 +221,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
                 DialogCornerRadius = 28f,
                 InputCornerRadius = 6f,
                 ControlCornerRadius = 8f,
-                NavItemCornerRadius = 26f,
+                NavItemCornerRadius = 13f,
                 ButtonCornerRadiusSmall = 8f,
                 ButtonCornerRadiusLarge = 10f,
 

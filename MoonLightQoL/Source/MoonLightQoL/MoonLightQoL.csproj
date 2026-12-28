@@ -30,6 +30,7 @@
     <Compile Include="UI\PinyinSearchBridge.cs" />
     <Compile Include="UI\PanelCursors.cs" />
     <Compile Include="UI\PanelGlyphs.cs" />
+    <Compile Include="UI\PanelSubTabs.cs" />
     <Compile Include="UI\MoonLightQoLPanel.cs" />
     <Compile Include="UI\PanelSystemMenu.cs" />
     <Compile Include="UI\PanelContentUI.cs" />
@@ -40,10 +41,17 @@
     <Compile Include="UI\PanelManyCatsPage.cs" />
     <Compile Include="UI\PanelManyCatsRows.cs" />
     <Compile Include="UI\PanelManyCatsCatalog.cs" />
+    <Compile Include="UI\PanelNeedOverflowPage.cs" />
+    <Compile Include="UI\PanelYaOptPage.cs" />
+    <Compile Include="UI\Dialog_WorkshopUpdateLog.cs" />
     <Compile Include="ManyCats\ManyCatsBridge.cs" />
     <Compile Include="ManyCats\ManyCatsBridge.Maintenance.cs" />
     <Compile Include="ManyCats\ManyCatsBridge.Actions.cs" />
     <Compile Include="ManyCats\ManyCatsAutoDiscovery.cs" />
+    <Compile Include="NeedOverflow\NeedOverflowBridge.cs" />
+    <Compile Include="YaOpt\YaOptBridge.cs" />
+    <Compile Include="YaOpt\ProjectEConstructionGuard.cs" />
+    <Compile Include="YaOpt\ReplaceStuffFrameCacheGuard.cs" />
     <Compile Include="Policies\PolicyRegenerator.cs" />
     <Compile Include="Policies\PolicyBaseline.cs" />
     <Compile Include="Policies\PolicySnapshotWorkflow.cs" />
@@ -65,6 +73,7 @@
     <Compile Include="Patches\Patch_DisablePseudoTranslation.cs" />
     <Compile Include="Patches\Patch_SkipUploadDelay.cs" />
     <Compile Include="Patches\Patch_ForceWorkshopUpload.cs" />
+    <Compile Include="Patches\Patch_WorkshopUpdateLog.cs" />
     <Compile Include="Patches\Patch_SpaceOnlyPause.cs" />
     <Compile Include="Patches\Patch_QuitConfirmation.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

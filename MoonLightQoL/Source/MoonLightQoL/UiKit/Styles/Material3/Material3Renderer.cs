@@ -87,8 +87,8 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         // ── 导航 / 页签 ───────────────────────────────────────
         private static float NavIndicatorRadius(Rect itemRect, float expandT)
         {
-            // 折叠 Rail 胶囊（32 高 → 16 半径）与展开 Drawer 选中指示器（52 高 → 26 半径）都是完整 Full Pill。
-            return Mathf.Lerp(16f, itemRect.height * 0.5f, expandT);
+            // 折叠 Rail 保持 56×32 完整胶囊（16f）；展开 Drawer 使用 Material 3 新版柔和圆角矩形（13f）。
+            return Mathf.Lerp(16f, T.NavItemCornerRadius, expandT);
         }
 
         public void DrawNavIndicator(Rect navRect, Rect itemRect, float expandT, float alpha)

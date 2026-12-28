@@ -242,4 +242,120 @@
   <MLQ.Notifications.MsgCatNeutral>Neutral</MLQ.Notifications.MsgCatNeutral>
   <MLQ.Notifications.MoreItems>…and {0} more</MLQ.Notifications.MoreItems>
   <MLQ.Notifications.EmptyBody>Open RimWorld for details.</MLQ.Notifications.EmptyBody>
+
+  <MLQ.NavNeedOverflow>Need Bar Overflow</MLQ.NavNeedOverflow>
+  <MLQ.NavNeedOverflowShort>Needs</MLQ.NavNeedOverflowShort>
+  <MLQ.NavYaOpt>YAOPT Compatibility</MLQ.NavYaOpt>
+  <MLQ.NavYaOptShort>YAOPT</MLQ.NavYaOptShort>
+
+  <MLQ.FeaturesTabGeneral>General</MLQ.FeaturesTabGeneral>
+  <MLQ.FeaturesTabModUpload>Mod Upload Optimization</MLQ.FeaturesTabModUpload>
+  <MLQ.FeatureUiAnimationSpeed>Animation speed</MLQ.FeatureUiAnimationSpeed>
+  <MLQ.UiAnimSpeedSlow>Relaxed</MLQ.UiAnimSpeedSlow>
+  <MLQ.UiAnimSpeedStandard>Standard</MLQ.UiAnimSpeedStandard>
+  <MLQ.UiAnimSpeedFast>Fast</MLQ.UiAnimSpeedFast>
+  <MLQ.FeatureWorkshopUpdateLog>Custom Workshop update changelog</MLQ.FeatureWorkshopUpdateLog>
+  <MLQ.FeatureWorkshopUpdateLogDesc>When updating an existing Steam Workshop item, shows a themed dialog before upload for an update changelog (blank falls back to the vanilla timestamp) and an optional About.xml description sync. The last draft and checkbox state are remembered. Off by default.</MLQ.FeatureWorkshopUpdateLogDesc>
+  <MLQ.FeaturesUploadNote>Saved in ModSettings, not in saves. The custom update changelog only applies when updating an existing Workshop item; creating a new item still uses the vanilla flow.</MLQ.FeaturesUploadNote>
+
+  <MLQ.WorkshopLogDialogTitle>Workshop update changelog</MLQ.WorkshopLogDialogTitle>
+  <MLQ.WorkshopLogModLine>Updating: {0}</MLQ.WorkshopLogModLine>
+  <MLQ.WorkshopLogFieldLabel>Update changelog (Steam change note)</MLQ.WorkshopLogFieldLabel>
+  <MLQ.WorkshopLogFieldHint>Leave empty to use the vanilla auto-generated timestamp</MLQ.WorkshopLogFieldHint>
+  <MLQ.WorkshopLogEmptyFallback>Blank text falls back to the vanilla auto-generated update timestamp.</MLQ.WorkshopLogEmptyFallback>
+  <MLQ.WorkshopLogSyncDescription>Also sync About.xml description to Steam</MLQ.WorkshopLogSyncDescription>
+  <MLQ.WorkshopLogDescSoftWarning>About.xml description is {0} characters; Steam's limit is {1}. Syncing may truncate or fail.</MLQ.WorkshopLogDescSoftWarning>
+  <MLQ.WorkshopLogDescHardWarning>About.xml description is {0} characters, exceeding Steam's {1}-character limit. Syncing will likely fail or be truncated.</MLQ.WorkshopLogDescHardWarning>
+  <MLQ.WorkshopLogContinue>Continue upload</MLQ.WorkshopLogContinue>
+
+  <MLQ.NboTitle>Need Bar Overflow Settings</MLQ.NboTitle>
+  <MLQ.NboDetailTip>Configure AmCh.NeedBarOverflow through reflection without modifying its source or assemblies. This page is shown only while Need Bar Overflow is active. Edits are kept in a local working copy and committed after a short debounce (or when leaving the page / closing the panel): ParseDisablingDefs when needed, clear the CanOverflow cache, then write NeedBarOverflow's own ModSettings and apply its patches. Dragging a slider never calls ApplyPatches every frame. The QoL sub-tab is a placeholder for the next update.</MLQ.NboDetailTip>
+  <MLQ.NboDesc>Settings are mirrored from Need Bar Overflow and only committed after you change a value. No files or saves are modified just by browsing here.</MLQ.NboDesc>
+  <MLQ.NboTabSettings>NBO Settings</MLQ.NboTabSettings>
+  <MLQ.NboTabQol>QoL</MLQ.NboTabQol>
+  <MLQ.NboCatOverflow>Overflow Limits</MLQ.NboCatOverflow>
+  <MLQ.NboCatOverflowDesc>Per-need overflow caps. Enable a need to allow overflow above 100%, then adjust the cap percentage with the log slider (100% to about 10,000%).</MLQ.NboCatOverflowDesc>
+  <MLQ.NboCatFood>Food Settings</MLQ.NboCatFood>
+  <MLQ.NboCatFoodDesc>The first five NeedBarOverflow food effect settings. The HealthStats matrix is shown read-only and folded in this version.</MLQ.NboCatFoodDesc>
+  <MLQ.NboCatRate>Drain / Gain Rates</MLQ.NboCatRate>
+  <MLQ.NboCatRateDesc>FastDrain and SlowGain multipliers applied when Need values exceed 100%. Each need group has independent toggles and percentages.</MLQ.NboCatRateDesc>
+  <MLQ.NboCatMembership>Overflow Membership</MLQ.NboCatMembership>
+  <MLQ.NboCatMembershipDesc>Which pawn categories are allowed to overflow needs. Mutant categories are shown only when Biotech is active.</MLQ.NboCatMembershipDesc>
+  <MLQ.NboCatDisabling>Manual Disables</MLQ.NboCatDisabling>
+  <MLQ.NboCatDisablingDesc>Per-category comma-separated def lists that disable need overflow. Changes are parsed and cache-cleared when committed.</MLQ.NboCatDisablingDesc>
+  <MLQ.NboFoodOverflowBonus>Overflow Bonus</MLQ.NboFoodOverflowBonus>
+  <MLQ.NboFoodDisableEating>Disable Eating</MLQ.NboFoodDisableEating>
+  <MLQ.NboFoodNonHumanMult>Non-Human Multiplier</MLQ.NboFoodNonHumanMult>
+  <MLQ.NboFoodGourmandMult>Gourmand Multiplier</MLQ.NboFoodGourmandMult>
+  <MLQ.NboFoodShowHediffLvl>Show Hediff Level</MLQ.NboFoodShowHediffLvl>
+  <MLQ.NboHealthStatsReadOnly>HealthStats matrix (read-only in this version)</MLQ.NboHealthStatsReadOnly>
+  <MLQ.NboRateGroup>{0} rates</MLQ.NboRateGroup>
+  <MLQ.NboDrainFast>Fast drain multiplier</MLQ.NboDrainFast>
+  <MLQ.NboDrainSlow>Slow gain multiplier</MLQ.NboDrainSlow>
+  <MLQ.NboMemberAllowColonists>Allow colonists</MLQ.NboMemberAllowColonists>
+  <MLQ.NboMemberAllowColonySlaves>Allow colony slaves</MLQ.NboMemberAllowColonySlaves>
+  <MLQ.NboMemberAllowColonyGuests>Allow colony guests</MLQ.NboMemberAllowColonyGuests>
+  <MLQ.NboMemberAllowColonyPrisoners>Allow colony prisoners</MLQ.NboMemberAllowColonyPrisoners>
+  <MLQ.NboMemberAllowOtherHumans>Allow other humans</MLQ.NboMemberAllowOtherHumans>
+  <MLQ.NboMemberAllowPlayerAnimals>Allow player animals</MLQ.NboMemberAllowPlayerAnimals>
+  <MLQ.NboMemberAllowWildAnimals>Allow wild animals</MLQ.NboMemberAllowWildAnimals>
+  <MLQ.NboMemberAllowOtherAnimals>Allow other animals</MLQ.NboMemberAllowOtherAnimals>
+  <MLQ.NboMemberAllowPlayerMutants>Allow player mutants</MLQ.NboMemberAllowPlayerMutants>
+  <MLQ.NboMemberAllowOtherMutants>Allow other mutants</MLQ.NboMemberAllowOtherMutants>
+  <MLQ.NboMemberAllowPlayerOthers>Allow player others</MLQ.NboMemberAllowPlayerOthers>
+  <MLQ.NboMemberAllowOthers>Allow others</MLQ.NboMemberAllowOthers>
+  <MLQ.NboDisablingRow>{0} manual disable list</MLQ.NboDisablingRow>
+  <MLQ.NboDisablingHint>Comma-separated defNames, e.g. Human,Thing</MLQ.NboDisablingHint>
+  <MLQ.NboQolPlaceholderTitle>QoL Features (coming next)</MLQ.NboQolPlaceholderTitle>
+  <MLQ.NboQolPlaceholderBody>Smart sleep target calculation, satisfied-sleep thresholds, a compact single-cell dual-button gizmo, and pre-sleep task overrun prevention will be added here in the next update once the gizmo layout is finalized. No QoL behavior is active from this page yet.</MLQ.NboQolPlaceholderBody>
+
+  <MLQ.YaOptTitle>YAOPT Compatibility</MLQ.YaOptTitle>
+  <MLQ.YaOptDetailTip>Shown only while sz.yaopt is active. This page provides two low-invasive runtime compatibility guards and read-only conflict diagnostics. MoonLight QoL never silently modifies YaOpt configuration; disabling a YaOpt option requires pressing a button here and confirming the dialog. Harmony-based YaOpt options usually take effect after reloading a save, while Prepatcher-backed options require restarting the game.</MLQ.YaOptDetailTip>
+  <MLQ.YaOptDesc>Compatibility guards for sz.yaopt and read-only conflict diagnostics. Nothing is written to YaOpt settings unless you confirm an action here.</MLQ.YaOptDesc>
+  <MLQ.YaOptGuardsTitle>Compatibility Patches</MLQ.YaOptGuardsTitle>
+  <MLQ.YaOptGuardsDesc>Low-invasive runtime guards. Each guard has its own switch and degrades to a clear warning if expected signatures are missing.</MLQ.YaOptGuardsDesc>
+  <MLQ.YaOptGuardProjectE>ProjectEConstructionGuard (condenser construction supply)</MLQ.YaOptGuardProjectE>
+  <MLQ.YaOptGuardProjectEDesc>When Natsuki.ProjectE is loaded, tightens condenser construction supply reachability with an independent adjacent-cell check and prevents material spawning during HasJobOnThing scans, keeping one supply owner per job.</MLQ.YaOptGuardProjectEDesc>
+  <MLQ.YaOptGuardReplaceStuff>ReplaceStuffFrameCacheGuard (Frame.WorkToBuild cache)</MLQ.YaOptGuardReplaceStuff>
+  <MLQ.YaOptGuardReplaceStuffDesc>For ReplaceFrame and ReplaceStuff new-thing replacement frames, bypasses both reads and writes of YaOpt's Frame.WorkToBuild cache so special frames do not pollute ordinary frames. Degrades to a manual warning if the hook cannot be resolved.</MLQ.YaOptGuardReplaceStuffDesc>
+  <MLQ.YaOptGuardNotDetected>Required mod not detected.</MLQ.YaOptGuardNotDetected>
+  <MLQ.YaOptGuardYaOptInactive>sz.yaopt is not active.</MLQ.YaOptGuardYaOptInactive>
+  <MLQ.YaOptGuardActive>Active</MLQ.YaOptGuardActive>
+  <MLQ.YaOptGuardSwitchedOff>Active but disabled by this switch</MLQ.YaOptGuardSwitchedOff>
+  <MLQ.YaOptGuardDegraded>Degraded: {0}. Please disable the conflicting YaOpt option manually.</MLQ.YaOptGuardDegraded>
+  <MLQ.YaOptGuardInactive>Inactive</MLQ.YaOptGuardInactive>
+  <MLQ.YaOptGuardProjectEManualDisable>Manual fallback: disable OptConstructDeliverResources in YaOpt if issues persist.</MLQ.YaOptGuardProjectEManualDisable>
+  <MLQ.YaOptGuardReplaceStuffManualDisable>Manual fallback: disable OptFrameWorkToBuildCache in YaOpt.</MLQ.YaOptGuardReplaceStuffManualDisable>
+  <MLQ.YaOptDiagTitle>Conflict Diagnostics &amp; Suggestions</MLQ.YaOptDiagTitle>
+  <MLQ.YaOptDiagDesc>Read-only checks for known heavy conflicts. Disable buttons only write YaOpt settings after your confirmation; Harmony changes usually take effect after reloading a save, while Prepatcher options require a full game restart.</MLQ.YaOptDiagDesc>
+  <MLQ.YaOptDiagTimeWatchTitle>ProjectE TimeWatch × FastThingPhase / FastTickInterval</MLQ.YaOptDiagTimeWatchTitle>
+  <MLQ.YaOptDiagTimeWatchDesc>TimeWatch temporarily rewrites TickManager.ticksGameInt and ticks things directly; Prepatcher tick gates and caches may observe temporary ticks. OptLocalDateCache is intentionally not modified.</MLQ.YaOptDiagTimeWatchDesc>
+  <MLQ.YaOptDiagTimeWatchHint>Conservative workaround: disable OptFastThingPhase and OptFastTickInterval when using ProjectE TimeWatch (requires restart).</MLQ.YaOptDiagTimeWatchHint>
+  <MLQ.YaOptDiagAccelTitle>AccelerationTorch × FastThingPhase / MinifiedTickRate</MLQ.YaOptDiagAccelTitle>
+  <MLQ.YaOptDiagAccelDesc>Both mods transpile Thing.DoTick; double transpilers can break tick routing. Requires restart.</MLQ.YaOptDiagAccelDesc>
+  <MLQ.YaOptDiagAccelHint>Conservative workaround: disable OptFastThingPhase and OptMinifiedTickRate when AccelerationTorch is loaded (requires restart).</MLQ.YaOptDiagAccelHint>
+  <MLQ.YaOptDiagNboTitle>NeedBarOverflow × FoodNeedLocalHoist</MLQ.YaOptDiagNboTitle>
+  <MLQ.YaOptDiagNboDesc>YaOpt's Need_Food.NeedInterval IL hoist can collide with NeedBarOverflow's IL edits. Recommended to disable.</MLQ.YaOptDiagNboDesc>
+  <MLQ.YaOptDiagNboHint>Conservative workaround: disable OptFoodNeedLocalHoist when NeedBarOverflow is loaded.</MLQ.YaOptDiagNboHint>
+  <MLQ.YaOptDiagDisableButton>Disable &amp; write</MLQ.YaOptDiagDisableButton>
+  <MLQ.YaOptDiagTimeWatchConfirmTitle>Disable TimeWatch-conflicting YaOpt options?</MLQ.YaOptDiagTimeWatchConfirmTitle>
+  <MLQ.YaOptDiagTimeWatchConfirmText>Disable the following YaOpt option(s) and write YaOpt settings?
+{0}</MLQ.YaOptDiagTimeWatchConfirmText>
+  <MLQ.YaOptDiagAccelConfirmTitle>Disable AccelerationTorch-conflicting YaOpt options?</MLQ.YaOptDiagAccelConfirmTitle>
+  <MLQ.YaOptDiagAccelConfirmText>Disable the following YaOpt option(s) and write YaOpt settings?
+{0}</MLQ.YaOptDiagAccelConfirmText>
+  <MLQ.YaOptDiagNboConfirmTitle>Disable FoodNeedLocalHoist?</MLQ.YaOptDiagNboConfirmTitle>
+  <MLQ.YaOptDiagNboConfirmText>Disable the following YaOpt option(s) and write YaOpt settings?
+{0}</MLQ.YaOptDiagNboConfirmText>
+  <MLQ.YaOptDiagCopyButton>Copy diagnostic info</MLQ.YaOptDiagCopyButton>
+  <MLQ.YaOptDiagCopied>Diagnostic info copied.</MLQ.YaOptDiagCopied>
+  <MLQ.YaOptDiagCopyFailed>Could not copy diagnostic info.</MLQ.YaOptDiagCopyFailed>
+  <MLQ.YaOptOptionMissing>YaOpt option not found in this version.</MLQ.YaOptOptionMissing>
+  <MLQ.YaOptDiagEnabled>Enabled: {0}</MLQ.YaOptDiagEnabled>
+  <MLQ.YaOptDiagAllOff>All related options are currently disabled.</MLQ.YaOptDiagAllOff>
+  <MLQ.YaOptDisableConfirmRestartNotice>This option uses Prepatcher/Harmony startup gates and requires restarting the game to fully take effect.</MLQ.YaOptDisableConfirmRestartNotice>
+  <MLQ.YaOptDisableConfirmReloadNotice>This option usually takes effect after reloading a save; restart the game if behavior does not change.</MLQ.YaOptDisableConfirmReloadNotice>
+  <MLQ.YaOptDisableDoneRestart>YaOpt settings updated. Restart the game to apply.</MLQ.YaOptDisableDoneRestart>
+  <MLQ.YaOptDisableDoneReload>YaOpt settings updated. Reload a save to apply.</MLQ.YaOptDisableDoneReload>
+  <MLQ.YaOptDisableFailed>Could not update YaOpt settings.</MLQ.YaOptDisableFailed>
 </LanguageData>

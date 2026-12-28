@@ -20,6 +20,8 @@ namespace MoonLightQoL.UI
         public static readonly Texture2D Features;
         public static readonly Texture2D Notifications;
         public static readonly Texture2D ManyCats;
+        public static readonly Texture2D NeedOverflow;
+        public static readonly Texture2D YaOpt;
 
         static PanelGlyphs()
         {
@@ -61,6 +63,18 @@ namespace MoonLightQoL.UI
                 Mathf.Max(
                     Mathf.Max(SquareBorderAlpha(x, y, 5.2f, 11f, 2.2f, 0.7f), SquareBorderAlpha(x, y, 10.8f, 11f, 2.2f, 0.7f)),
                     CircleAlpha(x, y, 8f, 8f, 1.5f))));
+            NeedOverflow = CreateGlyph((x, y) => Mathf.Max(
+                Mathf.Max(SquareBorderAlpha(x, y, 8f, 8f, 5.2f, 0.55f), LineAlpha(x, y, 4.2f, 11.2f, 11.8f, 11.2f, 0.9f)),
+                Mathf.Max(
+                    LineAlpha(x, y, 4.2f, 8.2f, 9.2f, 8.2f, 0.9f),
+                    LineAlpha(x, y, 4.2f, 5.2f, 7f, 5.2f, 0.9f))));
+            YaOpt = CreateGlyph((x, y) => Mathf.Max(
+                LineAlpha(x, y, 8.8f, 2.4f, 4.2f, 8.4f, 0.9f),
+                Mathf.Max(
+                    LineAlpha(x, y, 4.2f, 8.4f, 8.2f, 8.4f, 0.9f),
+                    Mathf.Max(
+                        LineAlpha(x, y, 8.8f, 2.4f, 11.8f, 8.4f, 0.9f),
+                        LineAlpha(x, y, 6.2f, 10.2f, 9.8f, 13.4f, 0.8f)))));
         }
 
         private static Texture2D CreateGlyph(Func<float, float, float> alphaFunc)

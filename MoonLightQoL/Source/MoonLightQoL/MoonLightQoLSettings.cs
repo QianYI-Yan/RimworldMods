@@ -17,7 +17,17 @@ namespace MoonLightQoL
         public bool forceWorkshopUpload = false;
         public bool spaceOnlyPauses = false;
         public bool enableUiAnimations = true;
+        public string uiAnimationSpeedPreset = UiAnimationSpeedSlow;
         public bool confirmAltF4Quit = true;
+
+        // ── Mod 更新日志 ──
+        public bool enableWorkshopUpdateLog = false;
+        public string workshopUpdateLogDraft = string.Empty;
+        public bool workshopUpdateLogSyncDescription = false;
+
+        // ── YAOPT 兼容小补丁 ──
+        public bool yaoptCompatProjectEConstructionGuard = true;
+        public bool yaoptCompatReplaceStuffFrameCacheGuard = true;
 
         // ── 系统通知（进程内原生 WinRT Toast）──
         public bool enableWindowsNotifications = false;
@@ -38,6 +48,74 @@ namespace MoonLightQoL
         public bool notificationMuteNonThreat = false;
 
         public string uiStyle = "MD3";
+
+        public const string UiAnimationSpeedSlow = "Slow";
+        public const string UiAnimationSpeedStandard = "Standard";
+        public const string UiAnimationSpeedFast = "Fast";
+        public const float UiAnimationScaleSlow = 0.65f;
+        public const float UiAnimationScaleStandard = 0.85f;
+        public const float UiAnimationScaleFast = 1.0f;
+        public const int WorkshopDescriptionSoftLimit = 7600;
+        public const int WorkshopDescriptionHardLimit = 8000;
+
+        public static string NormalizeUiAnimationSpeedPreset(string value)
+        {
+            if (string.Equals(value, UiAnimationSpeedStandard, StringComparison.OrdinalIgnoreCase))
+            {
+                return UiAnimationSpeedStandard;
+            }
+            if (string.Equals(value, UiAnimationSpeedFast, StringComparison.OrdinalIgnoreCase))
+            {
+                return UiAnimationSpeedFast;
+            }
+            return UiAnimationSpeedSlow;
+        }
+
+        public static float UiAnimationScaleForPreset(string value)
+        {
+            switch (NormalizeUiAnimationSpeedPreset(value))
+            {
+                case UiAnimationSpeedStandard:
+                    return UiAnimationScaleStandard;
+                case UiAnimationSpeedFast:
+                    return UiAnimationScaleFast;
+                default:
+                    return UiAnimationScaleSlow;
+            }
+        }
+
+        public float UiAnimationSpeedScale => UiAnimationScaleForPreset(uiAnimationSpeedPreset);
+
+        public int UiAnimationSpeedIndex
+        {
+            get
+            {
+                switch (NormalizeUiAnimationSpeedPreset(uiAnimationSpeedPreset))
+                {
+                    case UiAnimationSpeedStandard:
+                        return 1;
+                    case UiAnimationSpeedFast:
+                        return 2;
+                    default:
+                        return 0;
+                }
+            }
+            set
+            {
+                switch (value)
+                {
+                    case 1:
+                        uiAnimationSpeedPreset = UiAnimationSpeedStandard;
+                        break;
+                    case 2:
+                        uiAnimationSpeedPreset = UiAnimationSpeedFast;
+                        break;
+                    default:
+                        uiAnimationSpeedPreset = UiAnimationSpeedSlow;
+                        break;
+                }
+            }
+        }
 
         public static int NormalizeNotificationMergeWindowOption(int seconds)
         {
@@ -105,7 +183,14 @@ namespace MoonLightQoL
             Scribe_Values.Look(ref forceWorkshopUpload, "forceWorkshopUpload", false);
             Scribe_Values.Look(ref spaceOnlyPauses, "spaceOnlyPauses", false);
             Scribe_Values.Look(ref enableUiAnimations, "enableUiAnimations", true);
+            Scribe_Values.Look(ref uiAnimationSpeedPreset, "uiAnimationSpeedPreset", UiAnimationSpeedSlow);
+            uiAnimationSpeedPreset = NormalizeUiAnimationSpeedPreset(uiAnimationSpeedPreset);
             Scribe_Values.Look(ref confirmAltF4Quit, "confirmAltF4Quit", true);
+            Scribe_Values.Look(ref enableWorkshopUpdateLog, "enableWorkshopUpdateLog", false);
+            Scribe_Values.Look(ref workshopUpdateLogDraft, "workshopUpdateLogDraft", string.Empty);
+            Scribe_Values.Look(ref workshopUpdateLogSyncDescription, "workshopUpdateLogSyncDescription", false);
+            Scribe_Values.Look(ref yaoptCompatProjectEConstructionGuard, "yaoptCompatProjectEConstructionGuard", true);
+            Scribe_Values.Look(ref yaoptCompatReplaceStuffFrameCacheGuard, "yaoptCompatReplaceStuffFrameCacheGuard", true);
             Scribe_Values.Look(ref enableWindowsNotifications, "enableWindowsNotifications", false);
             Scribe_Values.Look(ref notifyOnlyWhenUnfocused, "notifyOnlyWhenUnfocused", true);
             Scribe_Values.Look(ref enableLetterPush, "enableLetterPush", true);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MoonLightQoL.UiKit.Core;
 using UnityEngine;
 using Verse;
@@ -6,18 +7,62 @@ namespace MoonLightQoL.UI
 {
     public partial class MoonLightQoLPanel
     {
+        private enum FeatureSettingId
+        {
+            EnableUiAnimations,
+            ConfirmAltF4Quit,
+            DisablePseudoTranslation,
+            SpaceOnlyPauses,
+            ForceWorkshopUpload,
+            SkipUploadWait,
+            WorkshopUpdateLog
+        }
+
+        private sealed class FeatureCardDef
+        {
+            public FeatureSettingId Id;
+            public string LabelKey;
+            public string DescKey;
+            public bool HasSpeedControl;
+        }
+
+        private static readonly string[] FeatureSubTabKeys =
+        {
+            "MLQ.FeaturesTabGeneral",
+            "MLQ.FeaturesTabModUpload"
+        };
+
+        private static readonly string[] UiAnimationSpeedLabelKeys =
+        {
+            "MLQ.UiAnimSpeedSlow",
+            "MLQ.UiAnimSpeedStandard",
+            "MLQ.UiAnimSpeedFast"
+        };
+
         private const float FeatureCardPadding = 16f;
         private const float FeatureToggleRowHeight = 44f;
+        private const float FeatureSpeedRowHeight = 68f;
         private const float FeaturesFourColumnBreakpoint = 1450f;
 
         private Vector2 featuresScrollPosition;
+        private int featuresSubTabIndex;
+        private readonly List<FeatureCardDef> featuresCardsScratch = new List<FeatureCardDef>(4);
 
         private void DrawFeaturesPage(Rect rect)
         {
             float y = rect.y;
             DrawPageTitleWithInfo(new Rect(rect.x, y, rect.width, PageTitleHeight), "MLQ.FeaturesTitle", "MLQ.FeaturesDetailTip");
             y += PageTitleHeight + 4f;
-            y += UiText.DrawWrappedCaption(rect.x, y, rect.width, "MLQ.FeaturesDesc".Translate()) + 10f;
+            y += UiText.DrawWrappedCaption(rect.x, y, rect.width, "MLQ.FeaturesDesc".Translate()) + 8f;
+
+            Rect tabRow = new Rect(rect.x, y, rect.width, 34f);
+            int newTab = DrawSubTabStrip(tabRow, FeatureSubTabKeys, featuresSubTabIndex, 76020);
+            if (newTab != featuresSubTabIndex)
+            {
+                featuresSubTabIndex = newTab;
+                featuresScrollPosition = Vector2.zero;
+            }
+            y += tabRow.height + 10f;
 
             Rect scrollRect = new Rect(rect.x, y, rect.width, Mathf.Max(0f, rect.yMax - y));
             if (scrollRect.height > 12f)
@@ -26,48 +71,75 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private void BuildFeatureCards()
+        {
+            featuresCardsScratch.Clear();
+            if (featuresSubTabIndex == 0)
+            {
+                featuresCardsScratch.Add(new FeatureCardDef
+                {
+                    Id = FeatureSettingId.EnableUiAnimations,
+                    LabelKey = "MLQ.FeatureEnableUiAnimations",
+                    DescKey = "MLQ.FeatureEnableUiAnimationsDesc",
+                    HasSpeedControl = true
+                });
+                featuresCardsScratch.Add(new FeatureCardDef
+                {
+                    Id = FeatureSettingId.ConfirmAltF4Quit,
+                    LabelKey = "MLQ.FeatureConfirmAltF4Quit",
+                    DescKey = "MLQ.FeatureConfirmAltF4QuitDesc"
+                });
+                featuresCardsScratch.Add(new FeatureCardDef
+                {
+                    Id = FeatureSettingId.DisablePseudoTranslation,
+                    LabelKey = "MLQ.FeatureDisablePseudoTranslation",
+                    DescKey = "MLQ.FeatureDisablePseudoTranslationDesc"
+                });
+                featuresCardsScratch.Add(new FeatureCardDef
+                {
+                    Id = FeatureSettingId.SpaceOnlyPauses,
+                    LabelKey = "MLQ.FeatureSpaceOnlyPauses",
+                    DescKey = "MLQ.FeatureSpaceOnlyPausesDesc"
+                });
+            }
+            else
+            {
+                featuresCardsScratch.Add(new FeatureCardDef
+                {
+                    Id = FeatureSettingId.ForceWorkshopUpload,
+                    LabelKey = "MLQ.FeatureForceWorkshopUpload",
+                    DescKey = "MLQ.FeatureForceWorkshopUploadDesc"
+                });
+                featuresCardsScratch.Add(new FeatureCardDef
+                {
+                    Id = FeatureSettingId.SkipUploadWait,
+                    LabelKey = "MLQ.FeatureSkipUploadWait",
+                    DescKey = "MLQ.FeatureSkipUploadWaitDesc"
+                });
+                featuresCardsScratch.Add(new FeatureCardDef
+                {
+                    Id = FeatureSettingId.WorkshopUpdateLog,
+                    LabelKey = "MLQ.FeatureWorkshopUpdateLog",
+                    DescKey = "MLQ.FeatureWorkshopUpdateLogDesc"
+                });
+            }
+        }
+
         private void DrawFeaturesContent(Rect viewRect)
         {
+            BuildFeatureCards();
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
             float gap = 12f;
-            string[] labelKeys =
-            {
-                "MLQ.FeatureDisablePseudoTranslation",
-                "MLQ.FeatureSkipUploadWait",
-                "MLQ.FeatureForceWorkshopUpload",
-                "MLQ.FeatureSpaceOnlyPauses",
-                "MLQ.FeatureEnableUiAnimations",
-                "MLQ.FeatureConfirmAltF4Quit"
-            };
-            string[] descKeys =
-            {
-                "MLQ.FeatureDisablePseudoTranslationDesc",
-                "MLQ.FeatureSkipUploadWaitDesc",
-                "MLQ.FeatureForceWorkshopUploadDesc",
-                "MLQ.FeatureSpaceOnlyPausesDesc",
-                "MLQ.FeatureEnableUiAnimationsDesc",
-                "MLQ.FeatureConfirmAltF4QuitDesc"
-            };
-            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-            bool[] values =
-            {
-                settings != null && settings.disableDevPseudoTranslation,
-                settings != null && settings.skipUploadWait,
-                settings != null && settings.forceWorkshopUpload,
-                settings != null && settings.spaceOnlyPauses,
-                settings == null || settings.enableUiAnimations,
-                settings == null || settings.confirmAltF4Quit
-            };
-
+            string noteKey = featuresSubTabIndex == 0 ? "MLQ.FeaturesNote" : "MLQ.FeaturesUploadNote";
             int columns = FeaturesColumnsForWidth(contentWidth);
             UiFlowLayout.ComputeColumns(contentWidth, columns, gap, null, null, featuresSlotWidths);
             float cardWidth = featuresSlotWidths[0];
-            float noteHeight = UiText.CalcCaptionHeight("MLQ.FeaturesNote".Translate(), contentWidth - FeatureCardPadding * 2f) + FeatureCardPadding * 2f;
+            float noteHeight = UiText.CalcCaptionHeight(noteKey.Translate(), contentWidth - FeatureCardPadding * 2f) + FeatureCardPadding * 2f;
 
             featuresFlowItems.Clear();
-            for (int i = 0; i < labelKeys.Length; i++)
+            for (int i = 0; i < featuresCardsScratch.Count; i++)
             {
-                featuresFlowItems.Add(new UiFlowItem(MeasureFeatureCardHeight(cardWidth, labelKeys[i], descKeys[i])));
+                featuresFlowItems.Add(new UiFlowItem(MeasureFeatureCardHeight(cardWidth, featuresCardsScratch[i])));
             }
             featuresFlowItems.Add(new UiFlowItem(noteHeight, fullWidth: true));
             featuresFlow.Update(contentWidth, columns, featuresFlowItems, gap);
@@ -81,34 +153,37 @@ namespace MoonLightQoL.UI
             UiWidgets.BeginScrollView(viewRect, ref featuresScrollPosition, contentRect, 5111);
             try
             {
-                for (int i = 0; i < labelKeys.Length; i++)
+                MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+                for (int i = 0; i < featuresCardsScratch.Count; i++)
                 {
+                    FeatureCardDef card = featuresCardsScratch[i];
                     Rect drawRect = featuresFlow.DrawRect(i);
                     Rect targetRect = featuresFlow.TargetRect(i);
                     UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+                    bool value = GetFeatureValue(settings, card.Id);
                     bool newValue;
                     GUI.BeginGroup(drawRect);
                     try
                     {
                         newValue = DrawFeatureCardContent(
                             UiFlowLayout.LocalContentRect(targetRect),
-                            labelKeys[i],
-                            descKeys[i],
-                            values[i],
+                            card,
+                            value,
                             76010 + i);
                     }
                     finally
                     {
                         GUI.EndGroup();
                     }
-                    if (newValue != values[i] && MoonLightQoLMod.Settings != null)
+                    if (newValue != value && MoonLightQoLMod.Settings != null)
                     {
-                        ApplyFeatureSetting(i, newValue);
+                        ApplyFeatureSetting(card.Id, newValue);
                     }
                 }
 
-                Rect noteDrawRect = featuresFlow.DrawRect(labelKeys.Length);
-                Rect noteTargetRect = featuresFlow.TargetRect(labelKeys.Length);
+                int noteIndex = featuresCardsScratch.Count;
+                Rect noteDrawRect = featuresFlow.DrawRect(noteIndex);
+                Rect noteTargetRect = featuresFlow.TargetRect(noteIndex);
                 UiWidgets.DrawCard(noteDrawRect, UiTheme.SurfaceContainer, 12f);
                 GUI.BeginGroup(noteDrawRect);
                 try
@@ -120,7 +195,7 @@ namespace MoonLightQoL.UI
                             noteContent.y + FeatureCardPadding,
                             Mathf.Max(1f, noteContent.width - FeatureCardPadding * 2f),
                             Mathf.Max(1f, noteContent.height - FeatureCardPadding * 2f)),
-                        "MLQ.FeaturesNote".Translate());
+                        noteKey.Translate());
                 }
                 finally
                 {
@@ -131,6 +206,65 @@ namespace MoonLightQoL.UI
             {
                 UiWidgets.EndScrollView(viewRect, ref featuresScrollPosition, totalHeight, 5111, 8f);
             }
+        }
+
+        private static bool GetFeatureValue(MoonLightQoLSettings settings, FeatureSettingId id)
+        {
+            switch (id)
+            {
+                case FeatureSettingId.EnableUiAnimations:
+                    return settings == null || settings.enableUiAnimations;
+                case FeatureSettingId.ConfirmAltF4Quit:
+                    return settings == null || settings.confirmAltF4Quit;
+                case FeatureSettingId.DisablePseudoTranslation:
+                    return settings != null && settings.disableDevPseudoTranslation;
+                case FeatureSettingId.SpaceOnlyPauses:
+                    return settings != null && settings.spaceOnlyPauses;
+                case FeatureSettingId.ForceWorkshopUpload:
+                    return settings != null && settings.forceWorkshopUpload;
+                case FeatureSettingId.SkipUploadWait:
+                    return settings != null && settings.skipUploadWait;
+                case FeatureSettingId.WorkshopUpdateLog:
+                    return settings != null && settings.enableWorkshopUpdateLog;
+                default:
+                    return false;
+            }
+        }
+
+        private static void ApplyFeatureSetting(FeatureSettingId id, bool value)
+        {
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            if (settings == null)
+            {
+                return;
+            }
+            switch (id)
+            {
+                case FeatureSettingId.EnableUiAnimations:
+                    settings.enableUiAnimations = value;
+                    MoonLightQoLMod.ApplyUiAnimationsFromSettings();
+                    break;
+                case FeatureSettingId.ConfirmAltF4Quit:
+                    settings.confirmAltF4Quit = value;
+                    break;
+                case FeatureSettingId.DisablePseudoTranslation:
+                    settings.disableDevPseudoTranslation = value;
+                    break;
+                case FeatureSettingId.SpaceOnlyPauses:
+                    settings.spaceOnlyPauses = value;
+                    break;
+                case FeatureSettingId.ForceWorkshopUpload:
+                    settings.forceWorkshopUpload = value;
+                    break;
+                case FeatureSettingId.SkipUploadWait:
+                    settings.skipUploadWait = value;
+                    break;
+                case FeatureSettingId.WorkshopUpdateLog:
+                    settings.enableWorkshopUpdateLog = value;
+                    break;
+            }
+            MoonLightQoLMod.Instance?.MarkSettingsDirty();
+            MoonLightQoLMod.Instance?.SaveSettings();
         }
 
         private static int FeaturesColumnsForWidth(float width)
@@ -162,21 +296,25 @@ namespace MoonLightQoL.UI
             return Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
         }
 
-        private float MeasureFeatureCardHeight(float cardWidth, string labelKey, string descKey)
+        private float MeasureFeatureCardHeight(float cardWidth, FeatureCardDef card)
         {
             float innerWidth = Mathf.Max(40f, cardWidth - FeatureCardPadding * 2f);
-            float y = FeatureCardPadding + MeasureFeatureToggleRowHeight(labelKey, innerWidth) + 8f;
-            y += UiText.CalcCaptionHeight(descKey.Translate(), innerWidth);
+            float y = FeatureCardPadding + MeasureFeatureToggleRowHeight(card.LabelKey, innerWidth) + 8f;
+            if (card.HasSpeedControl)
+            {
+                y += FeatureSpeedRowHeight;
+            }
+            y += UiText.CalcCaptionHeight(card.DescKey.Translate(), innerWidth);
             return y + FeatureCardPadding;
         }
 
-        private bool DrawFeatureCardContent(Rect card, string labelKey, string descKey, bool value, int switchId)
+        private bool DrawFeatureCardContent(Rect card, FeatureCardDef cardDef, bool value, int switchId)
         {
             float innerX = card.x + FeatureCardPadding;
             float innerWidth = Mathf.Max(40f, card.width - FeatureCardPadding * 2f);
             float y = card.y + FeatureCardPadding;
 
-            string label = labelKey.Translate();
+            string label = cardDef.LabelKey.Translate();
             float labelWidth = FeatureLabelWidth(innerWidth);
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float toggleRowHeight = Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
@@ -205,41 +343,68 @@ namespace MoonLightQoL.UI
                 "MLQ.ToggleOff".Translate());
             y += toggleRowHeight + 8f;
 
-            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, UiText.CalcCaptionHeight(descKey.Translate(), innerWidth)), descKey.Translate());
+            if (cardDef.HasSpeedControl)
+            {
+                DrawFeatureAnimationSpeedRow(innerX, y, innerWidth, switchId);
+                y += FeatureSpeedRowHeight;
+            }
+
+            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, UiText.CalcCaptionHeight(cardDef.DescKey.Translate(), innerWidth)), cardDef.DescKey.Translate());
             return value;
         }
 
-        private static void ApplyFeatureSetting(int index, bool value)
+        private void DrawFeatureAnimationSpeedRow(float x, float y, float width, int controlId)
         {
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-            if (settings == null)
+            UiText.DrawLabel(
+                new Rect(x, y, width, 16f),
+                "MLQ.FeatureUiAnimationSpeed".Translate(),
+                UiTheme.OnSurfaceVariant,
+                TextAnchor.MiddleLeft,
+                GameFont.Tiny);
+            y += 18f;
+            int index = settings != null ? settings.UiAnimationSpeedIndex : 0;
+            int newIndex = UiWidgets.SegmentSlider(new Rect(x, y, width, 30f), index, UiAnimationSpeedLabelKeys.Length, 76080);
+            if (newIndex != index && settings != null)
             {
-                return;
+                settings.UiAnimationSpeedIndex = newIndex;
+                MoonLightQoLMod.ApplyUiAnimationsFromSettings();
+                MoonLightQoLMod.Instance?.MarkSettingsDirty();
+                MoonLightQoLMod.Instance?.SaveSettings();
+                index = newIndex;
             }
-            switch (index)
+            y += 32f;
+            const float padX = 10f;
+            float trackX = x + padX;
+            float trackWidth = Mathf.Max(1f, width - padX * 2f);
+            float step = trackWidth / Mathf.Max(1, UiAnimationSpeedLabelKeys.Length - 1);
+            for (int i = 0; i < UiAnimationSpeedLabelKeys.Length; i++)
             {
-                case 0:
-                    settings.disableDevPseudoTranslation = value;
-                    break;
-                case 1:
-                    settings.skipUploadWait = value;
-                    break;
-                case 2:
-                    settings.forceWorkshopUpload = value;
-                    break;
-                case 3:
-                    settings.spaceOnlyPauses = value;
-                    break;
-                case 4:
-                    settings.enableUiAnimations = value;
-                    MoonLightQoLMod.ApplyUiAnimationsFromSettings();
-                    break;
-                case 5:
-                    settings.confirmAltF4Quit = value;
-                    break;
+                float centerX = trackX + step * i;
+                Rect labelRect;
+                TextAnchor anchor;
+                if (i == 0)
+                {
+                    labelRect = new Rect(trackX, y, 86f, 16f);
+                    anchor = TextAnchor.MiddleLeft;
+                }
+                else if (i == UiAnimationSpeedLabelKeys.Length - 1)
+                {
+                    labelRect = new Rect(trackX + trackWidth - 86f, y, 86f, 16f);
+                    anchor = TextAnchor.MiddleRight;
+                }
+                else
+                {
+                    labelRect = new Rect(centerX - 43f, y, 86f, 16f);
+                    anchor = TextAnchor.MiddleCenter;
+                }
+                UiText.DrawLabel(
+                    labelRect,
+                    UiAnimationSpeedLabelKeys[i].Translate(),
+                    i == index ? UiTheme.Primary : UiTheme.OnSurfaceVariant,
+                    anchor,
+                    GameFont.Tiny);
             }
-            MoonLightQoLMod.Instance?.MarkSettingsDirty();
-            MoonLightQoLMod.Instance?.SaveSettings();
         }
     }
 }

@@ -242,4 +242,120 @@
   <MLQ.Notifications.MsgCatNeutral>中性</MLQ.Notifications.MsgCatNeutral>
   <MLQ.Notifications.MoreItems>……另有 {0} 条</MLQ.Notifications.MoreItems>
   <MLQ.Notifications.EmptyBody>打开游戏查看详情。</MLQ.Notifications.EmptyBody>
+
+  <MLQ.NavNeedOverflow>需求条溢出</MLQ.NavNeedOverflow>
+  <MLQ.NavNeedOverflowShort>需求</MLQ.NavNeedOverflowShort>
+  <MLQ.NavYaOpt>YAOPT 兼容</MLQ.NavYaOpt>
+  <MLQ.NavYaOptShort>YAOPT</MLQ.NavYaOptShort>
+
+  <MLQ.FeaturesTabGeneral>常规功能</MLQ.FeaturesTabGeneral>
+  <MLQ.FeaturesTabModUpload>Mod 上传优化</MLQ.FeaturesTabModUpload>
+  <MLQ.FeatureUiAnimationSpeed>动画速度</MLQ.FeatureUiAnimationSpeed>
+  <MLQ.UiAnimSpeedSlow>舒缓</MLQ.UiAnimSpeedSlow>
+  <MLQ.UiAnimSpeedStandard>标准</MLQ.UiAnimSpeedStandard>
+  <MLQ.UiAnimSpeedFast>轻快</MLQ.UiAnimSpeedFast>
+  <MLQ.FeatureWorkshopUpdateLog>更新 Mod 时自定义更新日志</MLQ.FeatureWorkshopUpdateLog>
+  <MLQ.FeatureWorkshopUpdateLogDesc>更新已有创意工坊条目时，在上传前弹出主题化对话框填写更新日志（留空自动回退原版时间戳），可选同时同步 About.xml 的介绍；会记住上次草稿与勾选状态。默认关闭。</MLQ.FeatureWorkshopUpdateLogDesc>
+  <MLQ.FeaturesUploadNote>以上开关写入 ModSettings，不写入存档。自定义更新日志仅在更新已有创意工坊条目时生效；新创建条目仍走原版流程。</MLQ.FeaturesUploadNote>
+
+  <MLQ.WorkshopLogDialogTitle>创意工坊更新日志</MLQ.WorkshopLogDialogTitle>
+  <MLQ.WorkshopLogModLine>正在更新：{0}</MLQ.WorkshopLogModLine>
+  <MLQ.WorkshopLogFieldLabel>更新日志（Steam Change Note）</MLQ.WorkshopLogFieldLabel>
+  <MLQ.WorkshopLogFieldHint>留空则使用原版自动生成的时间戳</MLQ.WorkshopLogFieldHint>
+  <MLQ.WorkshopLogEmptyFallback>留空会自动回退为原版自动生成的更新时间戳。</MLQ.WorkshopLogEmptyFallback>
+  <MLQ.WorkshopLogSyncDescription>同时同步 About.xml 的介绍到创意工坊</MLQ.WorkshopLogSyncDescription>
+  <MLQ.WorkshopLogDescSoftWarning>About.xml 介绍当前为 {0} 个字符，Steam 上限为 {1} 个字符；同步可能被截断或失败。</MLQ.WorkshopLogDescSoftWarning>
+  <MLQ.WorkshopLogDescHardWarning>About.xml 介绍当前为 {0} 个字符，已超过 Steam 的 {1} 字符上限；同步很可能失败或被截断。</MLQ.WorkshopLogDescHardWarning>
+  <MLQ.WorkshopLogContinue>继续上传</MLQ.WorkshopLogContinue>
+
+  <MLQ.NboTitle>需求条溢出设置</MLQ.NboTitle>
+  <MLQ.NboDetailTip>通过反射配置 AmCh.NeedBarOverflow，不修改其源码或程序集；仅在 Need Bar Overflow 已启用时显示本页。编辑先落在本桥工作副本中，停止操作约 0.4 秒（或离开页面 / 关闭面板）后提交：按需 ParseDisablingDefs、清 CanOverflow 缓存，再写入 NeedBarOverflow 自己的 ModSettings 并应用其补丁；拖动滑条不会每帧调用 ApplyPatches。QoL 子页签本轮为下一轮功能占位。</MLQ.NboDetailTip>
+  <MLQ.NboDesc>设置镜像自 Need Bar Overflow，只有你实际改动后才会提交；仅浏览页面不会修改任何文件或存档。</MLQ.NboDesc>
+  <MLQ.NboTabSettings>NBO 设置</MLQ.NboTabSettings>
+  <MLQ.NboTabQol>QoL</MLQ.NboTabQol>
+  <MLQ.NboCatOverflow>溢出上限</MLQ.NboCatOverflow>
+  <MLQ.NboCatOverflowDesc>按需求类型设置溢出上限。启用后可超过 100%，通过对数滑条调整上限百分比（100% 至约 10000%）。</MLQ.NboCatOverflowDesc>
+  <MLQ.NboCatFood>食物设置</MLQ.NboCatFood>
+  <MLQ.NboCatFoodDesc>NeedBarOverflow 食物影响的前 5 项设置；HealthStats 二维表本轮只读折叠展示。</MLQ.NboCatFoodDesc>
+  <MLQ.NboCatRate>速率修正</MLQ.NboCatRate>
+  <MLQ.NboCatRateDesc>需求值超过 100% 时生效的 FastDrain / SlowGain 倍率；各需求组拥有独立开关与百分比。</MLQ.NboCatRateDesc>
+  <MLQ.NboCatMembership>成员范围</MLQ.NboCatMembership>
+  <MLQ.NboCatMembershipDesc>允许需求溢出的成员类别；突变体相关项仅在 BioTech 启用时显示。</MLQ.NboCatMembershipDesc>
+  <MLQ.NboCatDisabling>手动禁用</MLQ.NboCatDisabling>
+  <MLQ.NboCatDisablingDesc>按类别填写逗号分隔的 Def 列表，以禁止对应对象需求溢出；提交时会重新解析并清缓存。</MLQ.NboCatDisablingDesc>
+  <MLQ.NboFoodOverflowBonus>溢出加成</MLQ.NboFoodOverflowBonus>
+  <MLQ.NboFoodDisableEating>禁止进食阈值</MLQ.NboFoodDisableEating>
+  <MLQ.NboFoodNonHumanMult>非人类倍率</MLQ.NboFoodNonHumanMult>
+  <MLQ.NboFoodGourmandMult>美食家倍率</MLQ.NboFoodGourmandMult>
+  <MLQ.NboFoodShowHediffLvl>显示 Hediff 等级</MLQ.NboFoodShowHediffLvl>
+  <MLQ.NboHealthStatsReadOnly>HealthStats 二维表（本轮只读）</MLQ.NboHealthStatsReadOnly>
+  <MLQ.NboRateGroup>{0} 速率</MLQ.NboRateGroup>
+  <MLQ.NboDrainFast>加速消耗倍率</MLQ.NboDrainFast>
+  <MLQ.NboDrainSlow>减缓增益倍率</MLQ.NboDrainSlow>
+  <MLQ.NboMemberAllowColonists>允许殖民者</MLQ.NboMemberAllowColonists>
+  <MLQ.NboMemberAllowColonySlaves>允许殖民地奴隶</MLQ.NboMemberAllowColonySlaves>
+  <MLQ.NboMemberAllowColonyGuests>允许殖民地访客</MLQ.NboMemberAllowColonyGuests>
+  <MLQ.NboMemberAllowColonyPrisoners>允许殖民地囚犯</MLQ.NboMemberAllowColonyPrisoners>
+  <MLQ.NboMemberAllowOtherHumans>允许其他人类</MLQ.NboMemberAllowOtherHumans>
+  <MLQ.NboMemberAllowPlayerAnimals>允许玩家动物</MLQ.NboMemberAllowPlayerAnimals>
+  <MLQ.NboMemberAllowWildAnimals>允许野生动物</MLQ.NboMemberAllowWildAnimals>
+  <MLQ.NboMemberAllowOtherAnimals>允许其他动物</MLQ.NboMemberAllowOtherAnimals>
+  <MLQ.NboMemberAllowPlayerMutants>允许玩家突变体</MLQ.NboMemberAllowPlayerMutants>
+  <MLQ.NboMemberAllowOtherMutants>允许其他突变体</MLQ.NboMemberAllowOtherMutants>
+  <MLQ.NboMemberAllowPlayerOthers>允许玩家其他单位</MLQ.NboMemberAllowPlayerOthers>
+  <MLQ.NboMemberAllowOthers>允许其他单位</MLQ.NboMemberAllowOthers>
+  <MLQ.NboDisablingRow>{0} 手动禁用列表</MLQ.NboDisablingRow>
+  <MLQ.NboDisablingHint>逗号分隔的 defName，例如 Human,Thing</MLQ.NboDisablingHint>
+  <MLQ.NboQolPlaceholderTitle>QoL 功能（下一轮接入）</MLQ.NboQolPlaceholderTitle>
+  <MLQ.NboQolPlaceholderBody>智能睡眠 / 睡饱免睡线 / 单格紧凑双按钮 Gizmo / 临近睡觉防拖堂将在下一轮确定 Gizmo 按钮排布后接入；本页目前不启用任何 QoL 行为。</MLQ.NboQolPlaceholderBody>
+
+  <MLQ.YaOptTitle>YAOPT 兼容</MLQ.YaOptTitle>
+  <MLQ.YaOptDetailTip>仅在 sz.yaopt 已启用时显示。本页提供两项低侵入运行时兼容护栏与只读冲突诊断；MoonLight QoL 绝不静默修改 YaOpt 配置，关闭某项 YaOpt 优化必须由你主动点击按钮并在弹窗中确认。Harmony 类 YaOpt 选项通常读档生效，Prepatcher 类选项需重启游戏。</MLQ.YaOptDetailTip>
+  <MLQ.YaOptDesc>sz.yaopt 兼容护栏与只读冲突诊断；除非你在此确认操作，否则不会写入 YaOpt 设置。</MLQ.YaOptDesc>
+  <MLQ.YaOptGuardsTitle>兼容补丁</MLQ.YaOptGuardsTitle>
+  <MLQ.YaOptGuardsDesc>低侵入运行时护栏；每项拥有独立开关，发现预期签名缺失时自动降级并给出清晰告警。</MLQ.YaOptGuardsDesc>
+  <MLQ.YaOptGuardProjectE>ProjectEConstructionGuard（凝聚器建造供料兼容）</MLQ.YaOptGuardProjectE>
+  <MLQ.YaOptGuardProjectEDesc>检测到 Natsuki.ProjectE 时，用独立邻格可达性检查收紧凝聚器建造供料资格，并在 HasJobOnThing 扫描阶段禁止立即生成材料，确保一次任务只有一个供料路径。</MLQ.YaOptGuardProjectEDesc>
+  <MLQ.YaOptGuardReplaceStuff>ReplaceStuffFrameCacheGuard（Frame.WorkToBuild 缓存）</MLQ.YaOptGuardReplaceStuff>
+  <MLQ.YaOptGuardReplaceStuffDesc>针对 ReplaceFrame 与 ReplaceStuff 新物替换 Frame，同时旁路 YaOpt Frame.WorkToBuild 缓存的读与写，避免特殊 Frame 污染普通 Frame；找不到稳定挂点时降级为手动告警。</MLQ.YaOptGuardReplaceStuffDesc>
+  <MLQ.YaOptGuardNotDetected>未检测到所需 Mod。</MLQ.YaOptGuardNotDetected>
+  <MLQ.YaOptGuardYaOptInactive>sz.yaopt 未启用。</MLQ.YaOptGuardYaOptInactive>
+  <MLQ.YaOptGuardActive>已生效</MLQ.YaOptGuardActive>
+  <MLQ.YaOptGuardSwitchedOff>已安装但被此开关关闭</MLQ.YaOptGuardSwitchedOff>
+  <MLQ.YaOptGuardDegraded>已降级：{0}。请手动关闭冲突的 YaOpt 选项。</MLQ.YaOptGuardDegraded>
+  <MLQ.YaOptGuardInactive>未生效</MLQ.YaOptGuardInactive>
+  <MLQ.YaOptGuardProjectEManualDisable>手动兜底：若仍有异常，请在 YaOpt 中关闭 OptConstructDeliverResources。</MLQ.YaOptGuardProjectEManualDisable>
+  <MLQ.YaOptGuardReplaceStuffManualDisable>手动兜底：请在 YaOpt 中关闭 OptFrameWorkToBuildCache。</MLQ.YaOptGuardReplaceStuffManualDisable>
+  <MLQ.YaOptDiagTitle>冲突诊断与建议</MLQ.YaOptDiagTitle>
+  <MLQ.YaOptDiagDesc>针对已知重型冲突的只读检查。关闭按钮只会在你确认后写入 YaOpt 设置；Harmony 项通常读档生效，Prepatcher 项需要重启游戏。</MLQ.YaOptDiagDesc>
+  <MLQ.YaOptDiagTimeWatchTitle>ProjectE TimeWatch × FastThingPhase / FastTickInterval</MLQ.YaOptDiagTimeWatchTitle>
+  <MLQ.YaOptDiagTimeWatchDesc>TimeWatch 会临时改写 TickManager.ticksGameInt 并直接驱动 Thing tick；Prepatcher 计时门控与缓存可能观察到临时 tick。暂不干预 OptLocalDateCache。</MLQ.YaOptDiagTimeWatchDesc>
+  <MLQ.YaOptDiagTimeWatchHint>保守规避：使用 ProjectE TimeWatch 时关闭 OptFastThingPhase 与 OptFastTickInterval（需重启）。</MLQ.YaOptDiagTimeWatchHint>
+  <MLQ.YaOptDiagAccelTitle>AccelerationTorch × FastThingPhase / MinifiedTickRate</MLQ.YaOptDiagAccelTitle>
+  <MLQ.YaOptDiagAccelDesc>双方都会 Transpile Thing.DoTick，双重 Transpiler 可能破坏 tick 路由，需要重启。</MLQ.YaOptDiagAccelDesc>
+  <MLQ.YaOptDiagAccelHint>保守规避：加载 AccelerationTorch 时关闭 OptFastThingPhase 与 OptMinifiedTickRate（需重启）。</MLQ.YaOptDiagAccelHint>
+  <MLQ.YaOptDiagNboTitle>NeedBarOverflow × FoodNeedLocalHoist</MLQ.YaOptDiagNboTitle>
+  <MLQ.YaOptDiagNboDesc>YaOpt 的 Need_Food.NeedInterval IL 提升可能与 NeedBarOverflow 的 IL 改写碰撞，建议关闭。</MLQ.YaOptDiagNboDesc>
+  <MLQ.YaOptDiagNboHint>保守规避：加载 NeedBarOverflow 时关闭 OptFoodNeedLocalHoist。</MLQ.YaOptDiagNboHint>
+  <MLQ.YaOptDiagDisableButton>关闭并写入</MLQ.YaOptDiagDisableButton>
+  <MLQ.YaOptDiagTimeWatchConfirmTitle>关闭与 TimeWatch 冲突的 YaOpt 选项？</MLQ.YaOptDiagTimeWatchConfirmTitle>
+  <MLQ.YaOptDiagTimeWatchConfirmText>将关闭以下 YaOpt 选项并写入 YaOpt 设置：
+{0}</MLQ.YaOptDiagTimeWatchConfirmText>
+  <MLQ.YaOptDiagAccelConfirmTitle>关闭与 AccelerationTorch 冲突的 YaOpt 选项？</MLQ.YaOptDiagAccelConfirmTitle>
+  <MLQ.YaOptDiagAccelConfirmText>将关闭以下 YaOpt 选项并写入 YaOpt 设置：
+{0}</MLQ.YaOptDiagAccelConfirmText>
+  <MLQ.YaOptDiagNboConfirmTitle>关闭 FoodNeedLocalHoist？</MLQ.YaOptDiagNboConfirmTitle>
+  <MLQ.YaOptDiagNboConfirmText>将关闭以下 YaOpt 选项并写入 YaOpt 设置：
+{0}</MLQ.YaOptDiagNboConfirmText>
+  <MLQ.YaOptDiagCopyButton>复制诊断信息</MLQ.YaOptDiagCopyButton>
+  <MLQ.YaOptDiagCopied>诊断信息已复制。</MLQ.YaOptDiagCopied>
+  <MLQ.YaOptDiagCopyFailed>复制诊断信息失败。</MLQ.YaOptDiagCopyFailed>
+  <MLQ.YaOptOptionMissing>当前 YaOpt 版本未找到该选项。</MLQ.YaOptOptionMissing>
+  <MLQ.YaOptDiagEnabled>已开启：{0}</MLQ.YaOptDiagEnabled>
+  <MLQ.YaOptDiagAllOff>相关选项当前均已关闭。</MLQ.YaOptDiagAllOff>
+  <MLQ.YaOptDisableConfirmRestartNotice>该选项使用 Prepatcher / Harmony 启动门控，需重启游戏才能完全生效。</MLQ.YaOptDisableConfirmRestartNotice>
+  <MLQ.YaOptDisableConfirmReloadNotice>该选项通常重新加载存档后生效；若行为未变化请重启游戏。</MLQ.YaOptDisableConfirmReloadNotice>
+  <MLQ.YaOptDisableDoneRestart>YaOpt 设置已更新，请重启游戏生效。</MLQ.YaOptDisableDoneRestart>
+  <MLQ.YaOptDisableDoneReload>YaOpt 设置已更新，请重新加载存档生效。</MLQ.YaOptDisableDoneReload>
+  <MLQ.YaOptDisableFailed>更新 YaOpt 设置失败。</MLQ.YaOptDisableFailed>
 </LanguageData>
