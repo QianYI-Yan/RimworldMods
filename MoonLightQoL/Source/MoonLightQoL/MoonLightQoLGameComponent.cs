@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MoonLightQoL.Policies;
+using MoonLightQoL.SleepQoL;
 using MoonLightQoL.Storage;
 using RimWorld;
 using Verse;
@@ -24,11 +25,13 @@ namespace MoonLightQoL
         public int baselineOriginKind;
         public List<int> trackedZoneIds = new List<int>();
         public List<int> trackedZonePresets = new List<int>();
+        public List<PawnSleepQoLRecord> sleepQoLRecords = new List<PawnSleepQoLRecord>();
 
         public MoonLightQoLGameComponent(Game game)
         {
             StorageResetUtility.ClearGameState();
             PolicyRegenerator.ClearBaselineState();
+            SleepQoLManager.BindComponent(this);
         }
 
         public override void ExposeData()
@@ -55,6 +58,7 @@ namespace MoonLightQoL
             Scribe_Values.Look(ref baselineOriginKind, "mlqBaselineOriginKind", 0);
             Scribe_Collections.Look(ref trackedZoneIds, "mlqTrackedZoneIds", LookMode.Value);
             Scribe_Collections.Look(ref trackedZonePresets, "mlqTrackedZonePresets", LookMode.Value);
+            Scribe_Collections.Look(ref sleepQoLRecords, "mlqSleepQoLRecords", LookMode.Deep);
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
@@ -72,8 +76,11 @@ namespace MoonLightQoL
                 if (baselineReadingOriginKinds == null) baselineReadingOriginKinds = new List<int>();
                 if (trackedZoneIds == null) trackedZoneIds = new List<int>();
                 if (trackedZonePresets == null) trackedZonePresets = new List<int>();
+                if (sleepQoLRecords == null) sleepQoLRecords = new List<PawnSleepQoLRecord>();
+                sleepQoLRecords.RemoveAll(r => r == null);
                 PolicyRegenerator.ImportBaseline(this);
                 StorageResetUtility.ImportZonePresets(trackedZoneIds, trackedZonePresets);
+                SleepQoLManager.OnGameLoaded(this);
             }
         }
 
@@ -81,6 +88,7 @@ namespace MoonLightQoL
         {
             // 储存目标缓存只在一个渲染帧内复用，帧首清理避免长期持有地图对象。
             StorageResetUtility.ClearCache();
+            SleepQoLManager.GameComponentUpdate();
         }
     }
 }

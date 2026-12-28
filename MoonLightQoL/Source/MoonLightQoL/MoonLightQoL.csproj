@@ -42,6 +42,7 @@
     <Compile Include="UI\PanelManyCatsRows.cs" />
     <Compile Include="UI\PanelManyCatsCatalog.cs" />
     <Compile Include="UI\PanelNeedOverflowPage.cs" />
+    <Compile Include="UI\PanelNeedOverflowQolPage.cs" />
     <Compile Include="UI\PanelYaOptPage.cs" />
     <Compile Include="UI\Dialog_WorkshopUpdateLog.cs" />
     <Compile Include="ManyCats\ManyCatsBridge.cs" />
@@ -49,6 +50,11 @@
     <Compile Include="ManyCats\ManyCatsBridge.Actions.cs" />
     <Compile Include="ManyCats\ManyCatsAutoDiscovery.cs" />
     <Compile Include="NeedOverflow\NeedOverflowBridge.cs" />
+    <Compile Include="SleepQoL\PawnSleepQoLRecord.cs" />
+    <Compile Include="SleepQoL\SleepQoLSchedule.cs" />
+    <Compile Include="SleepQoL\SleepJobProgress.cs" />
+    <Compile Include="SleepQoL\SleepQoLManager.cs" />
+    <Compile Include="SleepQoL\Gizmo_SleepQoLCompact.cs" />
     <Compile Include="YaOpt\YaOptBridge.cs" />
     <Compile Include="YaOpt\ProjectEConstructionGuard.cs" />
     <Compile Include="YaOpt\ReplaceStuffFrameCacheGuard.cs" />
@@ -76,6 +82,7 @@
     <Compile Include="Patches\Patch_WorkshopUpdateLog.cs" />
     <Compile Include="Patches\Patch_SpaceOnlyPause.cs" />
     <Compile Include="Patches\Patch_QuitConfirmation.cs" />
+    <Compile Include="Patches\Patch_SleepQoL.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

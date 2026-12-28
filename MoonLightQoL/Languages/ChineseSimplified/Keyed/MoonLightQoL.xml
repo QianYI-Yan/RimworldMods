@@ -306,8 +306,30 @@
   <MLQ.NboMemberAllowOthers>允许其他单位</MLQ.NboMemberAllowOthers>
   <MLQ.NboDisablingRow>{0} 手动禁用列表</MLQ.NboDisablingRow>
   <MLQ.NboDisablingHint>逗号分隔的 defName，例如 Human,Thing</MLQ.NboDisablingHint>
-  <MLQ.NboQolPlaceholderTitle>QoL 功能（下一轮接入）</MLQ.NboQolPlaceholderTitle>
-  <MLQ.NboQolPlaceholderBody>智能睡眠 / 睡饱免睡线 / 单格紧凑双按钮 Gizmo / 临近睡觉防拖堂将在下一轮确定 Gizmo 按钮排布后接入；本页目前不启用任何 QoL 行为。</MLQ.NboQolPlaceholderBody>
+  <MLQ.NboQolTitle>QoL 智能睡眠</MLQ.NboQolTitle>
+  <MLQ.NboQolDesc>全局默认值用于尚未在小人底栏 Gizmo 单独设置的殖民者；单格 2×2 Gizmo 的优先级为：强制补觉 &gt; 空闲补觉 &gt; 休息目标 / 智能作息。</MLQ.NboQolDesc>
+  <MLQ.NboQolSmartSchedule>智能作息</MLQ.NboQolSmartSchedule>
+  <MLQ.NboQolSmartScheduleDesc>开：自动保证睡眠时段结束时休息值至少 100%，且刚进入工作时段时至少 75%（若单格休息目标更高，则取较大值）。</MLQ.NboQolSmartScheduleDesc>
+  <MLQ.NboQolDefaultSleepTarget>全局默认休息目标</MLQ.NboQolDefaultSleepTarget>
+  <MLQ.NboQolDefaultSleepTargetDesc>未单独设置休息目标的殖民者默认采用此值；拖到 0% 表示关闭休息目标。可在小人底栏 Gizmo 中按 25% 步进单独覆盖。</MLQ.NboQolDefaultSleepTargetDesc>
+  <MLQ.NboQolHysteresis>重睡滞回差值</MLQ.NboQolHysteresis>
+  <MLQ.NboQolHysteresisDesc>睡饱后休息值需再下降这么多，才会重新主动去睡，避免在阈值附近反复起床 / 躺下；始终按 Max(0, 当前目标 - 差值) 计算，不会倒挂。</MLQ.NboQolHysteresisDesc>
+  <MLQ.NboQolShowGizmo>底栏紧凑 Gizmo</MLQ.NboQolShowGizmo>
+  <MLQ.NboQolShowGizmoDesc>在符合条件的殖民者底栏显示单格 2×2 紧凑按钮组（75×75，四格各 36×36）。</MLQ.NboQolShowGizmoDesc>
+  <MLQ.NboQolAntiProcrastination>临睡防拖堂</MLQ.NboQolAntiProcrastination>
+  <MLQ.NboQolAntiProcrastinationDesc>仅作用于非玩家指派的自动任务：临近睡眠时若远距离 / 长耗时任务会挤占目标睡眠，则跳过新任务；进行中的自动任务完成度低于 75% 时中断去睡，达到 75% 则允许收尾。</MLQ.NboQolAntiProcrastinationDesc>
+  <MLQ.NboQolMaxOvertime>超级工程最大拖堂上限</MLQ.NboQolMaxOvertime>
+  <MLQ.NboQolMaxOvertimeDesc>0 小时表示不提供例外；大于 0 时，预计剩余时长超过 4 小时的超级工程最多可拖到入睡时刻之后的该时长，超过则仍会触发防拖堂。仅在大幅延长工期前启用。</MLQ.NboQolMaxOvertimeDesc>
+  <MLQ.NboQolOvertimeOff>不设例外</MLQ.NboQolOvertimeOff>
+  <MLQ.NboQolGizmoNote>底栏 Gizmo：左上「闲补」仅在非工作时段补觉；右上「强补」无视作息强制睡到目标后自动关闭；左下「休息」只管理睡眠时段，达到目标且够撑到时段结束即视为自由时段去工作；右下「作息」切换智能睡眠。休息值与有效上限按小人的 Need Bar Overflow 设置计算。</MLQ.NboQolGizmoNote>
+  <MLQ.SleepGizmoMaintainShort>闲补</MLQ.SleepGizmoMaintainShort>
+  <MLQ.SleepGizmoDirectShort>强补</MLQ.SleepGizmoDirectShort>
+  <MLQ.SleepGizmoSleepTargetShort>休息</MLQ.SleepGizmoSleepTargetShort>
+  <MLQ.SleepGizmoSmartShort>作息</MLQ.SleepGizmoSmartShort>
+  <MLQ.SleepGizmoMaintainTip>空闲补觉（Maintain）：当前 {0} / 上限 {1}。非工作时段低于设定值主动补觉，进入工作时段立即停止。</MLQ.SleepGizmoMaintainTip>
+  <MLQ.SleepGizmoDirectTip>强制补觉（Direct）：当前 {0} / 上限 {1}。无视作息立即睡到设定值后自动关闭，并短暂防止重入。</MLQ.SleepGizmoDirectTip>
+  <MLQ.SleepGizmoSleepTargetTip>休息目标（Sleep Target）：当前 {0} / 上限 {1}。仅管理睡眠时段；达到目标且够撑到时段结束就视为自由时段去工作。</MLQ.SleepGizmoSleepTargetTip>
+  <MLQ.SleepGizmoSmartTip>智能作息：当前 {0}。自动兜底起床 100% 与上工开局 75%。</MLQ.SleepGizmoSmartTip>
 
   <MLQ.YaOptTitle>YAOPT 兼容</MLQ.YaOptTitle>
   <MLQ.YaOptDetailTip>仅在 sz.yaopt 已启用时显示。本页提供两项低侵入运行时兼容护栏与只读冲突诊断；MoonLight QoL 绝不静默修改 YaOpt 配置，关闭某项 YaOpt 优化必须由你主动点击按钮并在弹窗中确认。Harmony 类 YaOpt 选项通常读档生效，Prepatcher 类选项需重启游戏。</MLQ.YaOptDetailTip>

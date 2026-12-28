@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using Verse;
 
 namespace MoonLightQoL
@@ -28,6 +29,14 @@ namespace MoonLightQoL
         // ── YAOPT 兼容小补丁 ──
         public bool yaoptCompatProjectEConstructionGuard = true;
         public bool yaoptCompatReplaceStuffFrameCacheGuard = true;
+
+        // ── Need Bar Overflow 页 QoL 睡眠辅助 ──
+        public bool sleepQolSmartSchedule = true;
+        public float sleepQolDefaultSleepTarget = 1f;
+        public float sleepQolHysteresis = 0.15f;
+        public bool sleepQolShowCompactGizmo = true;
+        public bool sleepQolAntiProcrastination = false;
+        public float sleepQolMaxOvertimeHours = 0f;
 
         // ── 系统通知（进程内原生 WinRT Toast）──
         public bool enableWindowsNotifications = false;
@@ -191,6 +200,15 @@ namespace MoonLightQoL
             Scribe_Values.Look(ref workshopUpdateLogSyncDescription, "workshopUpdateLogSyncDescription", false);
             Scribe_Values.Look(ref yaoptCompatProjectEConstructionGuard, "yaoptCompatProjectEConstructionGuard", true);
             Scribe_Values.Look(ref yaoptCompatReplaceStuffFrameCacheGuard, "yaoptCompatReplaceStuffFrameCacheGuard", true);
+            Scribe_Values.Look(ref sleepQolSmartSchedule, "sleepQolSmartSchedule", true);
+            Scribe_Values.Look(ref sleepQolDefaultSleepTarget, "sleepQolDefaultSleepTarget", 1f);
+            Scribe_Values.Look(ref sleepQolHysteresis, "sleepQolHysteresis", 0.15f);
+            Scribe_Values.Look(ref sleepQolShowCompactGizmo, "sleepQolShowCompactGizmo", true);
+            Scribe_Values.Look(ref sleepQolAntiProcrastination, "sleepQolAntiProcrastination", false);
+            Scribe_Values.Look(ref sleepQolMaxOvertimeHours, "sleepQolMaxOvertimeHours", 0f);
+            sleepQolDefaultSleepTarget = Mathf.Clamp(sleepQolDefaultSleepTarget, 0f, 2f);
+            sleepQolHysteresis = Mathf.Clamp(sleepQolHysteresis, 0.05f, 0.35f);
+            sleepQolMaxOvertimeHours = Mathf.Clamp(sleepQolMaxOvertimeHours, 0f, 8f);
             Scribe_Values.Look(ref enableWindowsNotifications, "enableWindowsNotifications", false);
             Scribe_Values.Look(ref notifyOnlyWhenUnfocused, "notifyOnlyWhenUnfocused", true);
             Scribe_Values.Look(ref enableLetterPush, "enableLetterPush", true);

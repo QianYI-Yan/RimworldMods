@@ -306,8 +306,30 @@
   <MLQ.NboMemberAllowOthers>Allow others</MLQ.NboMemberAllowOthers>
   <MLQ.NboDisablingRow>{0} manual disable list</MLQ.NboDisablingRow>
   <MLQ.NboDisablingHint>Comma-separated defNames, e.g. Human,Thing</MLQ.NboDisablingHint>
-  <MLQ.NboQolPlaceholderTitle>QoL Features (coming next)</MLQ.NboQolPlaceholderTitle>
-  <MLQ.NboQolPlaceholderBody>Smart sleep target calculation, satisfied-sleep thresholds, a compact single-cell dual-button gizmo, and pre-sleep task overrun prevention will be added here in the next update once the gizmo layout is finalized. No QoL behavior is active from this page yet.</MLQ.NboQolPlaceholderBody>
+  <MLQ.NboQolTitle>QoL Smart Sleep</MLQ.NboQolTitle>
+  <MLQ.NboQolDesc>Global defaults apply to colonists without a per-pawn gizmo override. Compact 2×2 gizmo priority: Direct &gt; Maintain &gt; Sleep Target / Smart Schedule.</MLQ.NboQolDesc>
+  <MLQ.NboQolSmartSchedule>Smart Schedule</MLQ.NboQolSmartSchedule>
+  <MLQ.NboQolSmartScheduleDesc>When on, guarantees at least 100% rest at sleep end and at least 75% at the start of the next Work period (the higher per-pawn sleep target wins).</MLQ.NboQolSmartScheduleDesc>
+  <MLQ.NboQolDefaultSleepTarget>Default Sleep Target</MLQ.NboQolDefaultSleepTarget>
+  <MLQ.NboQolDefaultSleepTargetDesc>Target used by colonists without a per-pawn override. Drag to 0% to disable; use the pawn gizmo to override in 25% steps.</MLQ.NboQolDefaultSleepTargetDesc>
+  <MLQ.NboQolHysteresis>Re-sleep Hysteresis</MLQ.NboQolHysteresis>
+  <MLQ.NboQolHysteresisDesc>After resting is satisfied, rest must drop by this amount before actively sleeping again, avoiding wake/sleep flapping. Always computed as Max(0, target - hysteresis).</MLQ.NboQolHysteresisDesc>
+  <MLQ.NboQolShowGizmo>Compact Pawn Gizmo</MLQ.NboQolShowGizmo>
+  <MLQ.NboQolShowGizmoDesc>Show the single-cell 2×2 compact button group (75×75, four 36×36 cells) in eligible colonists' gizmo bar.</MLQ.NboQolShowGizmoDesc>
+  <MLQ.NboQolAntiProcrastination>Pre-sleep Overrun Guard</MLQ.NboQolAntiProcrastination>
+  <MLQ.NboQolAntiProcrastinationDesc>Applies only to automatic jobs (never player-forced). Near bedtime, skips long/far new jobs that would eat target sleep; ongoing automatic jobs under 75% completion are interrupted to sleep, while jobs at 75% or more may finish.</MLQ.NboQolAntiProcrastinationDesc>
+  <MLQ.NboQolMaxOvertime>Super-project Overtime Cap</MLQ.NboQolMaxOvertime>
+  <MLQ.NboQolMaxOvertimeDesc>0 hours means no exception. When above 0, projects estimated to exceed 4 hours may run up to this long past bedtime before the guard stops or rejects them. Enable only for intentionally long projects.</MLQ.NboQolMaxOvertimeDesc>
+  <MLQ.NboQolOvertimeOff>No exception</MLQ.NboQolOvertimeOff>
+  <MLQ.NboQolGizmoNote>Pawn gizmo: top-left Maintain naps only outside Work; top-right Direct ignores the schedule and auto-clears at target; bottom-left Sleep Target manages Sleep blocks and treats satisfied rest as free time; bottom-right Smart Schedule toggles smart sleep. Values and effective caps follow Need Bar Overflow settings.</MLQ.NboQolGizmoNote>
+  <MLQ.SleepGizmoMaintainShort>Idle</MLQ.SleepGizmoMaintainShort>
+  <MLQ.SleepGizmoDirectShort>Now</MLQ.SleepGizmoDirectShort>
+  <MLQ.SleepGizmoSleepTargetShort>Sleep</MLQ.SleepGizmoSleepTargetShort>
+  <MLQ.SleepGizmoSmartShort>Smart</MLQ.SleepGizmoSmartShort>
+  <MLQ.SleepGizmoMaintainTip>Maintain (idle nap): {0} / max {1}. Naps outside Work when below target and stops immediately at Work.</MLQ.SleepGizmoMaintainTip>
+  <MLQ.SleepGizmoDirectTip>Direct (forced nap): {0} / max {1}. Ignores schedule, sleeps to target, then auto-clears with a short re-entry cooldown.</MLQ.SleepGizmoDirectTip>
+  <MLQ.SleepGizmoSleepTargetTip>Sleep Target: {0} / max {1}. Manages Sleep blocks only; reaching enough rest to last through the block grants free time.</MLQ.SleepGizmoSleepTargetTip>
+  <MLQ.SleepGizmoSmartTip>Smart Schedule: {0}. Guarantees 100% rest at sleep end and 75% at Work start.</MLQ.SleepGizmoSmartTip>
 
   <MLQ.YaOptTitle>YAOPT Compatibility</MLQ.YaOptTitle>
   <MLQ.YaOptDetailTip>Shown only while sz.yaopt is active. This page provides two low-invasive runtime compatibility guards and read-only conflict diagnostics. MoonLight QoL never silently modifies YaOpt configuration; disabling a YaOpt option requires pressing a button here and confirming the dialog. Harmony-based YaOpt options usually take effect after reloading a save, while Prepatcher-backed options require restarting the game.</MLQ.YaOptDetailTip>

@@ -88,7 +88,7 @@ namespace MoonLightQoL.UI
             }
             else
             {
-                DrawNboQolPlaceholder(body);
+                DrawNboQolPage(body);
             }
         }
 
@@ -758,19 +758,5 @@ namespace MoonLightQoL.UI
             return Mathf.Max(0f, Mathf.Round(value * 100f) / 100f);
         }
 
-        private void DrawNboQolPlaceholder(Rect body)
-        {
-            float y = body.y;
-            Rect card = new Rect(body.x, y, body.width, Mathf.Min(190f, Mathf.Max(120f, body.height)));
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
-            float pad = 20f;
-            float innerWidth = Mathf.Max(60f, card.width - pad * 2f);
-            float cy = card.y + pad;
-            UiText.DrawSectionTitle(new Rect(card.x + pad, cy, innerWidth, 28f), "MLQ.NboQolPlaceholderTitle".Translate());
-            cy += 34f;
-            string text = "MLQ.NboQolPlaceholderBody".Translate();
-            float h = UiText.CalcCaptionHeight(text, innerWidth);
-            UiText.DrawWrappedCaption(new Rect(card.x + pad, cy, innerWidth, h), text);
-        }
     }
 }

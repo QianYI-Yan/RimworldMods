@@ -1,9 +1,9 @@
 # MoonLight QoL
 
-MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与自定义创意工坊更新日志、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
+MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与自定义创意工坊更新日志、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页（含 QoL 智能睡眠与单格紧凑 Gizmo / 临睡防拖堂）与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.9
+- 模组版本：0.7.10
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -110,7 +110,15 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 安装并启用 `AmCh.NeedBarOverflow` 时，面板动态显示「Need Bar Overflow / Need Bar Overflow 设置」导航页（未安装时整页隐藏，零硬依赖反射桥接 `NeedOverflow/NeedOverflowBridge.cs`）。页内提供两个子页签：
 
 - **NBO 设置**：左侧分类列表 + 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部按钮栏 + 详情），包含 5 类：溢出上限（`Setting_Common.overflow`，按原始值编码：`raw >= 0` 启用且等级 `lvl = raw`，`raw < 0` 禁用且 `lvl = -raw - 1`）、食物设置（`Setting_Food+OverflowStats_Food` 前 5 项：OverflowBonus / DisableEating / NonHumanMult / GourmandMult / ShowHediffLvl；写入时克隆替换静态数组引用，避免原地修改共享默认数组 `dfltStats`；`HealthStats` 二维表首版只读折叠）、速率修正（`OverflowStats_DrainGain<Need_Rest / Need_Joy / Need_KillThirst>` 的 FastDrain / SlowGain）、成员范围（`ChecksByType.membershipSetting` 12 项，Biotech 等项按运行时条件显隐）与手动禁用（`ManualConfig.disablingDefs_str` 4 类，修改后调用 `ManualConfig.ParseDisablingDefs()`）。
-- **QoL**：本轮为简洁占位说明卡（智能睡眠 / 睡饱免睡线 / 单格紧凑 Gizmo / 防拖堂将在下一轮接入）。
+- **QoL**：智能睡眠全局设置 + 单格 2×2 紧凑 Gizmo（75×75，四格各 36×36、间距 3px）：
+  - 左上「闲补（Maintain）」：非 `Work` 时段（Anything / Joy / Sleep）低于设定值主动补觉，进入工作时段立即停止，不占工作时段；
+  - 右上「强补（Direct）」：无视作息强制睡到设定值后自动关闭，并带短暂防重入冷却；优先级最高；
+  - 左下「休息（Sleep Target）」：只管理 `Sleep` 时段，低于目标主动去睡；达到目标且够撑到时段结束即视为自由时段（`Anything`）继续干活，白天自由时段不主动补觉；
+  - 右下「作息（Smart Schedule）」：自动兜底起床（`Sleep` 结束）≥100% 且刚进入 `Work` 时 ≥75%，若左下休息目标更高则取两者较大值；
+  - 目标选项为关闭或从 50% 起按 25% 步进到该小人 NBO 有效上限，非 25% 整数倍末尾补精确上限；按 `pawn.thingIDNumber` 持久化到 `MoonLightQoLGameComponent`，读档清理失效条目；数值统一读取 `Need_Rest.CurLevel` 绝对量与逐人 NBO 有效上限（含 `SlowGain` 恢复 / `FastDrain` 消耗预测），状态机为 `Idle / SeekingBed / Sleeping / Satisfied` 并绑定当前连续 `Sleep` 窗口，重睡滞回按 `Max(0, 目标 - 差值)` 计算；
+  - 全局设置：智能作息（默认开）、全局默认休息目标（默认 100%）、重睡滞回（默认 15%）、底栏紧凑 Gizmo 显示（默认开）、临睡防拖堂（默认关，附可选超级工程最大允许拖堂上限，默认 0=不设例外）；
+  - 临睡防拖堂仅处理 `!job.playerForced` 自动任务：按真实剩余睡眠时间（`estimatedBedTick = now + 剩余任务 + 到床边躺下 + 恢复所需` 并含 NBO `SlowGain` 预测）判断，未接新活跳过；进行中自动任务完成度 `<75%` 中断去睡、`≥75%` 允许收尾；正向 `IJobProgressProvider` 注册表覆盖 `DoBill`（医疗豁免）、`Frame`、采矿、砍树 / 收割、播种，未知第三方 Driver 及战斗 / 救援 / 仪式 / 已拿货搬运默认豁免；`JobGiver_Work.TryIssueJobPackage` 拒绝新任务时对未启动新 Job 返还 Job 池并加短冷却；
+  - Harmony 挂点优先 Postfix `RestUtility.WakeThreshold` / `FallAsleepMaxLevel` 并辅以 `ShouldWakeUp` / `CanFallAsleep` 后置修正，Postfix `JobGiver_GetRest` / `JobGiver_Work` 优先级与任务生成、`Pawn_JobTracker.JobTrackerTick` 中断检查与 `Pawn.GetGizmos` 追加 Gizmo；**不** Transpile `Toils_LayDown.LayDown`，**不**改全局 `Pawn_TimetableTracker.CurrentAssignment`，仅决策层映射有效作息。
 
 写入防抖约 400ms（切页签 / 关闭面板时强制 flush），提交顺序为 `ParseDisablingDefs`（如有改动）→ `Cache.CanOverflow_Clear()` → `NeedBarOverflow.ModInstance.WriteSettings()`（不可用时回退 `PatchApplier.ApplyPatches()`）；不在拖动滑条时逐帧调用 `ApplyPatches()`。页面只读浏览不会修改 NBO 配置。
 
@@ -158,7 +166,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 「默认方案」页：顶部标题 + 刷新 / 全选 / 全不选工具栏；5 张指标卡（总计 + 四类数量）；可滚动分类卡片网格（宽屏双列、窄屏单列，跨阈值时平滑过渡）；每张卡片内的方案条目以**子列表项目块**呈现（36px 高、8px 间距、圆角块背景）：左侧复选框 + 方案名称，右侧以低可视度标明添加该方案的来源 mod 与数据来源（新获取 / 存档旧数据 / 存档基线 / 旧版基线 / 默认模板）；项目块按「名称 + 来源」文字长度动态计算宽度并自动换行，面板过宽时自动多列排布，过长文本自动省略；底部固定操作栏显示已选数量、状态 / 结果提示与「插入所选方案」「插入全部方案」按钮。逐条、分类「全选 / 清空」与全局「全选 / 全不选」均已生效。
   - 「储物设置」页：大屏双卡片布局（左侧开关与状态卡、右侧使用说明 + 指令预览卡），窄屏自动堆叠，跨阈值时平滑过渡。
   - 「功能开关」页：顶部「常规功能」/「Mod 上传优化」两个子页签（`PanelSubTabs.cs` 统一上滑下划线 / 平滑指示条），常规页含界面动画（3 档速度分段滑块：舒缓 / 标准 / 轻快）、Alt+F4 退出二次确认、禁用伪翻译、空格仅暂停；上传页含强制上传按钮、跳过上传确认等待与自定义更新日志；卡片按宽度响应式排列（< 760 单列、≥ 760 双列、≥ 1450 四列），每张卡片的说明文字以次要样式（Tiny + `OnSurfaceVariant`）常显。
-  - 「Need Bar Overflow」页：顶部「NBO 设置」/「QoL」子页签；NBO 设置使用左侧分类列表 + 右侧详情 Master-Detail（窄窗折叠为顶部按钮栏），QoL 为占位说明卡；「YAOPT Compatibility」页：补丁开关卡 + 可滚动冲突诊断与建议卡；页面布局复用 `UiKit` 与 `UiFlowLayout` / `UiText` / `UiWidgets`，不引入额外风格分支。
+  - 「Need Bar Overflow」页：顶部「NBO 设置」/「QoL」子页签；NBO 设置使用左侧分类列表 + 右侧详情 Master-Detail（窄窗折叠为顶部按钮栏），QoL 为可滚动全局设置页（智能作息 / 默认休息目标 / 重睡滞回 / 紧凑 Gizmo / 临睡防拖堂及可选最大拖堂上限）；「YAOPT Compatibility」页：补丁开关卡 + 可滚动冲突诊断与建议卡；页面布局复用 `UiKit` 与 `UiFlowLayout` / `UiText` / `UiWidgets`，不引入额外风格分支。
   - 「系统通知」页：大屏双列卡片（常规 / 推送范围 / 通知合并 + 信件类型 / 消息类型 / 实用操作），窄屏自动单列；开关行使用主题化表面块 + Tiny 说明，合并窗口为 4 档分段滑块，操作卡提供测试通知 / 恢复默认与状态提示。
   - 「好多猫工具箱」页：顶部一键启用全部功能按钮（需主题化二次确认对话框）+ 4 个页签（战斗 / 便捷 / DLC / 额外功能）+ 可滚动设置卡片（开关、滑条、输入框、循环按钮、颜色列表、对话框入口按钮）；卡片按内容宽度响应式排布（< 760 单列、≥ 760 双列、更宽时按最小列宽 400 自动 3/4/5/6 列），每项设置的 tooltip 说明以次要样式在控件下方最多常显 2 行（超长截断并追加 `...`，悬停整张卡片查看完整说明），分组标题 / 说明文字 / 颜色列表横跨整行；自动识别的未来新增设置会出现在对应页签底部。
   - **字号层级**：页面主标题、指标条统计数字与弹窗标题为 `GameFont.Medium`；卡片 / 分组标题、开关与控件标签、按钮文字、输入框内容为 `GameFont.Small`；页面副标题摘要、控件次要说明、卡片底部备注、方案来源角标、搜索命中数与空状态提示为 `GameFont.Tiny` + `OnSurfaceVariant`。各页顶部固定区域只保留一句简短摘要，完整说明通过标题右侧紧凑的「?」信息徽章悬停 Tooltip 查看（`MLQ.*DetailTip`）。
@@ -251,7 +259,8 @@ MoonLightQoL/
   │     │  ├─ PanelStoragePage.cs          储物设置页（开关 / 说明 / 指令预览卡）
   │     │  ├─ PanelFeaturesPage.cs         功能开关页（常规功能 / Mod 上传优化双子页签）
   │     │  ├─ PanelNotificationsPage.cs    系统通知页（常规 / 推送范围 / 合并窗口 / 类型筛选 / 测试与恢复默认）
-  │     │  ├─ PanelNeedOverflowPage.cs     Need Bar Overflow 设置页（Master-Detail 分类列表 + QoL 占位）
+  │     │  ├─ PanelNeedOverflowPage.cs     Need Bar Overflow 设置页（Master-Detail 分类列表）
+  │     │  ├─ PanelNeedOverflowQolPage.cs  Need Bar Overflow · QoL 智能睡眠全局设置页
   │     │  ├─ PanelYaOptPage.cs            YAOPT 兼容页（兼容补丁开关 + 只读冲突诊断）
   │     │  ├─ Dialog_WorkshopUpdateLog.cs  自定义创意工坊更新日志弹窗（多行输入 / 同步介绍勾选 / 超限警告）
   │     │  ├─ PanelManyCatsPage.cs         好多猫页外壳（页签滑动下划线 / 搜索 / 布局 / 按钮）
@@ -277,12 +286,18 @@ MoonLightQoL/
   │     ├─ Storage/
   │     │  └─ StorageResetUtility.cs       储物目标收集 / 默认设定重置 / 指令
   │     ├─ NeedOverflow/
-  │     │  └─ NeedOverflowBridge.cs        AmCh.NeedBarOverflow 零硬依赖反射桥（读取 / 防抖提交 / 静态数组替换）
+  │     │  └─ NeedOverflowBridge.cs        AmCh.NeedBarOverflow 零硬依赖反射桥（读取 / 防抖提交 / 静态数组替换 / 睡眠上限读取）
+  │     ├─ SleepQoL/
+  │     │  ├─ PawnSleepQoLRecord.cs        按 pawnId 持久化的睡眠目标 / 覆盖设置记录
+  │     │  ├─ SleepQoLSchedule.cs          本地时间窗 / 睡眠窗口 / 真实休息消耗与恢复预测
+  │     │  ├─ SleepJobProgress.cs          正向任务进度提供器（Frame / 采矿 / 植物 / DoBill，医疗豁免）
+  │     │  ├─ SleepQoLManager.cs           4 态状态机 / 阈值与优先级决策 / 临睡防拖堂 / Gizmo 交互
+  │     │  └─ Gizmo_SleepQoLCompact.cs     单格 2×2 紧凑 Gizmo（75×75，四格 36×36）
   │     ├─ YaOpt/
   │     │  ├─ YaOptBridge.cs               sz.yaopt 反射桥（只读诊断 / 确认后写设置）
   │     │  ├─ ProjectEConstructionGuard.cs ProjectE 凝聚器供料兼容护栏
   │     │  └─ ReplaceStuffFrameCacheGuard.cs ReplaceStuff × FrameWorkToBuildCache 旁路护栏
-  │     └─ Patches/                        13 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、功能开关、更新日志与 Alt+F4 退出确认等）
+  │     └─ Patches/                        14 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、功能开关、更新日志、Alt+F4 退出确认与 QoL 智能睡眠等）
   ├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
   ├─ README.md
   └─ _AIcoding/

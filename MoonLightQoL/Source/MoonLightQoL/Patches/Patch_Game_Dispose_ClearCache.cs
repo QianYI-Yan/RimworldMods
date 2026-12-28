@@ -17,6 +17,7 @@ namespace MoonLightQoL.Patches
             NotificationCenter.CancelPending();
             QuitConfirmationGuard.Reset();
             MoonLightQoL.NeedOverflow.NeedOverflowBridge.FlushPendingSaves(force: true);
+            MoonLightQoL.SleepQoL.SleepQoLManager.ClearRuntime();
             WorkshopUpdateLogGuard.Reset();
         }
     }

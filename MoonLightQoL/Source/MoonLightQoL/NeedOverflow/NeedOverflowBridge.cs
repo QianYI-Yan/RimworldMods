@@ -47,6 +47,8 @@ namespace MoonLightQoL.NeedOverflow
         private static Type disableTypeEnum;
         private static Type cacheType;
         private static Type patchApplierType;
+        private static Type curLevelPatchType;
+        private static Type disableCommonType;
 
         private static FieldInfo overflowField;
         private static FieldInfo foodStatsField;
@@ -61,6 +63,8 @@ namespace MoonLightQoL.NeedOverflow
         private static MethodInfo parseDisablingDefsMethod;
         private static MethodInfo clearCacheMethod;
         private static MethodInfo applyPatchesMethod;
+        private static MethodInfo adjustedMaxLevelMethod;
+        private static MethodInfo canOverflowMethod;
 
         private static bool snapshotLoaded;
         private static bool snapshotWarningLogged;
@@ -196,6 +200,26 @@ namespace MoonLightQoL.NeedOverflow
                 disableTypeEnum = FindType("NeedBarOverflow.DisableNeedOverflow.StatName_DisableType");
                 cacheType = FindType("NeedBarOverflow.DisableNeedOverflow.Cache");
                 patchApplierType = FindType("NeedBarOverflow.Patches.PatchApplier");
+                curLevelPatchType = FindType("NeedBarOverflow.Patches.Need_CurLevel");
+                disableCommonType = FindType("NeedBarOverflow.DisableNeedOverflow.Common");
+                if (curLevelPatchType != null)
+                {
+                    adjustedMaxLevelMethod = curLevelPatchType.GetMethod(
+                        "Adjusted_MaxLevel",
+                        StaticAny,
+                        null,
+                        new[] { typeof(Need) },
+                        null);
+                }
+                if (disableCommonType != null)
+                {
+                    canOverflowMethod = disableCommonType.GetMethod(
+                        "CanOverflow",
+                        StaticAny,
+                        null,
+                        new[] { typeof(Need) },
+                        null);
+                }
 
                 overflowField = commonType.GetField("overflow", StaticAny);
                 setOverflowMethod = commonType.GetMethod("SetOverflow", StaticAny, null, new[] { typeof(Type), typeof(float) }, null);
@@ -615,6 +639,87 @@ namespace MoonLightQoL.NeedOverflow
                     return false;
                 }
             }
+        }
+
+        // ── 供睡眠 QoL 使用的只读数值接口（不写入 NBO 设置）──
+        public static float GetEffectiveMaxLevel(Need need)
+        {
+            if (need == null)
+            {
+                return 1f;
+            }
+            EnsureLoaded();
+            if (!available)
+            {
+                return need.MaxLevel;
+            }
+            if (adjustedMaxLevelMethod != null)
+            {
+                try
+                {
+                    if (adjustedMaxLevelMethod.Invoke(null, new object[] { need }) is float adjusted
+                        && !float.IsNaN(adjusted)
+                        && !float.IsInfinity(adjusted))
+                    {
+                        return Mathf.Max(0.001f, adjusted);
+                    }
+                }
+                catch (Exception)
+                {
+                    // fall through to local calculation
+                }
+            }
+            float raw = GetOverflowRaw(need.GetType());
+            if (raw > 0f)
+            {
+                bool canOverflow = true;
+                if (canOverflowMethod != null)
+                {
+                    try
+                    {
+                        canOverflow = (bool)canOverflowMethod.Invoke(null, new object[] { need });
+                    }
+                    catch (Exception)
+                    {
+                        canOverflow = true;
+                    }
+                }
+                if (canOverflow)
+                {
+                    return Mathf.Max(0.001f, need.MaxLevel * raw);
+                }
+            }
+            return Mathf.Max(0.001f, need.MaxLevel);
+        }
+
+        private static float GetRestDrainGainMultiplier(int statIndex)
+        {
+            EnsureSnapshot();
+            if (workingDrainStats[0] == null || statIndex < 0 || statIndex >= workingDrainStats[0].Length)
+            {
+                return 0f;
+            }
+            float raw = workingDrainStats[0][statIndex];
+            DecodeBoolValue(raw, out bool enabled, out float level);
+            if (!enabled || level <= 0f)
+            {
+                return 0f;
+            }
+            if (GetOverflowRaw(typeof(Need_Rest)) <= 0f)
+            {
+                return 0f;
+            }
+            return level;
+        }
+
+        public static float GetRestFastDrainMultiplier()
+        {
+            return GetRestDrainGainMultiplier(0);
+        }
+
+        public static float GetRestSlowGainMultiplier()
+        {
+            return GetRestDrainGainMultiplier(1);
         }
 
         public static float[,] GetHealthStatsReadOnlyCopy()

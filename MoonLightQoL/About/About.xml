@@ -5,7 +5,7 @@
   <packageId>yintx.deepseek.moonlightqol</packageId>
   <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
   <modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>
-  <modVersion>0.7.9</modVersion>
+  <modVersion>0.7.10</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -27,7 +27,7 @@
 面板「系统通知」页可将游戏内信件（Letter）与消息（Message）实时推送到 Windows 通知中心。完全通过 RimWorld 进程内原生 WinRT COM 发送 Toast：不需要额外 .exe、WinRT SDK DLL 或命名管道，非 Windows 平台静默跳过、不报错。支持信件锚点合并先行伴随消息（500ms 消息缓冲 + 可配置合并窗口 0/1/2/5 秒）、可选 200ms 短时去重、仅游戏窗口失焦时推送、按信件 / 消息类型细分筛选；正文自动剥离富文本标签、压缩连续空行并去除与标题重复的首行；Toast 采用标题 / 正文 / 来源元信息（含当前殖民地名称）三段式结构，最终 XML 严格限制在 UTF-8 4200 字节以内；可选「仅重大威胁发声」（普通通知静音，重大威胁保留默认提示音）。页面提供「发送测试通知」与「恢复默认设置」（主题化二次确认），通知设置持久化在 ModSettings 中，不写入存档。
 
 [b]6. Need Bar Overflow 设置（可选）[/b]
-安装并启用 AmCh.NeedBarOverflow 后，面板动态显示「Need Bar Overflow」页（未安装时整页隐藏，零硬依赖反射桥接）。页内提供「NBO 设置」与「QoL」两个子页签（QoL 本轮为占位说明，智能睡眠与单格双按钮 Gizmo 等功能后续接入）。「NBO 设置」采用左侧分类列表 + 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部按钮栏 + 详情）：溢出上限（按原始值编码支持启用 / 禁用与等级）、食物设置（前 5 项设置；写入时克隆替换静态数组引用，避免原地污染共享默认数组 dfltStats；HealthStats 矩阵首版只读折叠）、速率修正（Need_Rest / Need_Joy / Need_KillThirst 的 FastDrain / SlowGain）、成员范围（12 项，按 Biotech 等运行时条件显隐）与手动禁用（4 类字符串，修改后调用 ParseDisablingDefs）。设置写入带 400ms 防抖（切页签或关闭面板时强制 flush）：ParseDisablingDefs（如有改动）→ Cache.CanOverflow_Clear() → NeedBarOverflow.ModInstance.WriteSettings()，不在拖动滑条时逐帧调用 ApplyPatches()。
+安装并启用 AmCh.NeedBarOverflow 后，面板动态显示「Need Bar Overflow」页（未安装时整页隐藏，零硬依赖反射桥接）。页内提供「NBO 设置」与「QoL」两个子页签。「NBO 设置」采用左侧分类列表 + 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部按钮栏 + 详情）：溢出上限（按原始值编码支持启用 / 禁用与等级）、食物设置（前 5 项设置；写入时克隆替换静态数组引用，避免原地污染共享默认数组 dfltStats；HealthStats 矩阵首版只读折叠）、速率修正（Need_Rest / Need_Joy / Need_KillThirst 的 FastDrain / SlowGain）、成员范围（12 项，按 Biotech 等运行时条件显隐）与手动禁用（4 类字符串，修改后调用 ParseDisablingDefs）。设置写入带 400ms 防抖（切页签或关闭面板时强制 flush）：ParseDisablingDefs（如有改动）→ Cache.CanOverflow_Clear() → NeedBarOverflow.ModInstance.WriteSettings()，不在拖动滑条时逐帧调用 ApplyPatches()。「QoL」子页签提供智能睡眠全局设置与单格 2×2 紧凑 Gizmo（75×75，四格各 36×36、间距 3px）：左上「闲补」仅非工作时段主动补觉（一进工作时段即停）；右上「强补」无视作息强制睡到目标后自动关闭并带短暂防重入冷却；左下「休息」只管理睡眠时段并在达到目标且够撑到时段结束视为自由时段；右下「作息」切换智能作息（自动兜底睡眠结束 ≥100% 且上工开局 ≥75%，与更高休息目标取较大值）。目标选项为关闭或从 50% 起按 25% 步进到该小人 NBO 有效上限并在末尾补精确上限；读取 Need_Rest.CurLevel 绝对量与逐人 NBO 有效上限（含 SlowGain 恢复预测与 FastDrain 消耗预测），按 pawn.thingIDNumber 随存档持久化并在读档清理失效条目。全局设置含智能作息（默认开）、默认休息目标（默认 100%）、重睡滞回（默认 15%，按 Max(0, 目标 - 差值) 计算）与底栏 Gizmo 显示（默认开）。可选「临睡防拖堂」（默认关）只作用于非玩家指派自动任务：用真实剩余睡眠时间判断是否会挤占目标睡眠，未接新活跳过，进行中自动任务完成度低于 75% 时中断去睡、达到 75% 则允许收尾；未知第三方 Driver、医疗 DoBill、战斗 / 救援 / 仪式 / 已拿货搬运默认豁免；支持可选超级工程最大拖堂上限。底层通过 RestUtility.WakeThreshold / FallAsleepMaxLevel 与 ShouldWakeUp / CanFallAsleep 后置修正、JobGiver_GetRest / JobGiver_Work 优先级与任务拦截及 Pawn.GetGizmos 接入，不 Transpile Toils_LayDown.LayDown，不改全局 CurrentAssignment。
 
 [b]7. YAOPT 兼容（可选）[/b]
 安装并启用 sz.yaopt 后，面板动态显示「YAOPT Compatibility」页（未安装时整页隐藏，零硬依赖反射桥接，绝不静默修改 YaOpt 配置）。提供两项低侵入兼容补丁（各自独立开关、版本 / 签名探测与失败自动降级，不写额外 Tick / IL 改写）：ProjectEConstructionGuard（仅在加载 Natsuki.ProjectE 时生效，收紧 EnergyCondenser 建造供料的接触格可达性并保证扫描阶段不提前生成材料、单一供料所有权）；ReplaceStuffFrameCacheGuard（仅在加载 Memegoddess.ReplaceStuff 时生效，让受 ReplaceStuff 影响的特殊 Frame 同时旁路 YaOpt OptFrameWorkToBuildCache 的读与写，避免特殊 Frame 污染普通缓存；探测不到稳定挂点时降级并提示手动关闭该选项）。页面下方提供只读冲突诊断与建议（一键复制诊断信息），并对 ProjectE TimeWatch、AccelerationTorch、NeedBarOverflow 的已知冲突给出保守规避项；如需写入关闭 YaOpt 选项，必须由用户点击按钮并在二次确认框确认后写入，明确提示 Harmony 项读档生效 / Prepatcher 项需重启游戏。
