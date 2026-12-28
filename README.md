@@ -33,3 +33,4 @@ RimWorld 模组项目合集，包含多款模组的简体中文汉化、Bug 修�
 ---
 
 本项目采用 CC BY-NC-SA 4.0 协议授权，详情请参阅 [LICENSE](./LICENSE) 文件。
+禁止 [好多猫工具箱](https://steamcommunity.com/sharedfiles/filedetails/?id=3778567759) [相关作者](https://steamcommunity.com/profiles/76561198843154512) 使用
