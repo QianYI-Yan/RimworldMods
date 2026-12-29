@@ -7,6 +7,7 @@
 - 只有用户显式触发「插入所选 / 全部方案」「初始化储存设定」或切换设置后，才允许对明确解析到有效数据的目标写入；多目标操作按目标隔离，失败 / 跳过目标保持原样。
 - 基线捕获只读取 / 复制自身所需数据（存入本模组自己的 GameComponent）；捕获失败不得写入伪造空基线、不得清空已有基线或修改原方案。
 - **UiKit 归置规定（0.7.11 起）**：凡是跨页面可复用的 UI 控件、导航容器、菜单与布局原语（二级子页签 `UiSubTabs`、Master-Detail 分类导航 `UiMasterDetailNav`、可输入数值滑条 `UiWidgets.SliderWithInput`、主题化下拉选单 `UiMenuWindow`、流式 / 均衡推容布局 `UiFlowLayout` 等），一律放进零业务依赖的 `Source/MoonLightQoL/UiKit/`（方便以后独立出 `uikit-lib`），不得留在业务页面或业务层，也不得在 UiKit 中引用任何业务命名空间。
+- **文档编写底线**：`About.xml` 的 `<description>` 严格面向 Steam 玩家，控制在 2,500 字符以内，禁止追加「`0.7.xx 更新`」版本流水账、内部类名、Harmony 补丁名与实现细节（版本更新日志仅通过 Steam Change Note、提交记录与 `_AIcoding/_notes.md` 记录）；`README.md` 保持精炼并与当前代码 100% 一致，禁止把开发笔记全文粘贴进 `README.md`。
 
 ## 项目信息
 
