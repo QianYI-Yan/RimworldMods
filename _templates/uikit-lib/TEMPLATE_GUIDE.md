@@ -63,8 +63,8 @@ UiKit/
 float value = UiWidgets.SliderWithInput(
     rect, current, min, max,
     sliderId, fieldId,
-    format: v => v.ToString("0.00"),
-    parse: (text, fallback) => float.TryParse(text, out var v) ? v : fallback,
+    formatter: v => v.ToString("0.00"),
+    parser: (text, fallback) => float.TryParse(text, out var v) ? v : fallback,
     step: 0.05f);
 ```
 滑条变化时主动退焦并刷新输入框文本；输入框非法值显示红框校验态，回车提交；`fieldId` 同时用于焦点控件名与输入框动画 ID（渲染器使用 `1500000 + fieldId * 4`）。
