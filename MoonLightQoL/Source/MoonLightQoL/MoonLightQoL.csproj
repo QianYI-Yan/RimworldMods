@@ -26,6 +26,9 @@
     <Compile Include="UiKit\Core\UiMasterDetailNav.cs" />
     <Compile Include="UiKit\Core\UiSliderWithInput.cs" />
     <Compile Include="UiKit\Core\UiMenuWindow.cs" />
+    <Compile Include="UiKit\Core\UiDialogBase.cs" />
+    <Compile Include="UiKit\Core\UiAccordionCard.cs" />
+    <Compile Include="UiKit\Core\UiSettingsRows.cs" />
     <Compile Include="UiKit\Core\Dialog_UiConfirm.cs" />
     <Compile Include="UiKit\Styles\Material3\Material3Theme.cs" />
     <Compile Include="UiKit\Styles\Material3\Material3Renderer.cs" />

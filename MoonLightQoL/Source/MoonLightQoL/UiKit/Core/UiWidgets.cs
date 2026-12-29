@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Verse;
 
@@ -41,9 +42,19 @@ namespace MoonLightQoL.UiKit.Core
             UiTheme.Renderer.DrawCard(rect, surfaceColor, radius);
         }
 
+        public static void DrawCard(Rect rect, Color surfaceColor)
+        {
+            UiTheme.Renderer.DrawCard(rect, surfaceColor, UiTheme.CardCornerRadius);
+        }
+
         public static void DrawSurfaceTile(Rect rect, Color surfaceColor, float radius)
         {
             UiTheme.Renderer.DrawSurfaceTile(rect, surfaceColor, radius);
+        }
+
+        public static void DrawSurfaceTile(Rect rect, Color surfaceColor)
+        {
+            UiTheme.Renderer.DrawSurfaceTile(rect, surfaceColor, UiTheme.ControlCornerRadius);
         }
 
         public static void DrawInteractiveHover(Rect rect, float radius, float hover, float pressed)
@@ -143,32 +154,65 @@ namespace MoonLightQoL.UiKit.Core
             return "UiTextField" + fieldId;
         }
 
-        public static string TextField(Rect rect, string text, int fieldId, bool valid, string hint = null)
+        private sealed class MultilineScrollState
+        {
+            public Vector2 Scroll;
+            public float LastUsedRealtime;
+        }
+
+        private static readonly Dictionary<int, MultilineScrollState> MultilineScrollStates = new Dictionary<int, MultilineScrollState>();
+
+        private static void HandleFocusInteractions(Rect rect, string controlName, ref bool focused)
+        {
+            if (Event.current == null)
+            {
+                return;
+            }
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
+            {
+                if (Mouse.IsOver(rect))
+                {
+                    GUI.FocusControl(controlName);
+                    focused = true;
+                }
+                else if (focused)
+                {
+                    GUI.FocusControl(string.Empty);
+                    focused = false;
+                }
+            }
+            else if (focused && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
+            {
+                GUI.FocusControl(string.Empty);
+                Event.current.Use();
+                focused = false;
+            }
+        }
+
+        public static string TextField(Rect rect, string text, int fieldId, bool valid, string hint = null, float horizontalPadding = 10f, bool alignRight = false)
         {
             string controlName = TextFieldControlName(fieldId);
-
-            // 点击聚焦（聚焦后原生控件才接收键盘输入 / 显示光标）
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect))
-            {
-                GUI.FocusControl(controlName);
-            }
             bool focused = GUI.GetNameOfFocusedControl() == controlName;
+            HandleFocusInteractions(rect, controlName, ref focused);
             UiTheme.Renderer.DrawTextFieldFrame(rect, focused, valid, fieldId);
 
             GUI.SetNextControlName(controlName);
+            float padX = Mathf.Max(0f, horizontalPadding);
+            Rect textRect = new Rect(rect.x + padX, rect.y, Mathf.Max(1f, rect.width - padX * 2f), rect.height);
+            GUIStyle style = UiDrawPrimitives.GetTransparentTextFieldStyle(alignRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
             GameFont oldFont = Text.Font;
-            Text.Font = GameFont.Small;   // 让 GUI.skin.font 使用游戏字体
-            string result = GUI.TextField(rect.ContractedBy(8f), text, UiDrawPrimitives.GetTransparentTextFieldStyle());
+            Text.Font = GameFont.Small;
+            string result = GUI.TextField(textRect, text ?? string.Empty, style);
             Text.Font = oldFont;
             if (!focused && string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(hint))
             {
                 Color hintColor = UiTheme.OnSurfaceVariant;
                 hintColor.a *= 0.75f;
                 UiText.DrawLabelEllipsized(
-                    new Rect(rect.x + 9f, rect.y, Mathf.Max(1f, rect.width - 18f), rect.height),
+                    textRect,
                     hint,
                     hintColor,
-                    TextAnchor.MiddleLeft,
+                    alignRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
                     GameFont.Small);
             }
             return result;
@@ -177,82 +221,83 @@ namespace MoonLightQoL.UiKit.Core
         public static string MultilineTextField(Rect rect, string text, int fieldId, bool valid, string hint = null)
         {
             string controlName = TextFieldControlName(fieldId);
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect))
-            {
-                GUI.FocusControl(controlName);
-            }
             bool focused = GUI.GetNameOfFocusedControl() == controlName;
+            HandleFocusInteractions(rect, controlName, ref focused);
             UiTheme.Renderer.DrawTextFieldFrame(rect, focused, valid, fieldId);
 
             GUI.SetNextControlName(controlName);
+            const float padX = 10f;
+            const float padY = 8f;
+            Rect textRect = new Rect(rect.x + padX, rect.y + padY, Mathf.Max(1f, rect.width - padX * 2f), Mathf.Max(1f, rect.height - padY * 2f));
+            GUIStyle style = UiDrawPrimitives.GetTransparentTextAreaStyle();
+            string value = text ?? string.Empty;
+            float wrapWidth = Mathf.Max(10f, textRect.width - 6f);
+            float contentHeight = Mathf.Max(textRect.height, style.CalcHeight(new GUIContent(value), wrapWidth) + 2f);
             GameFont oldFont = Text.Font;
             Text.Font = GameFont.Small;
-            // 基于原生 Text.CurTextAreaStyle 克隆：保留 Waylith 的输入 / 光标 / 中文输入法行为，只去掉灰底并统一主题文字色。
-            GUIStyle areaStyle = GetTransparentNativeTextAreaStyle();
-            string result = GUI.TextArea(rect.ContractedBy(8f), text ?? string.Empty, areaStyle);
+            string result;
+            if (contentHeight <= textRect.height + 0.5f)
+            {
+                result = GUI.TextArea(textRect, value, style);
+                if (MultilineScrollStates.TryGetValue(fieldId, out MultilineScrollState resetState))
+                {
+                    resetState.Scroll = Vector2.zero;
+                    resetState.LastUsedRealtime = Time.realtimeSinceStartup;
+                }
+            }
+            else
+            {
+                if (!MultilineScrollStates.TryGetValue(fieldId, out MultilineScrollState state))
+                {
+                    state = new MultilineScrollState();
+                    MultilineScrollStates[fieldId] = state;
+                }
+                state.LastUsedRealtime = Time.realtimeSinceStartup;
+                float maxScroll = Mathf.Max(0f, contentHeight - textRect.height);
+                Vector2 scroll = state.Scroll;
+                scroll.x = 0f;
+                scroll.y = Mathf.Clamp(scroll.y, 0f, maxScroll);
+                int scrollId = 890000 + (fieldId & 0x7FFF);
+                float textWidth = Mathf.Max(10f, textRect.width - 6f);
+                BeginScrollView(textRect, ref scroll, new Rect(0f, 0f, textRect.width, contentHeight), scrollId);
+                try
+                {
+                    result = GUI.TextArea(new Rect(0f, 0f, textWidth, contentHeight), value, style);
+                }
+                finally
+                {
+                    EndScrollView(textRect, ref scroll, contentHeight, scrollId, 4f);
+                }
+                state.Scroll = scroll;
+                if (MultilineScrollStates.Count > 64)
+                {
+                    PruneMultilineScrollStates();
+                }
+            }
             Text.Font = oldFont;
             if (!focused && string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(hint))
             {
                 Color hintColor = UiTheme.OnSurfaceVariant;
                 hintColor.a *= 0.75f;
-                UiText.DrawLabel(
-                    new Rect(rect.x + 9f, rect.y + 8f, Mathf.Max(1f, rect.width - 18f), Mathf.Max(1f, rect.height - 16f)),
-                    hint,
-                    hintColor,
-                    TextAnchor.UpperLeft,
-                    GameFont.Small,
-                    wrap: true);
+                UiText.DrawLabel(textRect, hint, hintColor, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
             }
             return result;
         }
 
-        private static GUIStyle transparentNativeTextAreaStyle;
-
-        private static GUIStyle GetTransparentNativeTextAreaStyle()
+        private static void PruneMultilineScrollStates()
         {
-            if (transparentNativeTextAreaStyle == null)
+            float now = Time.realtimeSinceStartup;
+            var stale = new List<int>();
+            foreach (KeyValuePair<int, MultilineScrollState> pair in MultilineScrollStates)
             {
-                transparentNativeTextAreaStyle = new GUIStyle(Text.CurTextAreaStyle);
-                transparentNativeTextAreaStyle.border = new RectOffset(0, 0, 0, 0);
-                transparentNativeTextAreaStyle.margin = new RectOffset(0, 0, 0, 0);
-                transparentNativeTextAreaStyle.padding = new RectOffset(0, 0, 0, 0);
-                transparentNativeTextAreaStyle.alignment = TextAnchor.UpperLeft;
-                transparentNativeTextAreaStyle.wordWrap = true;
+                if (now - pair.Value.LastUsedRealtime > 30f)
+                {
+                    stale.Add(pair.Key);
+                }
             }
-            GUIStyle s = transparentNativeTextAreaStyle;
-            Color text = UiTheme.OnSurface;
-            s.normal.background = null;
-            s.hover.background = null;
-            s.active.background = null;
-            s.focused.background = null;
-            s.normal.textColor = text;
-            s.hover.textColor = text;
-            s.active.textColor = text;
-            s.focused.textColor = text;
-            return s;
-        }
-
-        public static void NumberField(Rect rect, ref float value, ref string buffer, float min, out bool submitted, out bool cancelled, int fieldId = 0)
-        {
-            UiTheme.Renderer.DrawNumberFieldFrame(rect, fieldId);
-
-            // 原版可靠的数值输入（无上限，仅按下限限制）；文字画在背景上，不被覆盖
-            Widgets.TextFieldNumeric(rect.ContractedBy(1f), ref value, ref buffer, min, 1E+09f);
-
-            submitted = false;
-            cancelled = false;
-            if (Event.current.type == EventType.KeyDown)
+            for (int i = 0; i < stale.Count; i++)
             {
-                if (Event.current.keyCode == KeyCode.Return)
-                {
-                    submitted = true;
-                    Event.current.Use();
-                }
-                else if (Event.current.keyCode == KeyCode.Escape)
-                {
-                    cancelled = true;
-                    Event.current.Use();
-                }
+                MultilineScrollStates.Remove(stale[i]);
             }
         }
 
@@ -266,6 +311,57 @@ namespace MoonLightQoL.UiKit.Core
         {
             UiDrawPrimitives.EndScrollView();
             UiDrawPrimitives.DrawScrollbar(viewRect, ref scrollPosition, contentHeight, scrollbarId, cornerInset);
+        }
+
+        // ── 进度条 / 徽标 / 基础图标 ─────────────────────────────
+        public static void ProgressBar(Rect rect, float progress, int animationId = -1)
+        {
+            float target = Mathf.Clamp01(progress);
+            float shown = animationId >= 0 ? Mathf.Clamp01(UiAnim.Float(animationId, target, 16f)) : target;
+            float radius = Mathf.Min(UiTheme.Tokens.ControlCornerRadius, rect.height * 0.5f);
+            UiDrawPrimitives.DrawRoundedRect(rect, UiTheme.ControlFill, radius);
+            if (shown <= 0.001f)
+            {
+                return;
+            }
+            Rect fill = new Rect(rect.x, rect.y, rect.width * shown, rect.height);
+            if (fill.width >= 1f)
+            {
+                UiDrawPrimitives.DrawRoundedRect(fill, UiTheme.AccentFill, radius);
+            }
+        }
+
+        public static float BadgeWidth(string text, float padX = 8f)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return padX * 2f;
+            }
+            return UiText.MeasureTextWidth(text, GameFont.Tiny) + padX * 2f;
+        }
+
+        public static void Badge(Rect rect, string text, Color? background = null, Color? textColor = null)
+        {
+            Color bg = background ?? UiTheme.SecondaryContainer;
+            Color fg = textColor ?? UiTheme.OnSecondaryContainer;
+            float radius = Mathf.Min(UiTheme.Tokens.InfoBadgeCornerRadius, rect.height * 0.5f);
+            UiDrawPrimitives.DrawRoundedRect(rect, bg, radius);
+            UiText.DrawLabel(rect, text ?? string.Empty, fg, TextAnchor.MiddleCenter, GameFont.Tiny);
+        }
+
+        public static void DrawChevron(Rect rect, bool expanded, Color color)
+        {
+            UiDrawPrimitives.DrawGlyph(rect, expanded ? UiDrawPrimitives.ChevronDownGlyph : UiDrawPrimitives.ChevronRightGlyph, color);
+        }
+
+        public static float ToggleWidth(float innerWidth)
+        {
+            return Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth * 0.25f));
+        }
+
+        public static void DrawCloseGlyph(Rect rect, Color color)
+        {
+            UiDrawPrimitives.DrawGlyph(rect, UiDrawPrimitives.CloseGlyph, color);
         }
 
         // ── 基础绘制转发（供页面自绘小部件复用圆角原语）────────

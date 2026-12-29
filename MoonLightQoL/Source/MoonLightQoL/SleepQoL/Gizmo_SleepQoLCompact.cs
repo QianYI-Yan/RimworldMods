@@ -193,20 +193,25 @@ namespace MoonLightQoL.SleepQoL
 
         private static string FormatTarget(float value)
         {
-            if (value <= 0.004f)
+            if (float.IsPositiveInfinity(value))
+            {
+                return "∞";
+            }
+            if (float.IsNaN(value) || !float.IsFinite(value) || value <= 0.004f)
             {
                 return "MLQ.ToggleOff".Translate();
             }
-            return Mathf.RoundToInt(value * 100f) + "%";
+            double percent = value * 100.0;
+            if (percent >= 999999.0)
+            {
+                return "∞";
+            }
+            return Mathf.RoundToInt((float)percent) + "%";
         }
 
         private static string FormatMenuOption(float value)
         {
-            if (value <= 0.004f)
-            {
-                return "MLQ.ToggleOff".Translate();
-            }
-            return Mathf.RoundToInt(value * 100f) + "%";
+            return FormatTarget(value);
         }
     }
 }

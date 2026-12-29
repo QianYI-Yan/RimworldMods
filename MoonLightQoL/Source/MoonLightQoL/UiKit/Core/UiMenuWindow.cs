@@ -33,7 +33,11 @@ namespace MoonLightQoL.UiKit.Core
         private readonly Vector2 anchorUiPosition;
         private readonly int animId;
         private readonly List<Rect> itemRects = new List<Rect>();
+        private static int nextScrollbarId = 873000;
+        private readonly int scrollbarId;
         private float menuHeight;
+        private bool needsScroll;
+        private Vector2 scrollPosition;
         private bool closing;
         private bool completed;
         private bool selectedInvoked;
@@ -43,7 +47,13 @@ namespace MoonLightQoL.UiKit.Core
             this.items = items != null ? new List<UiMenuItem>(items) : new List<UiMenuItem>();
             this.anchorUiPosition = anchorUiPosition;
             menuWidth = Mathf.Max(150f, width);
-            animId = 880000 + (Mathf.Abs(GetHashCode()) % 4000) * 2;
+            int positiveHash = GetHashCode() & 0x7FFFFFFF;
+            animId = 880000 + (positiveHash % 4000) * 2;
+            scrollbarId = nextScrollbarId++;
+            if (nextScrollbarId > 882000)
+            {
+                nextScrollbarId = 873000;
+            }
             UiAnim.SetFloat(animId, 0f);
             layer = WindowLayer.Super;
             forcePause = false;
@@ -79,7 +89,9 @@ namespace MoonLightQoL.UiKit.Core
                     }
                 }
                 contentHeight = Mathf.Max(itemHeight + paddingY * 2f, contentHeight);
-                menuHeight = Mathf.Min(contentHeight, Mathf.Max(120f, Verse.UI.screenHeight * 0.78f));
+                float maxHeight = Mathf.Max(120f, Verse.UI.screenHeight * 0.78f);
+                needsScroll = contentHeight > maxHeight + 0.5f;
+                menuHeight = Mathf.Min(contentHeight, maxHeight);
                 return new Vector2(menuWidth + ShadowInset * 2f, menuHeight + ShadowInset * 2f);
             }
         }
@@ -151,19 +163,54 @@ namespace MoonLightQoL.UiKit.Core
                     UiDrawPrimitives.DrawRoundedRect(panel, tokens.MenuBackground, tokens.MenuCornerRadius);
                 }
 
-                itemRects.Clear();
-                float y = panel.y + tokens.MenuPaddingY;
                 float itemHeight = tokens.MenuItemHeight;
-                for (int i = 0; i < items.Count; i++)
+                float paddingY = tokens.MenuPaddingY;
+                float itemsHeight = items.Count > 0 ? items.Count * itemHeight + (items.Count - 1) * 1f : 0f;
+                if (needsScroll)
                 {
-                    itemRects.Add(new Rect(panel.x + 2f, y, Mathf.Max(4f, panel.width - 4f), itemHeight));
-                    y += itemHeight + 1f;
-                }
-                for (int i = 0; i < items.Count; i++)
-                {
-                    if (DrawMenuItem(tokens, panel, itemRects[i], items[i]))
+                    Rect viewRect = new Rect(panel.x + 2f, panel.y + paddingY, Mathf.Max(4f, panel.width - 4f), Mathf.Max(4f, panel.height - paddingY * 2f));
+                    float contentWidth = Mathf.Max(40f, viewRect.width - 10f);
+                    float maxScroll = Mathf.Max(0f, itemsHeight - viewRect.height);
+                    scrollPosition.x = 0f;
+                    scrollPosition.y = Mathf.Clamp(scrollPosition.y, 0f, maxScroll);
+                    UiWidgets.BeginScrollView(viewRect, ref scrollPosition, new Rect(0f, 0f, contentWidth, itemsHeight), scrollbarId);
+                    try
                     {
-                        return;
+                        itemRects.Clear();
+                        float y = 0f;
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            itemRects.Add(new Rect(0f, y, contentWidth, itemHeight));
+                            y += itemHeight + 1f;
+                        }
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            if (DrawMenuItem(tokens, itemRects[i], items[i], i))
+                            {
+                                return;
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        UiWidgets.EndScrollView(viewRect, ref scrollPosition, itemsHeight, scrollbarId, 4f);
+                    }
+                }
+                else
+                {
+                    itemRects.Clear();
+                    float y = panel.y + paddingY;
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        itemRects.Add(new Rect(panel.x + 2f, y, Mathf.Max(4f, panel.width - 4f), itemHeight));
+                        y += itemHeight + 1f;
+                    }
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        if (DrawMenuItem(tokens, itemRects[i], items[i], i))
+                        {
+                            return;
+                        }
                     }
                 }
             }
@@ -173,14 +220,14 @@ namespace MoonLightQoL.UiKit.Core
             }
         }
 
-        private bool DrawMenuItem(UiThemeTokens tokens, Rect panel, Rect itemRect, UiMenuItem item)
+        private bool DrawMenuItem(UiThemeTokens tokens, Rect itemRect, UiMenuItem item, int index)
         {
             if (item == null)
             {
                 return false;
             }
             bool hovered = item.Enabled && !closing && Mouse.IsOver(itemRect);
-            float hover = UiAnim.State(animId + 2 + item.GetHashCode() % 1000, hovered, 24f);
+            float hover = UiAnim.State(animId + 2 + index * 2, hovered, 24f);
             if (item.Selected && item.Enabled)
             {
                 Color selectedFill = tokens.SecondaryContainer;

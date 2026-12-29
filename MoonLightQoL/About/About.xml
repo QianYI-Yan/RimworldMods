@@ -5,7 +5,7 @@
   <packageId>yintx.deepseek.moonlightqol</packageId>
   <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
   <modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>
-  <modVersion>0.7.11</modVersion>
+  <modVersion>0.7.12</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -31,6 +31,9 @@
 
 [b]7. YAOPT 兼容（可选）[/b]
 安装并启用 sz.yaopt 后动态显示「YAOPT Compatibility」页（零硬依赖，绝不静默修改 YaOpt 配置）。提供两项低侵入兼容补丁（各自独立开关、签名探测与失败自动降级，不写额外 Tick / IL 改写）：ProjectEConstructionGuard（检测 Natsuki.ProjectE 时收紧 EnergyCondenser 供料可达性并确保单一供料所有权）与 ReplaceStuffFrameCacheGuard（检测 ReplaceStuff 时让特殊 Frame 同时旁路 OptFrameWorkToBuildCache 的读写，找不到稳定挂点时降级并提示手动关闭该选项）。页面下方提供只读冲突诊断与一键复制诊断信息，并对 ProjectE TimeWatch、AccelerationTorch、NeedBarOverflow 的已知冲突给出保守规避项；关闭 YaOpt 选项必须由用户点击并二次确认后写入，并提示 Harmony 项读档生效 / Prepatcher 项需重启游戏。
+
+[b]0.7.12 更新[/b]
+重做 UiKit 输入控件体系：单行 / 多行输入框改用 RimWorld 原生 Small 字体文本样式透明化，单行只做水平内缩避免低高度裁字并支持点击框外 / Esc 退焦，多行超长文本可内部平滑滚动；数值滑条使用固定语义宽度输入框与非法输入红框校验，并接入 NBO 溢出、食物与速率设置。新增零业务依赖的 UiDialogBase 模态弹窗底盘、UiAccordionCard 手风琴折叠卡、UiSettingsRows 标准设置行、双风格 ProgressBar 与 Badge，菜单超高时内部滚动。NBO 全链路支持无限上限（∞）：对数滑条拉满与输入 ∞ / inf / 无限 均写回 PositiveInfinity，食物溢出加成与 Hediff 等级同步支持；睡眠 QoL 目标解析严格过滤非有限值、下拉选单分段步进防止 Infinity 死循环。创意工坊发布工作台基于新底盘重写：16:9 预览图与无千分位 ID、三张全宽折叠卡、完整法务提示与倒计时、烘焙 / 提交分阶段进度条、失败可返回编辑、精确回写高级选项，并修复无关弹窗被误吞与原版自动重复打开工坊页。
 
 [b]界面与样式[/b]
 面板仿 Windows 桌面应用（标题栏、最小化 / 最大化 / 关闭、拖动与四边四角缩放），不阻挡其他窗口与地图交互；右下角功能按钮与 ManyCats 工具箱同位置唤出，仅可通过面板内关闭操作关闭。标题栏右侧一键切换并保存 Material Design 3 与 Windows 10 Dark（UWP / Fluent 1）。MD3 采用深色 Tonal Surface 层级、Tone 80 柔和 Primary、52×32 Switch、28f 对话框圆角、8px 滑轨与药丸形滑块、Outlined 输入框；展开态导航为 13f 柔和圆角矩形（Material 3 2026 的 Material Wrapped! 风格），折叠态保留 56×32 胶囊。Win10 Dark 全直角几何、#1F1F1F 导航 / #0C0C0C 主内容、#0078D7 Accent 配纯白 OnPrimary、3×24px 选中竖条、无边框按钮仅 Hover 显示 2px Reveal 边框、8×24 圆角胶囊滑块、扁平 ToggleSwitch 与直角 TextBox。所有页面使用三级字号与统一间距（页面标题 / 关键数值 Medium、卡片标题与控件标签 Small、辅助说明 Tiny + OnSurfaceVariant），顶部仅保留一句摘要，详细说明收进标题旁「?」信息徽章悬停提示；Tooltip 使用自绘顶层提示系统（约 0.25s 延迟、平滑淡入、自动贴边防裁切），MD3 为圆角柔和阴影卡片 / Win10 为直角描边卡片。左上角月亮图标（无悬停高亮）左键单击或标题栏空白处右键打开经典系统菜单（还原 / 移动 / 大小 / 最小化 / 最大化 / 关闭与 Ctrl+W 提示），系统菜单自己接管外部点击，单击不会误判双击，独立第二次双击关闭窗口，Ctrl+W 也可快速关闭。零业务依赖的 UiKit（Core + Material3 / Win10 渲染器）统一承载主题 Token、控件门面、文本与绘制原语、动画引擎、流式 / 均衡推容布局、二级子页签、Master-Detail 分类导航、可输入数值滑条、主题化下拉选单与悬浮提示等跨页面可复用组件，页面不保留重复自造控件。所有动画由 UiAnim 驱动（未缩放时间，暂停时流畅；托管 float / color / rect 状态并周期回收），支持舒缓 / 标准 / 轻快 3 档速度并同步缩放窗口几何动画：导航指示条滑动、页签切换、卡片 hover / 按下反馈、开关与滑条过渡、滚动条宽度与透明度展开、搜索命中与空态切换、策略指标脉冲与底部操作栏过渡、储物开关文字交叉淡入、通知页子分组 / 子行淡暗与状态条显现、窗口打开 / 关闭 / 最小化 / 最大化 / 还原及最大化后拖动还原。宽屏下各页自动多列 / 推容重排，按最终稳定目标宽截断文字并在过渡外框内裁切，整数像素对齐，避免最大化 / 还原与缩放期间高频闪烁与数字乱跳。

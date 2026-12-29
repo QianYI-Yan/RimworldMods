@@ -19,10 +19,17 @@ namespace MoonLightQoL.UiKit.Core
             public string Text = string.Empty;
             public bool HadFocus;
             public bool Initialized;
+            public float LastUsedRealtime;
         }
 
         private static readonly System.Collections.Generic.Dictionary<int, SliderInputState> SliderInputStates =
             new System.Collections.Generic.Dictionary<int, SliderInputState>();
+
+        private const float DefaultInputWidth = 84f;
+        private const float CompactInputWidth = 76f;
+        private const float InputHeight = 28f;
+        private const float InputGap = 10f;
+        private const float InputPadX = 6f;
 
         public static float SliderWithInput(
             Rect rect,
@@ -35,11 +42,9 @@ namespace MoonLightQoL.UiKit.Core
             UiSliderValueParser parser = null,
             float step = 0f)
         {
-            float inputWidth = Mathf.Clamp(rect.width * 0.24f, 58f, 78f);
-            float gap = 8f;
-            float inputHeight = Mathf.Max(rect.height, 26f);
-            Rect sliderRect = new Rect(rect.x, rect.y, Mathf.Max(12f, rect.width - inputWidth - gap), rect.height);
-            Rect inputRect = new Rect(sliderRect.xMax + gap, rect.center.y - inputHeight * 0.5f, inputWidth, inputHeight);
+            float inputWidth = rect.width >= 280f ? DefaultInputWidth : CompactInputWidth;
+            Rect sliderRect = new Rect(rect.x, rect.y, Mathf.Max(12f, rect.width - inputWidth - InputGap), rect.height);
+            Rect inputRect = new Rect(sliderRect.xMax + InputGap, rect.center.y - InputHeight * 0.5f, inputWidth, InputHeight);
 
             float sliderValue = Slider(sliderRect, value, min, max, sliderId);
             if (!SliderInputStates.TryGetValue(fieldId, out SliderInputState state))
@@ -47,9 +52,14 @@ namespace MoonLightQoL.UiKit.Core
                 state = new SliderInputState();
                 SliderInputStates[fieldId] = state;
             }
+            state.LastUsedRealtime = Time.realtimeSinceStartup;
             string currentDisplay = FormatSliderInputValue(value, formatter);
             string controlName = TextFieldControlName(fieldId);
             bool focusedBefore = GUI.GetNameOfFocusedControl() == controlName;
+            bool cancelRequested = focusedBefore
+                && Event.current != null
+                && Event.current.type == EventType.KeyDown
+                && Event.current.keyCode == KeyCode.Escape;
             bool sliderChanged = Mathf.Abs(sliderValue - value) > 0.0001f;
             if (sliderChanged)
             {
@@ -68,28 +78,30 @@ namespace MoonLightQoL.UiKit.Core
             {
                 state.Text = FormatSliderInputValue(value, formatter);
             }
+            if (cancelRequested)
+            {
+                state.Text = FormatSliderInputValue(value, formatter);
+            }
 
-            string inputResult = TextField(inputRect, state.Text ?? string.Empty, fieldId, true, null) ?? string.Empty;
+            bool validForDisplay = !focusedBefore || ValidateSliderInputText(state.Text, parser, min, max);
+            string inputResult = TextField(inputRect, state.Text ?? string.Empty, fieldId, validForDisplay, null, InputPadX, true) ?? string.Empty;
             bool focusedAfter = GUI.GetNameOfFocusedControl() == controlName;
 
             bool commit = false;
-            if (focusedAfter)
+            if (cancelRequested)
+            {
+                state.HadFocus = false;
+            }
+            else if (focusedAfter)
             {
                 state.Text = inputResult;
-                if (Event.current != null && Event.current.type == EventType.KeyDown)
+                if (Event.current != null && Event.current.type == EventType.KeyDown
+                    && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))
                 {
-                    if (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)
-                    {
-                        commit = true;
-                        Event.current.Use();
-                        GUI.FocusControl(null);
-                    }
-                    else if (Event.current.keyCode == KeyCode.Escape)
-                    {
-                        state.Text = FormatSliderInputValue(value, formatter);
-                        GUI.FocusControl(null);
-                        Event.current.Use();
-                    }
+                    commit = true;
+                    Event.current.Use();
+                    GUI.FocusControl(null);
+                    focusedAfter = false;
                 }
             }
             else if (state.HadFocus)
@@ -99,14 +111,13 @@ namespace MoonLightQoL.UiKit.Core
 
             if (commit)
             {
-                float parsed = ParseSliderInputValue(state.Text, parser, value);
-                parsed = Mathf.Clamp(parsed, min, max);
-                if (step > 0f)
+                if (TryParseSliderInputValue(state.Text, parser, out float parsed))
                 {
-                    parsed = Mathf.Clamp(Mathf.Round(parsed / step) * step, min, max);
+                    parsed = ClampParsedValue(parsed, min, max, step);
+                    value = parsed;
                 }
-                value = parsed;
                 state.Text = FormatSliderInputValue(value, formatter);
+                state.HadFocus = false;
             }
             else if (!focusedAfter && !state.HadFocus && !sliderChanged)
             {
@@ -114,7 +125,94 @@ namespace MoonLightQoL.UiKit.Core
             }
 
             state.HadFocus = focusedAfter;
+            if (SliderInputStates.Count > 64 || Time.frameCount % 180 == 0)
+            {
+                PruneSliderInputStates(fieldId);
+            }
             return value;
+        }
+
+        private static float ClampParsedValue(float parsed, float min, float max, float step)
+        {
+            if (float.IsPositiveInfinity(parsed) && float.IsPositiveInfinity(max))
+            {
+                return parsed;
+            }
+            parsed = Mathf.Clamp(parsed, min, max);
+            if (step > 0f)
+            {
+                parsed = Mathf.Clamp(Mathf.Round(parsed / step) * step, min, max);
+            }
+            return parsed;
+        }
+
+        private static bool ValidateSliderInputText(string text, UiSliderValueParser parser, float min, float max)
+        {
+            if (!TryParseSliderInputValue(text, parser, out float parsed))
+            {
+                return false;
+            }
+            if (float.IsNaN(parsed))
+            {
+                return false;
+            }
+            if (float.IsInfinity(parsed) && !float.IsInfinity(max))
+            {
+                return false;
+            }
+            return parsed >= min - 0.0005f && parsed <= max + 0.0005f;
+        }
+
+        private static bool TryParseSliderInputValue(string text, UiSliderValueParser parser, out float parsed)
+        {
+            parsed = 0f;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+            if (parser != null)
+            {
+                try
+                {
+                    parsed = parser(text, float.NaN);
+                    return !float.IsNaN(parsed);
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+            string cleaned = text.Trim().TrimEnd('%', 'h', 'H', ' ');
+            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+            {
+                return !float.IsNaN(parsed);
+            }
+            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            {
+                return !float.IsNaN(parsed);
+            }
+            return false;
+        }
+
+        private static void PruneSliderInputStates(int activeFieldId)
+        {
+            float now = Time.realtimeSinceStartup;
+            var stale = new System.Collections.Generic.List<int>();
+            foreach (System.Collections.Generic.KeyValuePair<int, SliderInputState> pair in SliderInputStates)
+            {
+                if (pair.Key == activeFieldId)
+                {
+                    continue;
+                }
+                if (now - pair.Value.LastUsedRealtime > 30f)
+                {
+                    stale.Add(pair.Key);
+                }
+            }
+            for (int i = 0; i < stale.Count; i++)
+            {
+                SliderInputStates.Remove(stale[i]);
+            }
         }
 
         private static string FormatSliderInputValue(float value, UiSliderValueFormatter formatter)
@@ -133,33 +231,5 @@ namespace MoonLightQoL.UiKit.Core
             return value.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
-        private static float ParseSliderInputValue(string text, UiSliderValueParser parser, float fallback)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                return fallback;
-            }
-            if (parser != null)
-            {
-                try
-                {
-                    return parser(text, fallback);
-                }
-                catch
-                {
-                    return fallback;
-                }
-            }
-            string cleaned = text.Trim().TrimEnd('%', 'h', 'H', ' ');
-            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed))
-            {
-                return parsed;
-            }
-            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
-            {
-                return parsed;
-            }
-            return fallback;
-        }
     }
 }

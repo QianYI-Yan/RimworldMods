@@ -31,6 +31,19 @@ namespace MoonLightQoL.UiKit.Core
             LineAlpha(x, y, 3.5f, 8.5f, 6.5f, 11.5f, 0.95f),
             LineAlpha(x, y, 6.5f, 11.5f, 12.5f, 4.5f, 0.95f)));
 
+        /// <summary>通用基础矢量关闭图标。</summary>
+        public static readonly Texture2D CloseGlyph = CreateGlyph((x, y) => Mathf.Max(
+            LineAlpha(x, y, 4f, 4f, 12f, 12f, 1.15f),
+            LineAlpha(x, y, 12f, 4f, 4f, 12f, 1.15f)));
+
+        /// <summary>通用折叠箭头（展开 = 向下）。</summary>
+        public static readonly Texture2D ChevronDownGlyph = CreateGlyph((x, y) =>
+            LineAlpha(x, y, 3.5f, 6f, 8f, 10.5f, 1.2f) + LineAlpha(x, y, 8f, 10.5f, 12.5f, 6f, 1.2f));
+
+        /// <summary>通用折叠箭头（收起 = 向右）。</summary>
+        public static readonly Texture2D ChevronRightGlyph = CreateGlyph((x, y) =>
+            LineAlpha(x, y, 6f, 3.5f, 10.5f, 8f, 1.2f) + LineAlpha(x, y, 10.5f, 8f, 6f, 12.5f, 1.2f));
+
         private static Texture2D CreateWhiteTexture()
         {
             var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
@@ -542,39 +555,64 @@ namespace MoonLightQoL.UiKit.Core
             DrawRoundedRect(thumbRect, UiAnim.WithAlphaMul(thumbColor, alphaScale), radius);
         }
 
-        // 无边框透明文本输入样式（仅文字，背景与描边环由风格渲染器自绘；文字/光标颜色跟随主题，每帧更新）
+        // 无边框透明文本输入样式：显式克隆 RimWorld 原生 Small 字体索引样式（textFieldStyles[1] / textAreaStyles[1]），
+        // 不受首帧 Text.Font 影响；去掉原版灰底 / 描边，仅保留文字与光标，颜色每帧跟随主题。
         private static GUIStyle transparentTextFieldStyle;
+        private static GUIStyle transparentTextAreaStyle;
 
-        public static GUIStyle GetTransparentTextFieldStyle()
+        private static GUIStyle GetNativeTextFieldStyleSource()
+        {
+            if (Text.textFieldStyles != null && Text.textFieldStyles.Length > 1 && Text.textFieldStyles[1] != null)
+            {
+                return Text.textFieldStyles[1];
+            }
+            return GUI.skin.textField;
+        }
+
+        private static GUIStyle GetNativeTextAreaStyleSource()
+        {
+            if (Text.textAreaStyles != null && Text.textAreaStyles.Length > 1 && Text.textAreaStyles[1] != null)
+            {
+                return Text.textAreaStyles[1];
+            }
+            return GUI.skin.textArea;
+        }
+
+        private static void SyncTransparentTextStyle(GUIStyle style)
+        {
+            Color text = UiTheme.OnSurface;
+            style.normal.background = null;
+            style.hover.background = null;
+            style.active.background = null;
+            style.focused.background = null;
+            style.normal.textColor = text;
+            style.hover.textColor = text;
+            style.active.textColor = text;
+            style.focused.textColor = text;
+        }
+
+        public static GUIStyle GetTransparentTextFieldStyle(TextAnchor alignment = TextAnchor.MiddleLeft)
         {
             if (transparentTextFieldStyle == null)
             {
-                transparentTextFieldStyle = new GUIStyle(GUI.skin.textField)
+                transparentTextFieldStyle = new GUIStyle(GetNativeTextFieldStyleSource())
                 {
                     border = new RectOffset(0, 0, 0, 0),
                     margin = new RectOffset(0, 0, 0, 0),
                     padding = new RectOffset(0, 0, 0, 0),
-                    alignment = TextAnchor.MiddleLeft,
                     wordWrap = false
                 };
-                // 去掉原版灰底 / 白框，只保留文字（背景与描边环由风格渲染器自绘）
-                transparentTextFieldStyle.normal.background = null;
-                transparentTextFieldStyle.hover.background = null;
-                transparentTextFieldStyle.focused.background = null;
-                transparentTextFieldStyle.active.background = null;
             }
-            transparentTextFieldStyle.normal.textColor = UiTheme.OnSurface;
-            transparentTextFieldStyle.focused.textColor = UiTheme.OnSurface;
+            transparentTextFieldStyle.alignment = alignment;
+            SyncTransparentTextStyle(transparentTextFieldStyle);
             return transparentTextFieldStyle;
         }
-
-        private static GUIStyle transparentTextAreaStyle;
 
         public static GUIStyle GetTransparentTextAreaStyle()
         {
             if (transparentTextAreaStyle == null)
             {
-                transparentTextAreaStyle = new GUIStyle(GUI.skin.textArea)
+                transparentTextAreaStyle = new GUIStyle(GetNativeTextAreaStyleSource())
                 {
                     border = new RectOffset(0, 0, 0, 0),
                     margin = new RectOffset(0, 0, 0, 0),
@@ -582,13 +620,8 @@ namespace MoonLightQoL.UiKit.Core
                     alignment = TextAnchor.UpperLeft,
                     wordWrap = true
                 };
-                transparentTextAreaStyle.normal.background = null;
-                transparentTextAreaStyle.hover.background = null;
-                transparentTextAreaStyle.focused.background = null;
-                transparentTextAreaStyle.active.background = null;
             }
-            transparentTextAreaStyle.normal.textColor = UiTheme.OnSurface;
-            transparentTextAreaStyle.focused.textColor = UiTheme.OnSurface;
+            SyncTransparentTextStyle(transparentTextAreaStyle);
             return transparentTextAreaStyle;
         }
     }

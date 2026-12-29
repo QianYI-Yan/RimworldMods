@@ -270,7 +270,7 @@
 
   <MLQ.WorkshopWorkbenchTitle>Workshop Publishing Workbench</MLQ.WorkshopWorkbenchTitle>
   <MLQ.WorkshopWorkbenchMeta>PublishedFileId: {0}    ·    Current version {1}</MLQ.WorkshopWorkbenchMeta>
-  <MLQ.WorkshopWorkbenchDescLabel>Description for this upload only (does not modify the local About.xml)</MLQ.WorkshopWorkbenchDescLabel>
+  <MLQ.WorkshopWorkbenchDescLabel>For this upload only; the local About.xml is not modified</MLQ.WorkshopWorkbenchDescLabel>
   <MLQ.WorkshopWorkbenchDescHint>Optionally edit the description sent to Steam for this upload</MLQ.WorkshopWorkbenchDescHint>
   <MLQ.WorkshopWorkbenchDescExpand>Edit description for this upload</MLQ.WorkshopWorkbenchDescExpand>
   <MLQ.WorkshopWorkbenchDescCollapse>Hide upload description editor</MLQ.WorkshopWorkbenchDescCollapse>
@@ -297,6 +297,26 @@
   <MLQ.WorkshopWorkbenchFailedHint>Check your Steam connection and login, then retry from the mod list when ready.</MLQ.WorkshopWorkbenchFailedHint>
   <MLQ.WorkshopWorkbenchFailedUnknown>Steam did not return a specific error message.</MLQ.WorkshopWorkbenchFailedUnknown>
   <MLQ.WorkshopWorkbenchTimeout>Upload timed out. Check the Steam client and try again.</MLQ.WorkshopWorkbenchTimeout>
+  <MLQ.WorkshopWorkbenchId>ID: {0}</MLQ.WorkshopWorkbenchId>
+  <MLQ.WorkshopWorkbenchVersion>Version {0}</MLQ.WorkshopWorkbenchVersion>
+  <MLQ.WorkshopWorkbenchCopyIdHint>Click to copy PublishedFileId</MLQ.WorkshopWorkbenchCopyIdHint>
+  <MLQ.WorkshopWorkbenchIdCopied>ID copied</MLQ.WorkshopWorkbenchIdCopied>
+  <MLQ.WorkshopWorkbenchChangelogTitle>Change note</MLQ.WorkshopWorkbenchChangelogTitle>
+  <MLQ.WorkshopWorkbenchChangelogCount>{0} characters</MLQ.WorkshopWorkbenchChangelogCount>
+  <MLQ.WorkshopWorkbenchClear>Clear</MLQ.WorkshopWorkbenchClear>
+  <MLQ.WorkshopWorkbenchDescCountBadge>{0} / {1}</MLQ.WorkshopWorkbenchDescCountBadge>
+  <MLQ.WorkshopWorkbenchAdvancedTitle>Advanced publishing options</MLQ.WorkshopWorkbenchAdvancedTitle>
+  <MLQ.WorkshopWorkbenchSummaryDefault>Defaults</MLQ.WorkshopWorkbenchSummaryDefault>
+  <MLQ.WorkshopWorkbenchSummaryTranslation>Translation mod</MLQ.WorkshopWorkbenchSummaryTranslation>
+  <MLQ.WorkshopWorkbenchSummaryAssetBundle>Build AssetBundle</MLQ.WorkshopWorkbenchSummaryAssetBundle>
+  <MLQ.WorkshopWorkbenchSummarySkipTextures>Skip source textures</MLQ.WorkshopWorkbenchSummarySkipTextures>
+  <MLQ.WorkshopWorkbenchBuildAssetPackDesc>Bake AssetBundles before uploading; when disabled, the current mod files are submitted directly.</MLQ.WorkshopWorkbenchBuildAssetPackDesc>
+  <MLQ.WorkshopWorkbenchSkipSourceTexturesDesc>Exclude source texture files from the upload package to reduce its size.</MLQ.WorkshopWorkbenchSkipSourceTexturesDesc>
+  <MLQ.WorkshopWorkbenchSkipSourceTexturesDisabled>Enable "Build and upload AssetBundle" first.</MLQ.WorkshopWorkbenchSkipSourceTexturesDisabled>
+  <MLQ.WorkshopWorkbenchLegal>By uploading, you agree to the Steam Workshop Legal Agreement and confirm you own the rights to the content you publish.</MLQ.WorkshopWorkbenchLegal>
+  <MLQ.WorkshopWorkbenchLegalLink>View Steam Workshop Legal Agreement</MLQ.WorkshopWorkbenchLegalLink>
+  <MLQ.WorkshopWorkbenchReturnEdit>Back to editing</MLQ.WorkshopWorkbenchReturnEdit>
+  <MLQ.WorkshopWorkbenchBaking>Baking assets and preparing upload…</MLQ.WorkshopWorkbenchBaking>
 
   <MLQ.NboTitle>Need Bar Overflow Settings</MLQ.NboTitle>
   <MLQ.NboDetailTip>Configure AmCh.NeedBarOverflow through reflection without modifying its source or assemblies. This page is shown only while Need Bar Overflow is active. Edits are kept in a local working copy and committed after a short debounce (or when leaving the page / closing the panel): ParseDisablingDefs when needed, clear the CanOverflow cache, then write NeedBarOverflow's own ModSettings and apply its patches. Dragging a slider never calls ApplyPatches every frame. The QoL sub-tab is a placeholder for the next update.</MLQ.NboDetailTip>

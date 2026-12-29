@@ -519,28 +519,19 @@ namespace MoonLightQoL.UiKit.Styles.Win10
         // ── 输入框 ────────────────────────────────────────────
         public void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId)
         {
-            // Windows 10 TextBox：直角 2px 全边框；hover / focus / error 均平滑过渡。
+            // Windows 10 TextBox：直角 0 圆角，底色走 Token，常态 1px 描边 + Focus 2px Primary；hover / focus / error 平滑过渡。
             Rect r = UiDrawPrimitives.SnapRect(rect);
-            Color background = new Color32(20, 20, 20, 255);
+            Color background = T.SurfaceContainerLowest;
             int animId = 1500000 + fieldId * 4;
             bool hovered = !focused && Mouse.IsOver(rect);
             float hoverT = UiAnim.State(animId, hovered, 22f);
             float focusT = UiAnim.State(animId + 1, focused, 20f);
             float errorT = UiAnim.State(animId + 2, !valid, 22f);
             Color baseBorder = Color.Lerp(T.ControlStroke, T.ControlStrongStroke, hoverT);
-            Color focusBorder = Color.Lerp(baseBorder, T.AccentFill, focusT);
+            Color focusBorder = Color.Lerp(baseBorder, T.Primary, focusT);
             Color border = Color.Lerp(focusBorder, T.Error, errorT);
-            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
-        }
-
-        public void DrawNumberFieldFrame(Rect rect, int fieldId)
-        {
-            Rect r = UiDrawPrimitives.SnapRect(rect);
-            Color background = new Color32(20, 20, 20, 255);
-            int animId = 1500000 + fieldId * 4 + 3;
-            float hoverT = UiAnim.State(animId, Mouse.IsOver(rect), 22f);
-            Color border = Color.Lerp(T.ControlStroke, T.ControlStrongStroke, hoverT);
-            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
+            float thickness = Mathf.Lerp(1f, T.FocusStrokeThickness, focusT);
+            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, thickness, background);
         }
     }
 }

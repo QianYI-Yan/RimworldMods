@@ -523,32 +523,21 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         // ── 输入框 ────────────────────────────────────────────
         public void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId)
         {
-            // MD3 Outlined TextField —— 6px 圆角，Surface 底色 + 全周描边；hover / focus / error 平滑过渡。
-            float radius = T.InputCornerRadius;
-            Color background = T.Surface;
+            // MD3 Outlined TextField —— 4px 柔和圆角，微凹 SurfaceContainerLow 底 + 全周描边；hover 亮至 OnSurfaceVariant，focus 2px Primary。
+            float radius = Mathf.Min(T.InputCornerRadius, 4f);
+            Color background = Color.Lerp(T.SurfaceContainerLowest, T.SurfaceContainerLow, 0.72f);
             int animId = 1500000 + fieldId * 4;
             bool hovered = !focused && Mouse.IsOver(rect);
             Color targetBorder = !valid
                 ? T.Error
                 : (focused
                     ? T.Primary
-                    : (hovered ? Color.Lerp(T.Outline, T.Primary, 0.35f) : T.Outline));
+                    : (hovered ? Color.Lerp(T.Outline, T.OnSurfaceVariant, 0.9f) : T.Outline));
             Color borderColor = UiAnim.Color(animId, targetBorder, 20f);
             float focusT = UiAnim.State(animId + 1, focused, 20f);
             float thickness = Mathf.Lerp(1f, T.FocusStrokeThickness, focusT);
             UiDrawPrimitives.DrawRoundedRect(rect, background, radius);
             UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, thickness, background);
-        }
-
-        public void DrawNumberFieldFrame(Rect rect, int fieldId)
-        {
-            float radius = T.InputCornerRadius;
-            Color background = T.Surface;
-            int animId = 1500000 + fieldId * 4 + 2;
-            bool hovered = Mouse.IsOver(rect);
-            Color borderColor = UiAnim.Color(animId, hovered ? Color.Lerp(T.Outline, T.Primary, 0.45f) : T.Outline, 20f);
-            UiDrawPrimitives.DrawRoundedRect(rect, background, radius);
-            UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, 1f, background);
         }
     }
 }

@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与统一「创意工坊发布工作台」、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页（含 QoL 智能睡眠与单格紧凑 Gizmo / 临睡防拖堂）与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.11
+- 模组版本：0.7.12
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -82,7 +82,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 |------|------|
 | 强制显示「上传/更新到创意工坊」按钮 | 跳过 `Prefs.DevMode` 与 `ModMetaData.CanToUploadToWorkshop()` 校验，在模组「更多操作」中始终显示原版上传 / 更新入口；不自动上传，点击后仍走原版确认与 `Workshop.Upload` |
 | 跳过创意工坊上传确认等待倒计时 | 任何设置了 `interactionDelay > 0` 的 `Dialog_MessageBox` 立即可交互（如创意工坊上传确认 6 秒倒计时） |
-| 自定义创意工坊更新日志 / 发布工作台 | 仅在更新已有工坊条目（`PublishedFileId != Invalid`）时生效：拦截原版法律确认弹窗并打开统一风格化的 `Dialog_WorkshopWorkbench`「创意工坊发布工作台」（MD3 / Win10 双风格），展示预览图 / Mod 名称 / PublishedFileId / 当前版本；中部提供可正常输入中英文的多行更新日志（留空回退原版时间戳，记住上次草稿）、「同时同步 About.xml 介绍 (`<description>)`」开关（实时字符数 / Steam 8000 上限检查）与可展开的本次上传介绍编辑（不修改本地 About.xml，记住草稿与同步勾选状态），以及高级上传选项（翻译 Mod / AssetBundle / 跳过源贴图）；底部整合法律协议提示、倒计时与开始上传按钮，开始后原窗口内平滑切换为实时进度条（读取 `Workshop.GetUpdateStatus` / `Workshop.CurStage`）与完成 / 失败态（可打开 Steam 工坊页）。`Workshop.SetWorkshopItemDataFrom` Postfix 仅在 `!creating` 且勾选同步时补调 `SteamUGC.SetItemDescription`；`SteamUGC.SubmitItemUpdate` Prefix 在提交阶段把用户填写的日志替换进 change note；新建条目仍走原版流程；取消 / 上传中不发送更新 |
+| 自定义创意工坊更新日志 / 发布工作台 | 仅在更新已有工坊条目（`PublishedFileId != Invalid`）时生效：拦截原版法律确认弹窗并打开基于 `UiDialogBase` 重写的 `Dialog_WorkshopWorkbench`「创意工坊发布工作台」（MD3 / Win10 双风格，720×600 紧凑布局），顶部展示 112×63（16:9）预览图 / Mod 名称 / 无千分位 `ID: <PublishedFileId>`（可点击复制，仅版本非空时显示版本）；中部三张全宽卡片——多行更新日志（留空回退原版时间戳，记住草稿，带字数 Badge 与清空）、由开关驱动平滑展开的「同时同步 About.xml 介绍 (`<description>)`」卡（实时 `cur / 8000` 徽标与软 / 硬限变色，可微调本次上传介绍且不修改本地 About.xml，关闭同步时不可展开编辑）、点击标题栏展开的高级发布选项卡（翻译 Mod / AssetBundle / 跳过源贴图，关闭 AssetBundle 时禁用并清空跳过源贴图）；底部完整显示法律协议提示与可点击的 Steam 协议链接、倒计时开始按钮；开始上传前将高级选项写回 `mod`，并将原窗口内平滑切换为烘焙 / Steam 提交分阶段进度条（读取 `Workshop.GetUpdateStatus` / `Workshop.CurStage`）与完成态（带打开工坊页按钮，抑制原版自动重复打开）或失败态（可「返回编辑」重试）。`Workshop.SetWorkshopItemDataFrom` Postfix 仅在 `!creating` 且勾选同步时补调 `SteamUGC.SetItemDescription`；`SteamUGC.SubmitItemUpdate` Prefix 在提交阶段把用户填写的日志替换进 change note；`Workshop.OnItemSubmitted` / `OnItemCreated` Postfix 通知结果；上传失败 `Dialog_MessageBox` 仅按本地化失败前缀匹配接管，不拦截无关弹窗；新建条目仍走原版流程；取消 / 上传中不发送更新 |
 
 伪翻译 / 上传等待 / 强制上传 / 空格暂停 / 自定义更新日志与发布工作台分别对应 `Patches/Patch_DisablePseudoTranslation.cs` / `Patch_SkipUploadDelay.cs` / `Patch_ForceWorkshopUpload.cs` / `Patch_SpaceOnlyPause.cs` / `Patch_WorkshopUpdateLog.cs` 与 `UI/Dialog_WorkshopWorkbench.cs`；多行输入框基于原生 `Text.CurTextAreaStyle` 克隆透明底，支持中文输入法 / 英文 / 退格 / 复制粘贴。界面动画由 `UiKit/Core/UiAnim.cs` 提供，并实时绑定 `UiAnim.Enabled` 与 `UiAnim.SpeedScale`（设置字段 `uiAnimationSpeedPreset`）；Alt+F4 退出二次确认由 `Patches/Patch_QuitConfirmation.cs`（`QuitConfirmationGuard` + `Waylith.EngineApplication.RequestShutdown` Prefix 仅拦截 `WindowClose` + `Root.Shutdown` 2 秒放行窗 + `Root.Update` 弹窗 + `Application.wantsToQuit` 兜底）实现。
 
@@ -109,13 +109,13 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 安装并启用 `AmCh.NeedBarOverflow` 时，面板动态显示「Need Bar Overflow / Need Bar Overflow 设置」导航页（未安装时整页隐藏，零硬依赖反射桥接 `NeedOverflow/NeedOverflowBridge.cs`）。页内提供两个子页签：
 
-- **NBO 设置**：左侧分类列表（`UiKit` 通用 `UiMasterDetailNav`：未选中透明底仅 hover 浅高亮，MD3 选中 13f 柔和圆角容器 / Win10 选中 `#252525` 全宽底 + 左侧 3px Accent 竖条）+ 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部导航网格 + 详情），溢出对数滑条接入 `UiWidgets.SliderWithInput`（可输入百分比）；包含 5 类：溢出上限（`Setting_Common.overflow`，按原始值编码：`raw >= 0` 启用且等级 `lvl = raw`，`raw < 0` 禁用且 `lvl = -raw - 1`）、食物设置（`Setting_Food+OverflowStats_Food` 前 5 项：OverflowBonus / DisableEating / NonHumanMult / GourmandMult / ShowHediffLvl；写入时克隆替换静态数组引用，避免原地修改共享默认数组 `dfltStats`；`HealthStats` 二维表首版只读折叠）、速率修正（`OverflowStats_DrainGain<Need_Rest / Need_Joy / Need_KillThirst>` 的 FastDrain / SlowGain）、成员范围（`ChecksByType.membershipSetting` 12 项，Biotech 等项按运行时条件显隐）与手动禁用（`ManualConfig.disablingDefs_str` 4 类，修改后调用 `ManualConfig.ParseDisablingDefs()`）。
+- **NBO 设置**：左侧分类列表（`UiKit` 通用 `UiMasterDetailNav`：未选中透明底仅 hover 浅高亮，MD3 选中 13f 柔和圆角容器 / Win10 选中 `#252525` 全宽底 + 左侧 3px Accent 竖条）+ 右侧详情区的 Master-Detail 排版（窄窗自动折叠为顶部导航网格 + 详情），各设置行统一接入 `UiSettingsRows` 与 `UiWidgets.SliderWithInput`（固定宽度数字输入框、非法输入红框校验）。溢出上限对数滑条支持无限上限：最右端 `2.002` 哨兵写回 `PositiveInfinity`，拉满显示 `∞`，输入 `∞ / inf / infinity / +inf / infinity / 无限` 同样写回无限，有限数值限制在 `100% ~ 10000%`；包含 5 类：溢出上限（`Setting_Common.overflow`，按原始值编码：`raw >= 0` 启用且等级 `lvl = raw`，`raw < 0` 禁用且 `lvl = -raw - 1`，允许 `+∞`）、食物设置（`Setting_Food+OverflowStats_Food` 前 5 项：OverflowBonus / DisableEating / NonHumanMult / GourmandMult / ShowHediffLvl，OverflowBonus 与 ShowHediffLvl 同样支持无限上限；写入时克隆替换静态数组引用，避免原地修改共享默认数组 `dfltStats`；`HealthStats` 二维表首版只读折叠）、速率修正（`OverflowStats_DrainGain<Need_Rest / Need_Joy / Need_KillThirst>` 的 FastDrain / SlowGain）、成员范围（`ChecksByType.membershipSetting` 12 项，Biotech 等项按运行时条件显隐）与手动禁用（`ManualConfig.disablingDefs_str` 4 类，修改后调用 `ManualConfig.ParseDisablingDefs()`）。
 - **QoL**：智能睡眠全局设置 + 单格 2×2 紧凑 Gizmo（75×75，四格各 36×36、间距 3px；完全使用当前 MD3 / Win10 主题绘制，不再使用原版蓝灰贴图；左键点击「闲补 / 强补 / 休息」弹出主题化 `UiMenuWindow` 下拉选单直选目标，右键快捷清空，右下「作息」直接切换智能作息；重睡滞回滑条以百分比显示并支持输入，如 `15%`）：
   - 左上「闲补（Maintain）」：非 `Work` 时段（Anything / Joy / Sleep）低于设定值主动补觉，进入工作时段立即停止，不占工作时段；
   - 右上「强补（Direct）」：无视作息强制睡到设定值后自动关闭，并带短暂防重入冷却；优先级最高；
   - 左下「休息（Sleep Target）」：只管理 `Sleep` 时段，低于目标主动去睡；达到目标且够撑到时段结束即视为自由时段（`Anything`）继续干活，白天自由时段不主动补觉；
   - 右下「作息（Smart Schedule）」：自动兜底起床（`Sleep` 结束）≥100% 且刚进入 `Work` 时 ≥75%，若左下休息目标更高则取两者较大值；
-  - 目标选项为关闭或从 50% 起按 25% 步进到该小人 NBO 有效上限，非 25% 整数倍末尾补精确上限；按 `pawn.thingIDNumber` 持久化到 `MoonLightQoLGameComponent`，读档清理失效条目；数值统一读取 `Need_Rest.CurLevel` 绝对量与逐人 NBO 有效上限（含 `SlowGain` 恢复 / `FastDrain` 消耗预测），状态机为 `Idle / SeekingBed / Sleeping / Satisfied` 并绑定当前连续 `Sleep` 窗口，重睡滞回按 `Max(0, 目标 - 差值)` 计算；
+  - 目标选项为关闭或分段步进（50% ~ 200% 步进 25%，200% ~ 500% 步进 50%，>500% 含 `Infinity` 追加 1000% 并在有限上限 ≤1000% 时补精确上限；睡眠目标本身禁止设为无限，`ClampTarget` 过滤非有限值；Gizmo Tooltip 对无限上限显示 `∞`）；按 `pawn.thingIDNumber` 持久化到 `MoonLightQoLGameComponent`，读档清理失效条目；数值统一读取 `Need_Rest.CurLevel` 绝对量与逐人 NBO 有效上限（含 `SlowGain` 恢复 / `FastDrain` 消耗预测），状态机为 `Idle / SeekingBed / Sleeping / Satisfied` 并绑定当前连续 `Sleep` 窗口，重睡滞回按 `Max(0, 目标 - 差值)` 计算；
   - 全局设置：智能作息（默认开）、全局默认休息目标（默认 100%）、重睡滞回（默认 15%）、底栏紧凑 Gizmo 显示（默认开）、临睡防拖堂（默认关，附可选超级工程最大允许拖堂上限，默认 0=不设例外）；
   - 临睡防拖堂仅处理 `!job.playerForced` 自动任务：按真实剩余睡眠时间（`estimatedBedTick = now + 剩余任务 + 到床边躺下 + 恢复所需` 并含 NBO `SlowGain` 预测）判断，未接新活跳过；进行中自动任务完成度 `<75%` 中断去睡、`≥75%` 允许收尾；正向 `IJobProgressProvider` 注册表覆盖 `DoBill`（医疗豁免）、`Frame`、采矿、砍树 / 收割、播种，未知第三方 Driver 及战斗 / 救援 / 仪式 / 已拿货搬运默认豁免；`JobGiver_Work.TryIssueJobPackage` 拒绝新任务时对未启动新 Job 返还 Job 池并加短冷却；
   - Harmony 挂点优先 Postfix `RestUtility.WakeThreshold` / `FallAsleepMaxLevel` 并辅以 `ShouldWakeUp` / `CanFallAsleep` 后置修正，Postfix `JobGiver_GetRest` / `JobGiver_Work` 优先级与任务生成、`Pawn_JobTracker.JobTrackerTick` 中断检查与 `Pawn.GetGizmos` 追加 Gizmo；**不** Transpile `Toils_LayDown.LayDown`，**不**改全局 `Pawn_TimetableTracker.CurrentAssignment`，仅决策层映射有效作息。
@@ -174,6 +174,14 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅；通用状态 API 首次访问自动吸附目标，帧号戳周期回收过期状态）：各页推容布局统一由零业务依赖的 `UiKit/Core/UiFlowLayout.cs` 驱动（`ComputeColumns` / `ArrangeFlow` / `ArrangeWrap` / `UpdateTargets`：单 / 多列与列数阈值变化平滑插值、整数像素坐标对齐、按离散最终目标宽排版并在动画外框内裁切，普通连续拖拽宽度变化即时贴合；侧栏宽度与页面布局宽度按最终侧栏宽度稳定计算，消除最大化 / 还原、窗口缩放与重排时文字高频闪烁及亚像素抖动）；侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、窗口几何动画期间按稳定布局宽度绘制并裁切、页面与页签切换淡入 + 微位移、条目选中 / 悬停 / 按下、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、风格切换与 `?` 信息徽章、MD3 ↔ Win10 切换脉冲、ManyCats 行卡片 hover / press、搜索框边框 / 搜索清空按钮 / 命中数 / 空状态过渡、ManyCats 搜索与列数阈值内容切换、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、Policies 指标数字直接显示真实统计值（仅保留变更脉冲，推容重排时不再数字乱跳）/ 卡片刷新与全选清空反馈 / 条目按下态 / 底部操作栏紧凑展开过渡 / 状态文字 Reveal、Storage 开关状态文字交叉淡入 / 指令预览卡悬停 / 卡片高度过渡、通知页子分组与通用卡子行淡暗 / 测试结果提示条 Reveal、滚动条 hover / 拖动宽度与透明度平滑展开、全部可滚动页面统一平滑滚轮阻尼滚动（拖动手动滑块即时直跟并严格钳制范围）、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、滑块点击 / 档位切换平滑滑动（直接拖拽直跟）、输入框 hover / focus / error 边框过渡、窗口打开 / 关闭 / 几何变化；「功能开关」页提供全局动画开关（`enableUiAnimations`，默认开启，实时绑定 `UiAnim.Enabled`）、3 档动画速度预设（`uiAnimationSpeedPreset`：Slow 0.65x 默认 / Standard 0.85x / Fast 1.0x，实时绑定 `UiAnim.SpeedScale`；窗口几何动画时长按 `1 / SpeedScale` 缩放，不改动 Alt+F4 确认的 2 秒放行窗）与 Alt+F4 退出游戏二次确认开关（`confirmAltF4Quit`，默认开启）。
 - **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
+
+### 0.7.12 更新摘要
+
+- **UiKit 输入控件重做**：单行 / 多行输入框从原生 `Text.textFieldStyles[1]` / `Text.textAreaStyles[1]` 克隆透明 Small 样式，单行只做水平内缩（常规 10px / 紧凑 6px）、保留完整绘制高度，多行超长时内部平滑滚动；`SliderWithInput` 输入框固定语义宽度、与轨道垂直居中对齐并接入真实校验态；删除未使用的 `NumberField`。
+- **新底盘组件**：新增 `UiDialogBase`、`UiAccordionCard`、`UiSettingsRows`、`UiWidgets.ProgressBar` / `Badge` 与双风格图标原语；`UiMenuWindow` 超高自动内部滚动并修复 hash 负数 / 动画 ID 碰撞。
+- **NBO `Infinity` 全链路**：溢出上限对数滑条最右端 `2.002` 哨兵对应 `PositiveInfinity`，输入 `∞ / inf / infinity / +inf / 无限` 直接写回无限；食物 OverflowBonus / ShowHediffLvl 同步支持；`GetEffectiveMaxLevel` 允许无限上限。
+- **SleepQoL 防死循环**：`ClampTarget` 过滤非有限值，Gizmo 目标选项改为分段步进（50%~200% 步进 25%、200%~500% 步进 50%、更高含 Infinity 追加 1000% 并补齐有限精确上限），Tooltip 显示 `∞`。
+- **创意工坊发布工作台重写**：基于 `UiDialogBase` + `UiAccordionCard` + `ProgressBar`，720×600 紧凑布局、112×63（16:9）预览图与无千分位 ID / 点击复制、更新日志卡 / 开关驱动介绍同步卡 / 点击驱动高级选项卡、完整法务提示与链接、烘焙与提交分阶段进度、失败返回编辑；修复高级选项未回写 `mod`、无关 `Dialog_MessageBox` 被误吞与自动打开工坊页重复弹窗。
 
 ## 通用兼容策略
 
@@ -242,7 +250,10 @@ MoonLightQoL/
   │     │  │  ├─ UiSubTabs.cs              通用二级子页签栏（等宽页签 + 平滑指示条）
   │     │  │  ├─ UiMasterDetailNav.cs      通用 Master-Detail 分类导航列表 / 网格
   │     │  │  ├─ UiSliderWithInput.cs      可输入数值滑条（滑条 + 紧凑数字输入框，回车 / 失焦钳制回写）
-  │     │  │  ├─ UiMenuWindow.cs           主题化浮动 / 下拉选单（MD3 / Win10 双风格）
+  │  │  │  ├─ UiMenuWindow.cs           主题化浮动 / 下拉选单（MD3 / Win10 双风格，超高内部滚动）
+  │  │  │  ├─ UiDialogBase.cs           通用模态弹窗底盘（动画 / 双风格外壳 / 标题栏 / Header-Body-Footer 槽位）
+  │  │  │  ├─ UiAccordionCard.cs        全宽手风琴折叠卡片（点击或开关驱动 + 平滑高度过渡）
+  │  │  │  ├─ UiSettingsRows.cs         标准化设置行组合（开关 / 滑条 / 开关+滑条 / 操作行）
   │     │  │  └─ Dialog_UiConfirm.cs       通用主题化二次确认对话框（带开关淡入淡出动画）
   │     │  └─ Styles/
   │     │     ├─ Material3/

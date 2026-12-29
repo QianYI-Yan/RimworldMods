@@ -47,6 +47,5 @@ namespace MoonLightQoL.UiKit.Core
 
         // ── 输入框 ────────────────────────────────────────────
         void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId);
-        void DrawNumberFieldFrame(Rect rect, int fieldId);
     }
 }

@@ -270,7 +270,7 @@
 
   <MLQ.WorkshopWorkbenchTitle>创意工坊发布工作台</MLQ.WorkshopWorkbenchTitle>
   <MLQ.WorkshopWorkbenchMeta>PublishedFileId: {0}    ·    当前版本 {1}</MLQ.WorkshopWorkbenchMeta>
-  <MLQ.WorkshopWorkbenchDescLabel>本次上传的 About 介绍（仅改动本次上传，不会修改本地 About.xml）</MLQ.WorkshopWorkbenchDescLabel>
+  <MLQ.WorkshopWorkbenchDescLabel>仅用于本次上传，不改动本地 About.xml</MLQ.WorkshopWorkbenchDescLabel>
   <MLQ.WorkshopWorkbenchDescHint>可在此微调本次上传到创意工坊的介绍文本</MLQ.WorkshopWorkbenchDescHint>
   <MLQ.WorkshopWorkbenchDescExpand>微调本次上传的介绍文本</MLQ.WorkshopWorkbenchDescExpand>
   <MLQ.WorkshopWorkbenchDescCollapse>收起本次上传的介绍文本</MLQ.WorkshopWorkbenchDescCollapse>
@@ -297,6 +297,26 @@
   <MLQ.WorkshopWorkbenchFailedHint>请检查 Steam 网络连接与登录状态后重试；也可以在原版模组界面再次发起更新。</MLQ.WorkshopWorkbenchFailedHint>
   <MLQ.WorkshopWorkbenchFailedUnknown>Steam 未返回具体错误信息。</MLQ.WorkshopWorkbenchFailedUnknown>
   <MLQ.WorkshopWorkbenchTimeout>上传等待超时，请检查 Steam 客户端状态后重试。</MLQ.WorkshopWorkbenchTimeout>
+  <MLQ.WorkshopWorkbenchId>ID: {0}</MLQ.WorkshopWorkbenchId>
+  <MLQ.WorkshopWorkbenchVersion>版本 {0}</MLQ.WorkshopWorkbenchVersion>
+  <MLQ.WorkshopWorkbenchCopyIdHint>点击复制 PublishedFileId</MLQ.WorkshopWorkbenchCopyIdHint>
+  <MLQ.WorkshopWorkbenchIdCopied>已复制 ID</MLQ.WorkshopWorkbenchIdCopied>
+  <MLQ.WorkshopWorkbenchChangelogTitle>更新日志</MLQ.WorkshopWorkbenchChangelogTitle>
+  <MLQ.WorkshopWorkbenchChangelogCount>{0} 字符</MLQ.WorkshopWorkbenchChangelogCount>
+  <MLQ.WorkshopWorkbenchClear>清空</MLQ.WorkshopWorkbenchClear>
+  <MLQ.WorkshopWorkbenchDescCountBadge>{0} / {1}</MLQ.WorkshopWorkbenchDescCountBadge>
+  <MLQ.WorkshopWorkbenchAdvancedTitle>高级发布选项</MLQ.WorkshopWorkbenchAdvancedTitle>
+  <MLQ.WorkshopWorkbenchSummaryDefault>默认</MLQ.WorkshopWorkbenchSummaryDefault>
+  <MLQ.WorkshopWorkbenchSummaryTranslation>语言翻译 Mod</MLQ.WorkshopWorkbenchSummaryTranslation>
+  <MLQ.WorkshopWorkbenchSummaryAssetBundle>构建 AssetBundle</MLQ.WorkshopWorkbenchSummaryAssetBundle>
+  <MLQ.WorkshopWorkbenchSummarySkipTextures>跳过源贴图</MLQ.WorkshopWorkbenchSummarySkipTextures>
+  <MLQ.WorkshopWorkbenchBuildAssetPackDesc>上传前自动烘焙 AssetBundle；关闭后将直接提交当前模组文件。</MLQ.WorkshopWorkbenchBuildAssetPackDesc>
+  <MLQ.WorkshopWorkbenchSkipSourceTexturesDesc>打包时排除源贴图文件，可明显缩小创意工坊上传体积。</MLQ.WorkshopWorkbenchSkipSourceTexturesDesc>
+  <MLQ.WorkshopWorkbenchSkipSourceTexturesDisabled>需要先启用「构建并上传 AssetBundle」。</MLQ.WorkshopWorkbenchSkipSourceTexturesDisabled>
+  <MLQ.WorkshopWorkbenchLegal>上传即表示你同意 Steam 创意工坊法律协议，并确认拥有所发布内容的合法权利。</MLQ.WorkshopWorkbenchLegal>
+  <MLQ.WorkshopWorkbenchLegalLink>查看 Steam 创意工坊法律协议</MLQ.WorkshopWorkbenchLegalLink>
+  <MLQ.WorkshopWorkbenchReturnEdit>返回编辑</MLQ.WorkshopWorkbenchReturnEdit>
+  <MLQ.WorkshopWorkbenchBaking>正在烘焙资源并准备上传内容……</MLQ.WorkshopWorkbenchBaking>
 
   <MLQ.NboTitle>需求条溢出设置</MLQ.NboTitle>
   <MLQ.NboDetailTip>通过反射配置 AmCh.NeedBarOverflow，不修改其源码或程序集；仅在 Need Bar Overflow 已启用时显示本页。编辑先落在本桥工作副本中，停止操作约 0.4 秒（或离开页面 / 关闭面板）后提交：按需 ParseDisablingDefs、清 CanOverflow 缓存，再写入 NeedBarOverflow 自己的 ModSettings 并应用其补丁；拖动滑条不会每帧调用 ApplyPatches。QoL 子页签本轮为下一轮功能占位。</MLQ.NboDetailTip>

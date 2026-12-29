@@ -185,7 +185,7 @@ namespace MoonLightQoL.UI
         private float MeasureQolToggleRow(string labelKey, string descKey, float width)
         {
             float innerWidth = Mathf.Max(60f, width - QolRowPadX * 2f);
-            float toggleWidth = NboToggleWidth(innerWidth);
+            float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
             float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
             float labelHeight = CalcWrappedHeight(labelKey.Translate(), labelWidth);
             float descHeight = UiText.CalcCaptionHeight(descKey.Translate(), innerWidth);
@@ -199,7 +199,7 @@ namespace MoonLightQoL.UI
             UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
             float innerX = row.x + QolRowPadX;
             float innerWidth = Mathf.Max(60f, row.width - QolRowPadX * 2f);
-            float toggleWidth = NboToggleWidth(innerWidth);
+            float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
             float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
             string label = labelKey.Translate();
             float labelHeight = CalcWrappedHeight(label, labelWidth);

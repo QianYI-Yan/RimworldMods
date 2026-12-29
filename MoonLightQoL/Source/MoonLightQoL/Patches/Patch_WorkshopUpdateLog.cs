@@ -16,8 +16,12 @@ namespace MoonLightQoL.Patches
         private static string pendingChangeNote;
         private static bool pendingSyncDescription;
         private static string pendingDescription;
+        private static bool explicitOpenInProgress;
 
         public static Dialog_WorkshopWorkbench ActiveWorkbench => activeWorkbench;
+
+        public static bool ShouldSuppressAutoOpen =>
+            !explicitOpenInProgress && activeWorkbench != null && activeWorkbench.IsUploading;
 
         public static bool ShouldIntercept(WorkshopUploadable item)
         {
@@ -90,7 +94,7 @@ namespace MoonLightQoL.Patches
             if (window is Dialog_MessageBox messageBox)
             {
                 EnsureWorkbenchState();
-                if (activeWorkbench != null && activeWorkbench.IsUploading)
+                if (activeWorkbench != null && activeWorkbench.IsUploading && IsWorkshopFailureMessage(messageBox.text))
                 {
                     activeWorkbench.NotifyUploadFailure(messageBox.text);
                     return true;
@@ -98,6 +102,35 @@ namespace MoonLightQoL.Patches
                 return false;
             }
             return false;
+        }
+
+        private static bool IsWorkshopFailureMessage(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
+            return MatchesTranslationPrefix(text, "WorkshopSubmissionFailed")
+                || MatchesTranslationPrefix(text, "ModAssetPackBakeFailed")
+                || MatchesTranslationPrefix(text, "WorkshopUploadStagingFailed");
+        }
+
+        private static bool MatchesTranslationPrefix(string text, string key)
+        {
+            const string marker = "__MLQ_WORKSHOP_MARKER__";
+            string sample = key.Translate(marker);
+            int markerIndex = sample.IndexOf(marker, StringComparison.Ordinal);
+            if (markerIndex < 0)
+            {
+                return text.IndexOf(sample, StringComparison.Ordinal) >= 0;
+            }
+            string prefix = sample.Substring(0, markerIndex);
+            if (prefix.Length > 0)
+            {
+                return text.StartsWith(prefix, StringComparison.Ordinal);
+            }
+            string suffix = sample.Substring(markerIndex + marker.Length);
+            return suffix.Length > 0 && text.EndsWith(suffix, StringComparison.Ordinal);
         }
 
         private static ModMetaData GetConfirmDialogMod(Dialog_ConfirmModUpload dialog)
@@ -159,6 +192,12 @@ namespace MoonLightQoL.Patches
         public static void StartUpload(ModMetaData mod, string draft, bool syncDescription, string description)
         {
             PersistDraftAndSync(draft, syncDescription);
+            if (Workshop.CurStage != WorkshopInteractStage.None)
+            {
+                activeWorkbench?.NotifyUploadFailure("UploadAlreadyInProgress".Translate());
+                ResetPending();
+                return;
+            }
             pendingChangeNote = string.IsNullOrWhiteSpace(draft) ? null : draft;
             pendingSyncDescription = syncDescription;
             pendingDescription = description ?? string.Empty;
@@ -235,9 +274,23 @@ namespace MoonLightQoL.Patches
             return true;
         }
 
+        public static void OpenWorkshopPageExplicit(PublishedFileId_t pfid)
+        {
+            explicitOpenInProgress = true;
+            try
+            {
+                SteamUtility.OpenWorkshopPage(pfid);
+            }
+            finally
+            {
+                explicitOpenInProgress = false;
+            }
+        }
+
         public static void Reset()
         {
             activeWorkbench = null;
+            explicitOpenInProgress = false;
             ResetPending();
         }
     }
@@ -304,6 +357,66 @@ namespace MoonLightQoL.Patches
             {
                 pchChangeNote = note;
             }
+        }
+    }
+
+    [HarmonyPatch]
+    public static class Patch_Workshop_OnItemSubmitted_Result
+    {
+        private static MethodBase TargetMethod()
+        {
+            return AccessTools.Method(typeof(Workshop), "OnItemSubmitted", new[] { typeof(SubmitItemUpdateResult_t), typeof(bool) });
+        }
+
+        private static void Postfix(SubmitItemUpdateResult_t result, bool IOFailure)
+        {
+            Dialog_WorkshopWorkbench workbench = WorkshopUpdateLogGuard.ActiveWorkbench;
+            if (workbench == null)
+            {
+                return;
+            }
+            if (!IOFailure && result.m_eResult == EResult.k_EResultOK)
+            {
+                workbench.NotifyUploadSuccess();
+                return;
+            }
+            if (workbench.IsUploading)
+            {
+                string label = IOFailure ? "IOFailure" : result.m_eResult.ToString();
+                workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(GenText.SplitCamelCase(label)));
+            }
+        }
+    }
+
+    [HarmonyPatch]
+    public static class Patch_Workshop_OnItemCreated_Result
+    {
+        private static MethodBase TargetMethod()
+        {
+            return AccessTools.Method(typeof(Workshop), "OnItemCreated", new[] { typeof(CreateItemResult_t), typeof(bool) });
+        }
+
+        private static void Postfix(CreateItemResult_t result, bool IOFailure)
+        {
+            if (!IOFailure && result.m_eResult == EResult.k_EResultOK)
+            {
+                return;
+            }
+            Dialog_WorkshopWorkbench workbench = WorkshopUpdateLogGuard.ActiveWorkbench;
+            if (workbench != null && workbench.IsUploading)
+            {
+                string label = IOFailure ? "IOFailure" : result.m_eResult.ToString();
+                workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(GenText.SplitCamelCase(label)));
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(SteamUtility), nameof(SteamUtility.OpenWorkshopPage))]
+    public static class Patch_SteamUtility_OpenWorkshopPage_SuppressAuto
+    {
+        private static bool Prefix()
+        {
+            return !WorkshopUpdateLogGuard.ShouldSuppressAutoOpen;
         }
     }
 }

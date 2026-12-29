@@ -234,11 +234,19 @@ namespace MoonLightQoL.SleepQoL
 
         private static float ClampTarget(Pawn pawn, Need_Rest rest, float target)
         {
-            if (target <= 0f)
+            if (!float.IsFinite(target) || target <= 0f)
             {
                 return 0f;
             }
             float max = GetEffectiveMaxRest(rest);
+            if (float.IsNaN(max) || max <= 0f)
+            {
+                return target;
+            }
+            if (float.IsPositiveInfinity(max))
+            {
+                return target;
+            }
             return Mathf.Clamp(target, 0f, max);
         }
 
@@ -1049,27 +1057,65 @@ namespace MoonLightQoL.SleepQoL
         private static List<float> BuildTargetOptions(Pawn pawn, Need_Rest rest)
         {
             List<float> options = new List<float> { 0f };
-            float max = Mathf.Max(0.01f, GetEffectiveMaxRest(rest));
-            if (max >= 0.5f)
+            float max = GetEffectiveMaxRest(rest);
+            if (float.IsNaN(max) || max <= 0f)
             {
-                for (float value = 0.5f; value <= max + 0.001f; value += 0.25f)
+                return options;
+            }
+            bool infiniteMax = float.IsPositiveInfinity(max);
+            if (!infiniteMax && max < 0.5f)
+            {
+                AddTargetOption(options, max);
+                return options;
+            }
+
+            float firstEnd = infiniteMax ? 2f : Mathf.Min(2f, max);
+            for (float value = 0.5f; value <= firstEnd + 0.001f; value += 0.25f)
+            {
+                AddTargetOption(options, value);
+            }
+
+            if (infiniteMax || max > 2f + 0.001f)
+            {
+                float secondEnd = infiniteMax ? 5f : Mathf.Min(5f, max);
+                for (float value = 2.5f; value <= secondEnd + 0.001f; value += 0.5f)
                 {
-                    float clamped = Mathf.Min(value, max);
-                    if (options.Count == 0 || Mathf.Abs(options[options.Count - 1] - clamped) > 0.001f)
-                    {
-                        options.Add(clamped);
-                    }
+                    AddTargetOption(options, value);
                 }
-                if (options[options.Count - 1] < max - 0.001f)
-                {
-                    options.Add(max);
-                }
+            }
+
+            if (infiniteMax)
+            {
+                AddTargetOption(options, 10f);
             }
             else
             {
-                options.Add(max);
+                if (max >= 10f - 0.001f)
+                {
+                    AddTargetOption(options, 10f);
+                }
+                if (max <= 10f + 0.001f)
+                {
+                    AddTargetOption(options, max);
+                }
             }
             return options;
+        }
+
+        private static void AddTargetOption(List<float> options, float value)
+        {
+            if (!float.IsFinite(value) || value <= 0f)
+            {
+                return;
+            }
+            for (int i = 0; i < options.Count; i++)
+            {
+                if (Mathf.Abs(options[i] - value) <= 0.001f)
+                {
+                    return;
+                }
+            }
+            options.Add(value);
         }
 
         private static float NextTargetOption(Pawn pawn, Need_Rest rest, float current)

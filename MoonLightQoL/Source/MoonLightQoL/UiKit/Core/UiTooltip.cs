@@ -54,6 +54,11 @@ namespace MoonLightQoL.UiKit.Core
             frameRect = rect;
         }
 
+        public static void EndFrame(Rect bounds)
+        {
+            DrawOverlay(bounds);
+        }
+
         public static void DrawOverlay(Rect bounds)
         {
             if (Event.current == null)

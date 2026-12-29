@@ -45,9 +45,10 @@ namespace MoonLightQoL.UI
         private const float NboCardPadding = 14f;
         private const float NboRowGap = 8f;
         private const float NboToggleRowHeight = 44f;
-        private const float NboSliderRowHeight = 66f;
-        private const float NboPlainSliderRowHeight = 52f;
         private const float NboSectionHeaderGap = 12f;
+        private const float NboLogFiniteMax = 2.0f;
+        private const float NboLogInfPos = 2.002f;
+        private const float NboLogInfThreshold = 2.0015f;
 
         private int needOverflowSubTabIndex;
         private int nboCategoryIndex;
@@ -205,7 +206,8 @@ namespace MoonLightQoL.UI
                         {
                             float raw = NeedOverflowBridge.GetOverflowRaw(types[i]);
                             bool enabled = raw >= 0f;
-                            y += (enabled ? NboSliderRowHeight : NboToggleRowHeight) + NboRowGap;
+                            string label = NeedOverflowBridge.GetNeedDisplayName(types[i]);
+                            y += UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled) + NboRowGap;
                         }
                         break;
                     }
@@ -213,7 +215,7 @@ namespace MoonLightQoL.UI
                     {
                         for (int i = 0; i < NeedOverflowBridge.FoodStatCount; i++)
                         {
-                            y += MeasureFoodStatRow(i) + NboRowGap;
+                            y += MeasureNboFoodStatRow(i, width) + NboRowGap;
                         }
                         y += MeasureHealthStatsReadOnly(width) + NboRowGap;
                         break;
@@ -231,7 +233,8 @@ namespace MoonLightQoL.UI
                             {
                                 float raw = NeedOverflowBridge.GetDrainStat(slot, stat);
                                 NeedOverflowBridge.DecodeBoolValue(raw, out bool enabled, out _);
-                                y += (enabled ? NboSliderRowHeight : NboToggleRowHeight) + NboRowGap;
+                                string label = (stat == 0 ? "MLQ.NboDrainFast" : "MLQ.NboDrainSlow").Translate();
+                                y += UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled) + NboRowGap;
                             }
                         }
                         break;
@@ -244,7 +247,8 @@ namespace MoonLightQoL.UI
                             {
                                 continue;
                             }
-                            y += NboToggleRowHeight + NboRowGap;
+                            string label = GetNboMembershipLabel(i);
+                            y += UiSettingsRows.MeasureToggleRow(width, label, null) + NboRowGap;
                         }
                         break;
                     }
@@ -341,174 +345,158 @@ namespace MoonLightQoL.UI
                 Type type = types[i];
                 float raw = NeedOverflowBridge.GetOverflowRaw(type);
                 bool enabled = raw >= 0f;
-                float level = enabled ? raw : Mathf.Max(1f, -raw - 1f);
-                float rowHeight = enabled ? NboSliderRowHeight : NboToggleRowHeight;
-                Rect row = new Rect(x, y, width, rowHeight);
-                UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
-                float innerX = row.x + 12f;
-                float innerWidth = Mathf.Max(40f, row.width - 24f);
-                float toggleWidth = NboToggleWidth(innerWidth);
-                float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
+                float level = enabled ? raw : -raw - 1f;
+                float pos = OverflowLevelToLogPos(level);
                 string label = NeedOverflowBridge.GetNeedDisplayName(type);
-                float labelHeight = CalcWrappedHeight(label, labelWidth);
-                float topY = row.y + 7f;
-                DrawWrappedText(new Rect(innerX, topY + (30f - labelHeight) * 0.5f, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
-                Rect toggleRect = new Rect(row.xMax - 12f - toggleWidth, topY, toggleWidth, 30f);
-                bool newEnabled = UiWidgets.ToggleSwitch(toggleRect, enabled, 782000 + i * 4, UiTheme.SurfaceContainerHigh, "MLQ.ToggleOn".Translate(), "MLQ.ToggleOff".Translate());
-                if (newEnabled != enabled)
+                float rowHeight = UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled);
+                Rect row = new Rect(x, y, width, rowHeight);
+                float oldPos = pos;
+                bool oldEnabled = enabled;
+                UiSettingsRows.DrawToggleSliderRow(
+                    row,
+                    label,
+                    null,
+                    ref enabled,
+                    ref pos,
+                    782000 + i * 4,
+                    782001 + i * 4,
+                    786100 + i * 4,
+                    0f,
+                    NboLogInfPos,
+                    FormatNboLogPercent,
+                    ParseNboOverflowLogPosition,
+                    0f,
+                    "MLQ.ToggleOn".Translate(),
+                    "MLQ.ToggleOff".Translate());
+                if (enabled != oldEnabled)
                 {
-                    level = Mathf.Max(1f, level);
-                    NeedOverflowBridge.SetOverflowRaw(type, newEnabled ? level : -level - 1f);
-                    enabled = newEnabled;
+                    float newLevel = OverflowPosToLevel(pos);
+                    NeedOverflowBridge.SetOverflowRaw(type, enabled ? newLevel : -newLevel - 1f);
                 }
-                if (enabled)
+                else if (enabled && Mathf.Abs(pos - oldPos) > 0.0001f)
                 {
-                    Rect sliderRect = new Rect(innerX, row.y + 38f, innerWidth, 20f);
-                    float pos = Mathf.Clamp(Mathf.Log10(Mathf.Max(1f, level)), 0f, 2.002f);
-                    float newPos = UiWidgets.SliderWithInput(
-                        sliderRect,
-                        pos,
-                        0f,
-                        2.002f,
-                        782001 + i * 4,
-                        786100 + i * 4,
-                        FormatNboLogPercent,
-                        ParseNboOverflowLogPosition,
-                        0.001f);
-                    if (Mathf.Abs(newPos - pos) > 0.0001f)
-                    {
-                        float newLevel = RoundLevel(Mathf.Max(1f, Mathf.Pow(10f, newPos)));
-                        NeedOverflowBridge.SetOverflowRaw(type, newLevel);
-                        level = newLevel;
-                    }
+                    NeedOverflowBridge.SetOverflowRaw(type, OverflowPosToLevel(pos));
                 }
                 y += rowHeight + NboRowGap;
             }
         }
 
-        private float MeasureFoodStatRow(int index)
+        private static float MeasureNboFoodStatRow(int index, float width)
         {
-            switch (index)
+            string label = ("MLQ.NboFood" + FoodStatKeySuffix(index)).Translate();
+            if (index == 1)
             {
-                case 0:
-                    return NboPlainSliderRowHeight;
-                case 1:
-                    NeedOverflowBridge.DecodeBoolValue(NeedOverflowBridge.GetFoodStat(1), out bool enabled, out _);
-                    return enabled ? NboSliderRowHeight : NboToggleRowHeight;
-                default:
-                    return NboPlainSliderRowHeight;
+                NeedOverflowBridge.DecodeBoolValue(NeedOverflowBridge.GetFoodStat(1), out bool enabled, out _);
+                return UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled);
             }
+            return UiSettingsRows.MeasureSliderRow(width, label, null);
         }
 
         private void DrawNboFoodCategory(float x, ref float y, float width)
         {
             for (int i = 0; i < NeedOverflowBridge.FoodStatCount; i++)
             {
-                float rowHeight = MeasureFoodStatRow(i);
-                Rect row = new Rect(x, y, width, rowHeight);
-                UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
-                float innerX = row.x + 12f;
-                float innerWidth = Mathf.Max(40f, row.width - 24f);
                 string label = ("MLQ.NboFood" + FoodStatKeySuffix(i)).Translate();
+                float raw = NeedOverflowBridge.GetFoodStat(i);
                 if (i == 1)
                 {
-                    float raw = NeedOverflowBridge.GetFoodStat(i);
                     NeedOverflowBridge.DecodeBoolValue(raw, out bool enabled, out float level);
-                    float toggleWidth = NboToggleWidth(innerWidth);
-                    float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
-                    float labelHeight = CalcWrappedHeight(label, labelWidth);
-                    DrawWrappedText(new Rect(innerX, row.y + 7f + (30f - labelHeight) * 0.5f, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
-                    bool newEnabled = UiWidgets.ToggleSwitch(
-                        new Rect(row.xMax - 12f - toggleWidth, row.y + 7f, toggleWidth, 30f),
-                        enabled,
+                    float pos = Mathf.Clamp(Mathf.Log10(Mathf.Max(0.5f, level)), -0.301023f, 1f);
+                    float rowHeight = UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled);
+                    Rect row = new Rect(x, y, width, rowHeight);
+                    bool oldEnabled = enabled;
+                    float oldPos = pos;
+                    UiSettingsRows.DrawToggleSliderRow(
+                        row,
+                        label,
+                        null,
+                        ref enabled,
+                        ref pos,
                         782200 + i * 4,
-                        UiTheme.SurfaceContainerHigh,
+                        782201 + i * 4,
+                        786200 + i * 4,
+                        -0.301023f,
+                        1f,
+                        FormatNboFoodRatePercent,
+                        ParseNboFoodRateLogPosition,
+                        0f,
                         "MLQ.ToggleOn".Translate(),
                         "MLQ.ToggleOff".Translate());
-                    level = Mathf.Max(0.5f, level);
-                    if (newEnabled != enabled)
+                    if (enabled != oldEnabled)
                     {
-                        NeedOverflowBridge.SetFoodStat(i, NeedOverflowBridge.EncodeBoolValue(newEnabled, level));
-                        enabled = newEnabled;
+                        NeedOverflowBridge.SetFoodStat(i, NeedOverflowBridge.EncodeBoolValue(enabled, RoundLevel(FoodRatePosToLevel(pos))));
                     }
-                    if (enabled)
+                    else if (enabled && Mathf.Abs(pos - oldPos) > 0.0001f)
                     {
-                        float sliderWidth = Mathf.Max(60f, innerWidth - 76f);
-                        float pos = Mathf.Clamp(Mathf.Log10(Mathf.Max(0.5f, level)), -0.301023f, 1f);
-                        float newPos = UiWidgets.Slider(new Rect(innerX, row.y + 38f, sliderWidth, 20f), pos, -0.301023f, 1f, 782201 + i * 4);
-                        if (Mathf.Abs(newPos - pos) > 0.0001f)
-                        {
-                            level = Mathf.Clamp(newPos <= -0.3009f ? 0.5f : Mathf.Pow(10f, newPos), 0.5f, 10f);
-                            NeedOverflowBridge.SetFoodStat(i, NeedOverflowBridge.EncodeBoolValue(true, RoundLevel(level)));
-                        }
-                        DrawLabelVerticallyCentered(
-                            new Rect(row.xMax - 12f - 70f, row.y + 38f, 70f, 20f),
-                            (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%",
-                            UiTheme.OnSurfaceVariant,
-                            TextAnchor.MiddleRight,
-                            GameFont.Tiny);
+                        NeedOverflowBridge.SetFoodStat(i, NeedOverflowBridge.EncodeBoolValue(true, RoundLevel(FoodRatePosToLevel(pos))));
+                    }
+                    y += rowHeight + NboRowGap;
+                    continue;
+                }
+
+                float rowHeightLinear = UiSettingsRows.MeasureSliderRow(width, label, null);
+                Rect rowLinear = new Rect(x, y, width, rowHeightLinear);
+                if (i == 0)
+                {
+                    float pos = FoodBonusValueToLogPos(raw);
+                    float newPos = UiSettingsRows.DrawSliderRow(
+                        rowLinear,
+                        label,
+                        null,
+                        pos,
+                        -2.002f,
+                        NboLogInfPos,
+                        782230 + i * 4,
+                        786230 + i * 4,
+                        FormatNboFoodBonusPercent,
+                        ParseNboFoodBonusLogPosition,
+                        0f);
+                    if (Mathf.Abs(newPos - pos) > 0.0001f)
+                    {
+                        NeedOverflowBridge.SetFoodStat(i, FoodBonusPosToValue(newPos));
+                    }
+                }
+                else if (i == 4)
+                {
+                    float pos = FoodHediffValueToLogPos(raw);
+                    float newPos = UiSettingsRows.DrawSliderRow(
+                        rowLinear,
+                        label,
+                        null,
+                        pos,
+                        0f,
+                        NboLogInfPos,
+                        782230 + i * 4,
+                        786230 + i * 4,
+                        FormatNboFoodHediffPercent,
+                        ParseNboFoodHediffLogPosition,
+                        0f);
+                    if (Mathf.Abs(newPos - pos) > 0.0001f)
+                    {
+                        NeedOverflowBridge.SetFoodStat(i, FoodHediffPosToValue(newPos));
                     }
                 }
                 else
                 {
-                    float raw = NeedOverflowBridge.GetFoodStat(i);
-                    float value;
-                    float sliderMin;
-                    float sliderMax;
-                    float pos;
-                    bool logSlider = i == 0 || i == 4;
-                    if (i == 0)
+                    float value = Mathf.Clamp01(raw);
+                    float newValue = UiSettingsRows.DrawSliderRow(
+                        rowLinear,
+                        label,
+                        null,
+                        value,
+                        0f,
+                        1f,
+                        782230 + i * 4,
+                        786230 + i * 4,
+                        FormatNboLinearPercent,
+                        ParseNboLinearPercent,
+                        0f);
+                    if (Mathf.Abs(newValue - value) > 0.0001f)
                     {
-                        value = Mathf.Max(0f, raw);
-                        sliderMin = -2.002f;
-                        sliderMax = 2.002f;
-                        pos = value <= 0f ? sliderMin : Mathf.Clamp(Mathf.Log10(value), sliderMin, sliderMax);
+                        NeedOverflowBridge.SetFoodStat(i, RoundLevel(newValue));
                     }
-                    else if (i == 4)
-                    {
-                        value = Mathf.Max(1f, raw);
-                        sliderMin = 0f;
-                        sliderMax = 2.002f;
-                        pos = Mathf.Clamp(Mathf.Log10(value), sliderMin, sliderMax);
-                    }
-                    else
-                    {
-                        value = Mathf.Clamp01(raw);
-                        sliderMin = 0f;
-                        sliderMax = 1f;
-                        pos = value;
-                    }
-                    float labelHeight = CalcWrappedHeight(label, innerWidth);
-                    DrawWrappedText(new Rect(innerX, row.y + 6f, innerWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
-                    float sliderWidth = Mathf.Max(60f, innerWidth - 76f);
-                    float newPos = UiWidgets.Slider(new Rect(innerX, row.y + rowHeight - 28f, sliderWidth, 20f), pos, sliderMin, sliderMax, 782230 + i * 4);
-                    if (Mathf.Abs(newPos - pos) > 0.0001f)
-                    {
-                        if (i == 0)
-                        {
-                            value = newPos <= -2.0019f ? 0f : Mathf.Clamp(Mathf.Pow(10f, newPos), 0f, 100f);
-                        }
-                        else if (i == 4)
-                        {
-                            value = Mathf.Max(1f, Mathf.Pow(10f, newPos));
-                        }
-                        else
-                        {
-                            value = Mathf.Clamp01(newPos);
-                        }
-                        NeedOverflowBridge.SetFoodStat(i, RoundLevel(value));
-                    }
-                    string display = i == 0
-                        ? value.ToString("0.###", CultureInfo.InvariantCulture)
-                        : (value * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
-                    DrawLabelVerticallyCentered(
-                        new Rect(row.xMax - 12f - 70f, row.y + rowHeight - 28f, 70f, 20f),
-                        display,
-                        UiTheme.OnSurfaceVariant,
-                        TextAnchor.MiddleRight,
-                        GameFont.Tiny);
                 }
-                y += rowHeight + NboRowGap;
+                y += rowHeightLinear + NboRowGap;
             }
             DrawNboHealthStatsReadOnly(x, ref y, width);
         }
@@ -589,52 +577,37 @@ namespace MoonLightQoL.UI
                 for (int stat = 0; stat < 2; stat++)
                 {
                     float raw = NeedOverflowBridge.GetDrainStat(slot, stat);
-                    NeedOverflowBridge.DecodeBoolValue(raw, out bool enabled, out float decodedLevel);
-                    float level = Mathf.Clamp(decodedLevel, 0f, 10f);
-                    float rowHeight = enabled ? NboSliderRowHeight : NboToggleRowHeight;
-                    Rect row = new Rect(x, y, width, rowHeight);
-                    UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
-                    float innerX = row.x + 12f;
-                    float innerWidth = Mathf.Max(40f, row.width - 24f);
-                    float toggleWidth = NboToggleWidth(innerWidth);
-                    float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
+                    NeedOverflowBridge.DecodeBoolValue(raw, out bool enabled, out float level);
+                    level = Mathf.Clamp(level, 0f, 10f);
+                    float pos = RateLevelToLogPos(level);
                     string label = (stat == 0 ? "MLQ.NboDrainFast" : "MLQ.NboDrainSlow").Translate();
-                    float labelHeight = CalcWrappedHeight(label, labelWidth);
-                    DrawWrappedText(new Rect(innerX, row.y + 7f + (30f - labelHeight) * 0.5f, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
-                    bool newEnabled = UiWidgets.ToggleSwitch(
-                        new Rect(row.xMax - 12f - toggleWidth, row.y + 7f, toggleWidth, 30f),
-                        enabled,
+                    float rowHeight = UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled);
+                    Rect row = new Rect(x, y, width, rowHeight);
+                    bool oldEnabled = enabled;
+                    float oldPos = pos;
+                    UiSettingsRows.DrawToggleSliderRow(
+                        row,
+                        label,
+                        null,
+                        ref enabled,
+                        ref pos,
                         782300 + slot * 16 + stat * 4,
-                        UiTheme.SurfaceContainerHigh,
+                        782301 + slot * 16 + stat * 4,
+                        786300 + slot * 16 + stat * 4,
+                        -2.002f,
+                        1f,
+                        FormatNboRatePercent,
+                        ParseNboRateLogPosition,
+                        0f,
                         "MLQ.ToggleOn".Translate(),
                         "MLQ.ToggleOff".Translate());
-                    if (newEnabled != enabled)
+                    if (enabled != oldEnabled)
                     {
-                        level = Mathf.Max(0f, level);
-                        NeedOverflowBridge.SetDrainStat(slot, stat, NeedOverflowBridge.EncodeBoolValue(newEnabled, level));
-                        enabled = newEnabled;
+                        NeedOverflowBridge.SetDrainStat(slot, stat, NeedOverflowBridge.EncodeBoolValue(enabled, RoundLevel(RatePosToLevel(pos))));
                     }
-                    if (enabled)
+                    else if (enabled && Mathf.Abs(pos - oldPos) > 0.0001f)
                     {
-                        float sliderWidth = Mathf.Max(60f, innerWidth - 76f);
-                        float pos = level <= 0f ? -2.002f : Mathf.Clamp(Mathf.Log10(level), -2.002f, 1f);
-                        float newPos = UiWidgets.Slider(
-                            new Rect(innerX, row.y + 38f, sliderWidth, 20f),
-                            pos,
-                            -2.002f,
-                            1f,
-                            782301 + slot * 16 + stat * 4);
-                        if (Mathf.Abs(newPos - pos) > 0.0001f)
-                        {
-                            level = newPos <= -2.0019f ? 0f : Mathf.Clamp(Mathf.Pow(10f, newPos), 0f, 10f);
-                            NeedOverflowBridge.SetDrainStat(slot, stat, NeedOverflowBridge.EncodeBoolValue(true, RoundLevel(level)));
-                        }
-                        DrawLabelVerticallyCentered(
-                            new Rect(row.xMax - 12f - 70f, row.y + 38f, 70f, 20f),
-                            (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%",
-                            UiTheme.OnSurfaceVariant,
-                            TextAnchor.MiddleRight,
-                            GameFont.Tiny);
+                        NeedOverflowBridge.SetDrainStat(slot, stat, NeedOverflowBridge.EncodeBoolValue(true, RoundLevel(RatePosToLevel(pos))));
                     }
                     y += rowHeight + NboRowGap;
                 }
@@ -649,31 +622,31 @@ namespace MoonLightQoL.UI
                 {
                     continue;
                 }
-                Rect row = new Rect(x, y, width, NboToggleRowHeight);
-                UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
-                float innerX = row.x + 12f;
-                float innerWidth = Mathf.Max(40f, row.width - 24f);
-                float toggleWidth = NboToggleWidth(innerWidth);
-                float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
-                string key = i >= 0 && i < NboMembershipLabelKeys.Length ? NboMembershipLabelKeys[i] : string.Empty;
-                string name = NeedOverflowBridge.GetMembershipName(i);
-                string label = string.IsNullOrEmpty(key) ? name : key.Translate();
-                float labelHeight = CalcWrappedHeight(label, labelWidth);
-                DrawWrappedText(new Rect(innerX, row.y + 7f + (30f - labelHeight) * 0.5f, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
+                string label = GetNboMembershipLabel(i);
+                float rowHeight = UiSettingsRows.MeasureToggleRow(width, label, null);
+                Rect row = new Rect(x, y, width, rowHeight);
                 bool value = NeedOverflowBridge.GetMembership(i);
-                bool newValue = UiWidgets.ToggleSwitch(
-                    new Rect(row.xMax - 12f - toggleWidth, row.y + 7f, toggleWidth, 30f),
+                bool newValue = UiSettingsRows.DrawToggleRow(
+                    row,
+                    label,
+                    null,
                     value,
                     782500 + i * 4,
-                    UiTheme.SurfaceContainerHigh,
                     "MLQ.ToggleOn".Translate(),
                     "MLQ.ToggleOff".Translate());
                 if (newValue != value)
                 {
                     NeedOverflowBridge.SetMembership(i, newValue);
                 }
-                y += NboToggleRowHeight + NboRowGap;
+                y += rowHeight + NboRowGap;
             }
+        }
+
+        private static string GetNboMembershipLabel(int index)
+        {
+            string key = index >= 0 && index < NboMembershipLabelKeys.Length ? NboMembershipLabelKeys[index] : string.Empty;
+            string name = NeedOverflowBridge.GetMembershipName(index);
+            return string.IsNullOrEmpty(key) ? name : key.Translate();
         }
 
         private bool IsNboDisablingTypeVisible(int index)
@@ -696,7 +669,7 @@ namespace MoonLightQoL.UI
                 UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
                 float innerX = row.x + 12f;
                 float innerWidth = Mathf.Max(40f, row.width - 24f);
-                float toggleWidth = NboToggleWidth(innerWidth);
+                float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
                 float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
                 string label = "MLQ.NboDisablingRow".Translate(NeedOverflowBridge.GetDisablingTypeName(i));
                 float labelHeight = CalcWrappedHeight(label, labelWidth);
@@ -727,37 +700,45 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private static float NboToggleWidth(float innerWidth)
+        private static bool TryParseNboInfinity(string text)
         {
-            return Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth * 0.25f));
-        }
-
-        private static string FormatNboLogPercent(float sliderPosition)
-        {
-            float level = Mathf.Max(1f, Mathf.Pow(10f, sliderPosition));
-            return (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
-        }
-
-        private static float ParseNboOverflowLogPosition(string text, float fallback)
-        {
-            if (!TryParseNboPercentLevel(text, out float level))
+            if (string.IsNullOrWhiteSpace(text))
             {
-                return fallback;
+                return false;
             }
-            level = Mathf.Clamp(level, 1f, 100f);
-            return Mathf.Clamp(Mathf.Log10(level), 0f, 2.002f);
+            string s = text.Trim().TrimEnd('%', ' ');
+            return s == "∞"
+                || s.Equals("inf", StringComparison.OrdinalIgnoreCase)
+                || s.Equals("infinity", StringComparison.OrdinalIgnoreCase)
+                || s.Equals("+inf", StringComparison.OrdinalIgnoreCase)
+                || s.Equals("+infinity", StringComparison.OrdinalIgnoreCase)
+                || s == "无限";
+        }
+
+        private static bool TryParseNboNumber(string text, out float value)
+        {
+            value = 0f;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+            string cleaned = text.Trim().TrimEnd('%', ' ', 'h', 'H');
+            if (!float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+                && !float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out value))
+            {
+                return false;
+            }
+            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private static bool TryParseNboPercentLevel(string text, out float level)
         {
             level = 1f;
-            if (string.IsNullOrWhiteSpace(text))
+            if (string.IsNullOrWhiteSpace(text) || TryParseNboInfinity(text))
             {
                 return false;
             }
-            string cleaned = text.Trim().TrimEnd('%', ' ');
-            if (!float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
-                && !float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            if (!TryParseNboNumber(text, out float parsed))
             {
                 return false;
             }
@@ -769,8 +750,246 @@ namespace MoonLightQoL.UI
             return true;
         }
 
+        private static string FormatNboLogPercent(float sliderPosition)
+        {
+            if (sliderPosition >= NboLogInfThreshold)
+            {
+                return "∞";
+            }
+            float level = Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(sliderPosition, 0f, NboLogFiniteMax)), 1f, 100f);
+            return (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static float ParseNboOverflowLogPosition(string text, float fallback)
+        {
+            if (TryParseNboInfinity(text))
+            {
+                return NboLogInfPos;
+            }
+            if (!TryParseNboPercentLevel(text, out float level))
+            {
+                return fallback;
+            }
+            level = Mathf.Clamp(level, 1f, 100f);
+            return Mathf.Clamp(Mathf.Log10(level), 0f, NboLogFiniteMax);
+        }
+
+        private static float OverflowLevelToLogPos(float level)
+        {
+            if (float.IsPositiveInfinity(level))
+            {
+                return NboLogInfPos;
+            }
+            if (level <= 0f)
+            {
+                return 0f;
+            }
+            return Mathf.Clamp(Mathf.Log10(Mathf.Max(1f, level)), 0f, NboLogFiniteMax);
+        }
+
+        private static float OverflowPosToLevel(float pos)
+        {
+            if (pos >= NboLogInfThreshold)
+            {
+                return float.PositiveInfinity;
+            }
+            float level = Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(pos, 0f, NboLogFiniteMax)), 1f, 100f);
+            return RoundLevel(level);
+        }
+
+        private static float FoodBonusValueToLogPos(float raw)
+        {
+            if (float.IsPositiveInfinity(raw))
+            {
+                return NboLogInfPos;
+            }
+            if (raw <= 0f)
+            {
+                return -2.002f;
+            }
+            return Mathf.Clamp(Mathf.Log10(Mathf.Max(0.01f, raw)), -2.002f, NboLogFiniteMax);
+        }
+
+        private static string FormatNboFoodBonusPercent(float sliderPosition)
+        {
+            if (sliderPosition >= NboLogInfThreshold)
+            {
+                return "∞";
+            }
+            if (sliderPosition <= -2.0015f)
+            {
+                return "0";
+            }
+            float value = Mathf.Pow(10f, Mathf.Clamp(sliderPosition, -2.002f, NboLogFiniteMax));
+            return value.ToString("0.###", CultureInfo.InvariantCulture);
+        }
+
+        private static float ParseNboFoodBonusLogPosition(string text, float fallback)
+        {
+            if (TryParseNboInfinity(text))
+            {
+                return NboLogInfPos;
+            }
+            if (!TryParseNboNumber(text, out float value))
+            {
+                return fallback;
+            }
+            if (value <= 0f)
+            {
+                return -2.002f;
+            }
+            value = Mathf.Clamp(value, 0.01f, 100f);
+            return Mathf.Clamp(Mathf.Log10(value), -2.002f, NboLogFiniteMax);
+        }
+
+        private static float FoodBonusPosToValue(float pos)
+        {
+            if (pos >= NboLogInfThreshold)
+            {
+                return float.PositiveInfinity;
+            }
+            if (pos <= -2.0015f)
+            {
+                return 0f;
+            }
+            float value = Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(pos, -2.002f, NboLogFiniteMax)), 0f, 100f);
+            return RoundLevel(value);
+        }
+
+        private static float FoodHediffValueToLogPos(float raw)
+        {
+            if (float.IsPositiveInfinity(raw))
+            {
+                return NboLogInfPos;
+            }
+            return Mathf.Clamp(Mathf.Log10(Mathf.Max(1f, raw)), 0f, NboLogFiniteMax);
+        }
+
+        private static string FormatNboFoodHediffPercent(float sliderPosition)
+        {
+            if (sliderPosition >= NboLogInfThreshold)
+            {
+                return "∞";
+            }
+            float level = Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(sliderPosition, 0f, NboLogFiniteMax)), 1f, 100f);
+            return (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static float ParseNboFoodHediffLogPosition(string text, float fallback)
+        {
+            if (TryParseNboInfinity(text))
+            {
+                return NboLogInfPos;
+            }
+            if (!TryParseNboPercentLevel(text, out float level))
+            {
+                return fallback;
+            }
+            level = Mathf.Clamp(level, 1f, 100f);
+            return Mathf.Clamp(Mathf.Log10(level), 0f, NboLogFiniteMax);
+        }
+
+        private static float FoodHediffPosToValue(float pos)
+        {
+            if (pos >= NboLogInfThreshold)
+            {
+                return float.PositiveInfinity;
+            }
+            float level = Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(pos, 0f, NboLogFiniteMax)), 1f, 100f);
+            return RoundLevel(level);
+        }
+
+        private static string FormatNboFoodRatePercent(float sliderPosition)
+        {
+            float level = Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(sliderPosition, -0.301023f, 1f)), 0.5f, 10f);
+            return (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static float ParseNboFoodRateLogPosition(string text, float fallback)
+        {
+            if (!TryParseNboPercentLevel(text, out float level))
+            {
+                return fallback;
+            }
+            level = Mathf.Clamp(level, 0.5f, 10f);
+            return Mathf.Clamp(Mathf.Log10(level), -0.301023f, 1f);
+        }
+
+        private static float FoodRatePosToLevel(float pos)
+        {
+            if (pos <= -0.3009f)
+            {
+                return 0.5f;
+            }
+            return Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(pos, -0.301023f, 1f)), 0.5f, 10f);
+        }
+
+        private static string FormatNboLinearPercent(float value)
+        {
+            return (Mathf.Clamp01(value) * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static float ParseNboLinearPercent(string text, float fallback)
+        {
+            if (!TryParseNboPercentLevel(text, out float level))
+            {
+                return fallback;
+            }
+            return Mathf.Clamp(level, 0f, 1f);
+        }
+
+        private static float RateLevelToLogPos(float level)
+        {
+            if (level <= 0f)
+            {
+                return -2.002f;
+            }
+            return Mathf.Clamp(Mathf.Log10(Mathf.Max(0.01f, level)), -2.002f, 1f);
+        }
+
+        private static float RatePosToLevel(float pos)
+        {
+            if (pos <= -2.0015f)
+            {
+                return 0f;
+            }
+            return Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(pos, -2.002f, 1f)), 0.01f, 10f);
+        }
+
+        private static string FormatNboRatePercent(float sliderPosition)
+        {
+            if (sliderPosition <= -2.0015f)
+            {
+                return "0%";
+            }
+            float level = Mathf.Clamp(Mathf.Pow(10f, Mathf.Clamp(sliderPosition, -2.002f, 1f)), 0.01f, 10f);
+            return (level * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static float ParseNboRateLogPosition(string text, float fallback)
+        {
+            if (!TryParseNboPercentLevel(text, out float level))
+            {
+                return fallback;
+            }
+            if (level <= 0f)
+            {
+                return -2.002f;
+            }
+            level = Mathf.Clamp(level, 0.01f, 10f);
+            return Mathf.Clamp(Mathf.Log10(level), -2.002f, 1f);
+        }
+
         private static float RoundLevel(float value)
         {
+            if (float.IsPositiveInfinity(value))
+            {
+                return float.PositiveInfinity;
+            }
+            if (float.IsNaN(value) || float.IsInfinity(value))
+            {
+                return 0f;
+            }
             return Mathf.Max(0f, Mathf.Round(value * 100f) / 100f);
         }
 

@@ -658,10 +658,9 @@ namespace MoonLightQoL.NeedOverflow
                 try
                 {
                     if (adjustedMaxLevelMethod.Invoke(null, new object[] { need }) is float adjusted
-                        && !float.IsNaN(adjusted)
-                        && !float.IsInfinity(adjusted))
+                        && !float.IsNaN(adjusted))
                     {
-                        return Mathf.Max(0.001f, adjusted);
+                        return float.IsPositiveInfinity(adjusted) ? adjusted : Mathf.Max(0.001f, adjusted);
                     }
                 }
                 catch (Exception)
@@ -686,7 +685,8 @@ namespace MoonLightQoL.NeedOverflow
                 }
                 if (canOverflow)
                 {
-                    return Mathf.Max(0.001f, need.MaxLevel * raw);
+                    float product = need.MaxLevel * raw;
+                    return float.IsPositiveInfinity(product) ? product : Mathf.Max(0.001f, product);
                 }
             }
             return Mathf.Max(0.001f, need.MaxLevel);

@@ -1,5 +1,5 @@
 using System;
-using System.IO;
+using System.Globalization;
 using MoonLightQoL.Patches;
 using MoonLightQoL.UiKit.Core;
 using Steamworks;
@@ -9,8 +9,8 @@ using Verse.Steam;
 
 namespace MoonLightQoL.UI
 {
-    /// <summary>统一的创意工坊发布工作台：更新日志 + About 介绍同步 + 法务提示 + 进度 / 完成态（MD3 / Win10 双风格）。</summary>
-    internal sealed class Dialog_WorkshopWorkbench : Window
+    /// <summary>统一创意工坊发布工作台：基于 UiDialogBase / UiAccordionCard / UiWidgets.ProgressBar 重写。</summary>
+    internal sealed class Dialog_WorkshopWorkbench : UiDialogBase
     {
         private enum WorkbenchPhase
         {
@@ -20,43 +20,36 @@ namespace MoonLightQoL.UI
             Failed
         }
 
-        private const float DialogWidth = 760f;
-        private const float DialogHeight = 660f;
-        private const float PadX = 22f;
-        private const float PadY = 18f;
-        private const float HeaderHeight = 88f;
-        private const float FooterHeight = 104f;
+        private const float DialogWidth = 720f;
+        private const float DialogHeight = 600f;
+        private const float CardPad = 14f;
+        private const float CardGap = 12f;
+        private const float CardHeaderHeight = 48f;
+        private const float LogAreaHeight = 112f;
+        private const float DescAreaHeight = 96f;
         private const float ButtonHeight = 36f;
         private const float ButtonWidth = 126f;
         private const float ButtonGap = 10f;
-        private const float LogAreaHeight = 136f;
-        private const float DescriptionAreaHeight = 112f;
-        private const float SyncTileHeight = 42f;
-        private const float OptionRowHeight = 30f;
+        private const float FooterComposeHeight = 108f;
+        private const float FooterResultHeight = 68f;
         private const float LegalDelaySeconds = 6f;
-        private const float ScrollbarReserve = 14f;
         private const int LogFieldId = 79210;
         private const int DescriptionFieldId = 79220;
-        private const int ScrollbarId = 79230;
-
-        private static int nextAnimBase = 897000;
 
         private readonly ModMetaData mod;
-        private readonly int animBase;
         private readonly bool skipUploadWait;
         private readonly float openedRealtime;
         private readonly PublishedFileId_t publishedFileId;
         private readonly string publishedFileIdText;
+        private readonly UiAccordionCard syncAccordion;
+        private readonly UiAccordionCard advancedAccordion;
         private string draft;
         private bool syncDescription;
         private string uploadDescription;
-        private bool descriptionExpanded;
         private bool advancedExpanded;
         private bool translationMod;
-        private bool uploadSkipSourceTextures;
         private bool uploadBuildAssetPack;
-        private Texture2D previewTexture;
-        private bool previewLoadAttempted;
+        private bool uploadSkipSourceTextures;
         private WorkbenchPhase phase = WorkbenchPhase.Compose;
         private float uploadStartedRealtime;
         private bool sawWorkshopActivity;
@@ -64,12 +57,18 @@ namespace MoonLightQoL.UI
         private EItemUpdateStatus lastUpdateStatus = EItemUpdateStatus.k_EItemUpdateStatusInvalid;
         private WorkshopInteractStage lastStage = WorkshopInteractStage.None;
         private string failureMessage = string.Empty;
-        private Vector2 bodyScrollPosition;
-        private bool closing;
-        private bool closeCompleted;
         private bool initialFocusPending = true;
+        private float copiedIdUntilRealtime = -1f;
 
         public bool IsUploading => phase == WorkbenchPhase.Uploading;
+
+        protected override Vector2 DesiredSize => new Vector2(DialogWidth, DialogHeight);
+
+        protected override string DialogTitle => "MLQ.WorkshopWorkbenchTitle".Translate();
+
+        protected override bool AllowClose => phase != WorkbenchPhase.Uploading;
+
+        protected override float FooterHeight => phase == WorkbenchPhase.Compose ? FooterComposeHeight : FooterResultHeight;
 
         public Dialog_WorkshopWorkbench(ModMetaData mod, string initialDraft, bool initialSyncDescription, bool skipUploadWait)
         {
@@ -79,7 +78,7 @@ namespace MoonLightQoL.UI
             this.syncDescription = initialSyncDescription;
             openedRealtime = Time.realtimeSinceStartup;
             publishedFileId = mod.GetPublishedFileId();
-            publishedFileIdText = publishedFileId.ToString();
+            publishedFileIdText = publishedFileId.m_PublishedFileId.ToString(CultureInfo.InvariantCulture);
             try
             {
                 uploadDescription = mod.Description ?? string.Empty;
@@ -91,38 +90,36 @@ namespace MoonLightQoL.UI
             translationMod = mod.translationMod;
             uploadBuildAssetPack = mod.uploadBuildAssetPack;
             uploadSkipSourceTextures = mod.uploadSkipSourceTextures;
-
-            animBase = nextAnimBase;
-            nextAnimBase += 16;
-            if (nextAnimBase > 997000)
+            if (!uploadBuildAssetPack)
             {
-                nextAnimBase = 897000;
+                uploadSkipSourceTextures = false;
             }
-            UiAnim.SetFloat(animBase + 1, 0f);
-            UiAnim.SetFloat(animBase + 12, 0f);
-
-            layer = WindowLayer.Dialog;
-            forcePause = true;
-            absorbInputAroundWindow = true;
-            doWindowBackground = false;
-            drawShadow = false;
-            doCloseX = false;
-            closeOnAccept = false;
-            closeOnCancel = true;
-            closeOnClickedOutside = false;
-            onlyOneOfTypeAllowed = true;
-            draggable = false;
-            resizeable = false;
-            forceCatchAcceptAndCancelEventEvenIfUnfocused = false;
+            syncAccordion = new UiAccordionCard(DialogAnimBase + 4);
+            advancedAccordion = new UiAccordionCard(DialogAnimBase + 6);
         }
 
-        protected override float Margin => 0f;
+        public override void DoWindowContents(Rect inRect)
+        {
+            if (phase == WorkbenchPhase.Uploading)
+            {
+                UpdateUploadState();
+            }
+            base.DoWindowContents(inRect);
+        }
 
-        public override Vector2 InitialSize => new Vector2(DialogWidth, DialogHeight);
+        protected override void OnCloseRequested()
+        {
+            PersistDraft();
+        }
+
+        protected override void OnDialogClosed()
+        {
+            WorkshopUpdateLogGuard.OnWorkbenchClosed(this);
+        }
 
         public void NotifyUploadFailure(string message)
         {
-            if (phase == WorkbenchPhase.Completed)
+            if (phase == WorkbenchPhase.Completed || phase == WorkbenchPhase.Failed)
             {
                 return;
             }
@@ -132,9 +129,41 @@ namespace MoonLightQoL.UI
             phase = WorkbenchPhase.Failed;
         }
 
+        public void NotifyUploadSuccess()
+        {
+            if (phase != WorkbenchPhase.Uploading)
+            {
+                return;
+            }
+            uploadProgress = 1f;
+            sawWorkshopActivity = true;
+            failureMessage = string.Empty;
+            phase = WorkbenchPhase.Completed;
+        }
+
+        private void ReturnToEdit()
+        {
+            if (phase != WorkbenchPhase.Failed)
+            {
+                return;
+            }
+            WorkshopUpdateLogGuard.ResetPending();
+            failureMessage = string.Empty;
+            sawWorkshopActivity = false;
+            uploadProgress = 0f;
+            lastStage = WorkshopInteractStage.None;
+            lastUpdateStatus = EItemUpdateStatus.k_EItemUpdateStatusInvalid;
+            phase = WorkbenchPhase.Compose;
+        }
+
+        private void PersistDraft()
+        {
+            WorkshopUpdateLogGuard.PersistDraftAndSync(draft ?? string.Empty, syncDescription);
+        }
+
         private void BeginUpload()
         {
-            if (phase != WorkbenchPhase.Compose || closing)
+            if (phase != WorkbenchPhase.Compose || IsDialogClosing)
             {
                 return;
             }
@@ -143,6 +172,14 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
+            if (!uploadBuildAssetPack)
+            {
+                uploadSkipSourceTextures = false;
+            }
+            mod.translationMod = translationMod;
+            mod.uploadBuildAssetPack = uploadBuildAssetPack;
+            mod.uploadSkipSourceTextures = uploadSkipSourceTextures;
+
             initialFocusPending = false;
             GUI.FocusControl(string.Empty);
             phase = WorkbenchPhase.Uploading;
@@ -153,32 +190,6 @@ namespace MoonLightQoL.UI
             lastStage = WorkshopInteractStage.None;
             failureMessage = string.Empty;
             WorkshopUpdateLogGuard.StartUpload(mod, draft ?? string.Empty, syncDescription, uploadDescription ?? string.Empty);
-        }
-
-        private void CloseWorkbench()
-        {
-            if (closing || phase == WorkbenchPhase.Uploading)
-            {
-                return;
-            }
-            PersistDraft();
-            closing = true;
-        }
-
-        private void PersistDraft()
-        {
-            WorkshopUpdateLogGuard.PersistDraftAndSync(draft ?? string.Empty, syncDescription);
-        }
-
-        private void FinishClose()
-        {
-            if (closeCompleted)
-            {
-                return;
-            }
-            closeCompleted = true;
-            WorkshopUpdateLogGuard.OnWorkbenchClosed(this);
-            Close();
         }
 
         private void UpdateUploadState()
@@ -192,13 +203,34 @@ namespace MoonLightQoL.UI
                 phase = WorkbenchPhase.Failed;
                 return;
             }
+            WorkshopInteractStage stage;
+            try
+            {
+                stage = Workshop.CurStage;
+            }
+            catch (Exception ex)
+            {
+                NotifyUploadFailure(ex.Message);
+                return;
+            }
+            if (stage == WorkshopInteractStage.None)
+            {
+                if (sawWorkshopActivity)
+                {
+                    NotifyUploadSuccess();
+                    return;
+                }
+                if (Time.realtimeSinceStartup - uploadStartedRealtime > 300f)
+                {
+                    NotifyUploadFailure("MLQ.WorkshopWorkbenchTimeout".Translate());
+                }
+                return;
+            }
             EItemUpdateStatus status = EItemUpdateStatus.k_EItemUpdateStatusInvalid;
             float progress = 0f;
-            WorkshopInteractStage stage = WorkshopInteractStage.None;
             try
             {
                 Workshop.GetUpdateStatus(out status, out progress);
-                stage = Workshop.CurStage;
             }
             catch (Exception ex)
             {
@@ -209,432 +241,410 @@ namespace MoonLightQoL.UI
             {
                 progress = 0f;
             }
-            if (stage != WorkshopInteractStage.None || status != EItemUpdateStatus.k_EItemUpdateStatusInvalid)
-            {
-                sawWorkshopActivity = true;
-                lastStage = stage;
-                lastUpdateStatus = status;
-                uploadProgress = Mathf.Max(uploadProgress, Mathf.Clamp01(progress));
-            }
-            if (sawWorkshopActivity && stage == WorkshopInteractStage.None && status == EItemUpdateStatus.k_EItemUpdateStatusInvalid)
-            {
-                uploadProgress = 1f;
-                phase = WorkbenchPhase.Completed;
-                return;
-            }
-            if (Time.realtimeSinceStartup - uploadStartedRealtime > 300f)
-            {
-                NotifyUploadFailure("MLQ.WorkshopWorkbenchTimeout".Translate());
-            }
+            sawWorkshopActivity = true;
+            lastStage = stage;
+            lastUpdateStatus = status;
+            uploadProgress = Mathf.Max(uploadProgress, Mathf.Clamp01(progress));
         }
 
-        public override void DoWindowContents(Rect inRect)
+        protected override float MeasureBannerHeight(float width)
         {
-            if (closeCompleted)
-            {
-                return;
-            }
-            float openT = UiAnim.Float(animBase + 1, closing ? 0f : 1f, closing ? 24f : 16f);
-            if (closing && openT <= 0.02f)
-            {
-                FinishClose();
-                return;
-            }
-            if (phase == WorkbenchPhase.Uploading)
-            {
-                UpdateUploadState();
-            }
-
-            float eased = UiAnim.SmoothStep(openT);
-            float previousGlobalAlpha = UiTheme.GlobalAlpha;
-            UiTheme.GlobalAlpha = previousGlobalAlpha * eased;
-            UiTooltip.BeginFrame();
-            try
-            {
-                float slideY = (1f - eased) * 8f;
-                Rect drawRect = new Rect(inRect.x, inRect.y + slideY, inRect.width, inRect.height);
-                float cardRadius = UiTheme.DialogCornerRadius;
-                UiWidgets.DrawRoundedRect(drawRect, UiTheme.WindowBorder, cardRadius);
-                Rect card = drawRect.ContractedBy(1f);
-                UiWidgets.DrawRoundedRect(card, UiTheme.SurfaceContainer, Mathf.Max(0f, cardRadius - 1f));
-
-                DrawHeader(card);
-
-                float bodyTop = card.y + HeaderHeight;
-                float footerTop = card.yMax - PadY - FooterHeight;
-                Rect bodyRect = new Rect(card.x + PadX, bodyTop, Mathf.Max(100f, card.width - PadX * 2f), Mathf.Max(60f, footerTop - bodyTop - 6f));
-                Rect footerRect = new Rect(card.x + PadX, footerTop, Mathf.Max(100f, card.width - PadX * 2f), FooterHeight);
-
-                float progressT = Mathf.Clamp01(UiAnim.State(animBase + 12, phase != WorkbenchPhase.Compose, 10f));
-                if (progressT < 0.995f)
-                {
-                    float saved = UiTheme.GlobalAlpha;
-                    UiTheme.GlobalAlpha = saved * (1f - progressT);
-                    if (UiTheme.GlobalAlpha > 0.004f)
-                    {
-                        DrawComposeBody(bodyRect, phase == WorkbenchPhase.Compose && !closing);
-                    }
-                    UiTheme.GlobalAlpha = saved;
-                }
-                if (phase != WorkbenchPhase.Compose || progressT > 0.005f)
-                {
-                    float saved = UiTheme.GlobalAlpha;
-                    UiTheme.GlobalAlpha = saved * progressT;
-                    if (UiTheme.GlobalAlpha > 0.004f)
-                    {
-                        DrawProgressBody(bodyRect);
-                    }
-                    UiTheme.GlobalAlpha = saved;
-                }
-
-                if (progressT < 0.995f)
-                {
-                    float saved = UiTheme.GlobalAlpha;
-                    UiTheme.GlobalAlpha = saved * (1f - progressT);
-                    if (UiTheme.GlobalAlpha > 0.004f)
-                    {
-                        DrawComposeFooter(footerRect, phase == WorkbenchPhase.Compose && !closing);
-                    }
-                    UiTheme.GlobalAlpha = saved;
-                }
-                if (phase != WorkbenchPhase.Compose || progressT > 0.005f)
-                {
-                    float saved = UiTheme.GlobalAlpha;
-                    UiTheme.GlobalAlpha = saved * progressT;
-                    if (UiTheme.GlobalAlpha > 0.004f)
-                    {
-                        DrawResultFooter(footerRect);
-                    }
-                    UiTheme.GlobalAlpha = saved;
-                }
-
-                UiTooltip.DrawOverlay(inRect);
-            }
-            finally
-            {
-                UiTheme.GlobalAlpha = previousGlobalAlpha;
-            }
+            return 74f;
         }
 
-        private void DrawHeader(Rect card)
+        protected override void DrawBanner(Rect rect)
         {
-            float x = card.x + PadX;
-            float y = card.y + 12f;
-            float width = Mathf.Max(120f, card.width - PadX * 2f);
-            Rect previewRect = new Rect(x, y, 64f, 64f);
-            UiWidgets.DrawSurfaceTile(previewRect, UiTheme.SurfaceContainerHigh, 8f);
-            EnsurePreviewLoaded();
-            if (previewTexture != null)
+            UiWidgets.DrawSurfaceTile(rect, UiTheme.SurfaceContainerHigh);
+            const float previewW = 112f;
+            const float previewH = 63f;
+            Rect previewRect = new Rect(rect.x + 8f, rect.y + (rect.height - previewH) * 0.5f, previewW, previewH);
+            Texture2D preview = mod != null ? mod.PreviewImage : null;
+            if (preview != null)
             {
                 Color oldColor = GUI.color;
                 GUI.color = UiTheme.ApplyAlpha(Color.white);
-                GUI.DrawTexture(previewRect.ContractedBy(3f), previewTexture, ScaleMode.ScaleToFit, true);
+                GUI.DrawTexture(previewRect, preview, ScaleMode.ScaleToFit, true);
                 GUI.color = oldColor;
-            }
-            float textX = previewRect.xMax + 14f;
-            float textWidth = Mathf.Max(80f, x + width - textX - 34f);
-            UiText.DrawLabel(new Rect(textX, y, textWidth, 18f), "MLQ.WorkshopWorkbenchTitle".Translate(), UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
-            UiText.DrawLabelEllipsized(new Rect(textX, y + 18f, textWidth, 28f), mod != null ? mod.Name : string.Empty, UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
-            string meta = "MLQ.WorkshopWorkbenchMeta".Translate(publishedFileIdText, mod != null ? mod.ModVersion : string.Empty);
-            UiText.DrawLabelEllipsized(new Rect(textX, y + 46f, textWidth, 20f), meta, UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
-
-            bool canClose = phase != WorkbenchPhase.Uploading && !closing;
-            if (UiWidgets.MiniButton(new Rect(x + width - 28f, y, 28f, 28f), "×", canClose, animBase + 2))
-            {
-                CloseWorkbench();
-            }
-        }
-
-        private void EnsurePreviewLoaded()
-        {
-            if (previewLoadAttempted)
-            {
-                return;
-            }
-            previewLoadAttempted = true;
-            try
-            {
-                string path = mod != null ? mod.PreviewImagePath : null;
-                if (string.IsNullOrEmpty(path) || !File.Exists(path))
-                {
-                    return;
-                }
-                Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (tex.LoadImage(File.ReadAllBytes(path)))
-                {
-                    previewTexture = tex;
-                }
-                else
-                {
-                    UnityEngine.Object.Destroy(tex);
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Warning("[MoonLightQoL] Failed to load workshop preview image: " + ex.Message);
-            }
-        }
-
-        private string DescriptionWarningText(int descLen)
-        {
-            if (descLen >= MoonLightQoLSettings.WorkshopDescriptionHardLimit)
-            {
-                return "MLQ.WorkshopWorkbenchDescHardWarning".Translate(descLen, MoonLightQoLSettings.WorkshopDescriptionHardLimit);
-            }
-            return "MLQ.WorkshopWorkbenchDescSoftWarning".Translate(descLen, MoonLightQoLSettings.WorkshopDescriptionHardLimit);
-        }
-
-        private float MeasureComposeHeight(float width, int descLen)
-        {
-            float total = 18f + 6f + LogAreaHeight + 6f;
-            total += Mathf.Max(16f, UiText.CalcCaptionHeight("MLQ.WorkshopLogEmptyFallback".Translate(), width)) + 10f;
-            total += SyncTileHeight + 8f;
-            if (syncDescription && descLen >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit)
-            {
-                total += Mathf.Max(18f, UiText.CalcCaptionHeight(DescriptionWarningText(descLen), width)) + 8f;
-            }
-            total += 30f + 8f;
-            if (descriptionExpanded)
-            {
-                total += 18f + 6f + DescriptionAreaHeight + 6f + 20f + 6f;
-            }
-            total += 30f + 8f;
-            if (advancedExpanded)
-            {
-                total += (OptionRowHeight + 4f) * 3f;
-            }
-            return total + 8f;
-        }
-
-        private void DrawComposeBody(Rect bodyRect, bool interactive)
-        {
-            float contentWidth = Mathf.Max(160f, bodyRect.width - ScrollbarReserve);
-            float innerWidth = Mathf.Max(120f, contentWidth - 2f);
-            int descLen = uploadDescription != null ? uploadDescription.Length : 0;
-            float totalHeight = MeasureComposeHeight(innerWidth, descLen);
-            float maxScroll = Mathf.Max(0f, totalHeight - bodyRect.height);
-            bodyScrollPosition.x = 0f;
-            bodyScrollPosition.y = Mathf.Clamp(bodyScrollPosition.y, 0f, maxScroll);
-
-            UiWidgets.BeginScrollView(bodyRect, ref bodyScrollPosition, new Rect(0f, 0f, contentWidth, totalHeight), ScrollbarId);
-            try
-            {
-                float y = 0f;
-                UiText.DrawLabel(new Rect(0f, y, innerWidth, 18f), "MLQ.WorkshopLogFieldLabel".Translate(), UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
-                y += 18f + 6f;
-
-                Rect logRect = new Rect(0f, y, innerWidth, LogAreaHeight);
-                if (interactive)
-                {
-                    draft = UiWidgets.MultilineTextField(logRect, draft, LogFieldId, true, "MLQ.WorkshopLogFieldHint".Translate()) ?? string.Empty;
-                    if (initialFocusPending)
-                    {
-                        GUI.FocusControl(UiWidgets.TextFieldControlName(LogFieldId));
-                        initialFocusPending = false;
-                    }
-                }
-                else
-                {
-                    UiTheme.Renderer.DrawTextFieldFrame(logRect, false, true, LogFieldId);
-                    UiText.DrawLabel(logRect.ContractedBy(9f), draft ?? string.Empty, UiTheme.OnSurface, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
-                }
-                y += LogAreaHeight + 6f;
-
-                string fallback = "MLQ.WorkshopLogEmptyFallback".Translate();
-                float fallbackH = Mathf.Max(16f, UiText.CalcCaptionHeight(fallback, innerWidth));
-                UiText.DrawWrappedCaption(new Rect(0f, y, innerWidth, fallbackH), fallback);
-                y += fallbackH + 10f;
-
-                Rect syncTile = new Rect(0f, y, innerWidth, SyncTileHeight);
-                UiWidgets.DrawSurfaceTile(syncTile, UiTheme.SurfaceContainerHigh, 8f);
-                float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, 96f);
-                UiText.DrawLabel(
-                    new Rect(syncTile.x + 12f, syncTile.y, Mathf.Max(40f, syncTile.width - toggleWidth - 24f), syncTile.height),
-                    "MLQ.WorkshopLogSyncDescription".Translate(),
-                    UiTheme.OnSurface,
-                    TextAnchor.MiddleLeft,
-                    GameFont.Small);
-                bool newSync = UiWidgets.ToggleSwitch(
-                    new Rect(syncTile.xMax - 12f - toggleWidth, syncTile.y + 5f, toggleWidth, 32f),
-                    syncDescription,
-                    animBase + 4,
-                    UiTheme.SurfaceContainerHigh,
-                    "MLQ.ToggleOn".Translate(),
-                    "MLQ.ToggleOff".Translate());
-                if (interactive && newSync != syncDescription)
-                {
-                    syncDescription = newSync;
-                }
-                y += SyncTileHeight + 8f;
-
-                if (syncDescription && descLen >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit)
-                {
-                    string warning = DescriptionWarningText(descLen);
-                    bool hard = descLen >= MoonLightQoLSettings.WorkshopDescriptionHardLimit;
-                    float warningH = Mathf.Max(18f, UiText.CalcCaptionHeight(warning, innerWidth));
-                    Color warningColor = hard ? UiTheme.Error : Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Error, 0.9f);
-                    UiText.DrawLabel(new Rect(0f, y, innerWidth, warningH), warning, warningColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
-                    y += warningH + 8f;
-                }
-
-                string descToggleLabel = descriptionExpanded
-                    ? "MLQ.WorkshopWorkbenchDescCollapse".Translate()
-                    : "MLQ.WorkshopWorkbenchDescExpand".Translate();
-                if (UiWidgets.MiniButton(new Rect(0f, y, Mathf.Min(300f, innerWidth), 28f), descToggleLabel, interactive, animBase + 6) && interactive)
-                {
-                    descriptionExpanded = !descriptionExpanded;
-                }
-                y += 30f + 8f;
-
-                if (descriptionExpanded)
-                {
-                    UiText.DrawLabel(new Rect(0f, y, innerWidth, 18f), "MLQ.WorkshopWorkbenchDescLabel".Translate(), UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
-                    y += 18f + 6f;
-                    Rect descRect = new Rect(0f, y, innerWidth, DescriptionAreaHeight);
-                    if (interactive)
-                    {
-                        uploadDescription = UiWidgets.MultilineTextField(descRect, uploadDescription, DescriptionFieldId, true, "MLQ.WorkshopWorkbenchDescHint".Translate()) ?? string.Empty;
-                    }
-                    else
-                    {
-                        UiTheme.Renderer.DrawTextFieldFrame(descRect, false, true, DescriptionFieldId);
-                        UiText.DrawLabel(descRect.ContractedBy(9f), uploadDescription ?? string.Empty, UiTheme.OnSurface, TextAnchor.UpperLeft, GameFont.Small, wrap: true);
-                    }
-                    y += DescriptionAreaHeight + 6f;
-                    int currentLen = uploadDescription != null ? uploadDescription.Length : 0;
-                    bool over = currentLen > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
-                    Color countColor = over
-                        ? UiTheme.Error
-                        : currentLen >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit
-                            ? Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Error, 0.9f)
-                            : UiTheme.OnSurfaceVariant;
-                    string countText = "MLQ.WorkshopWorkbenchDescCount".Translate(currentLen, MoonLightQoLSettings.WorkshopDescriptionHardLimit);
-                    UiText.DrawLabel(new Rect(0f, y, innerWidth, 20f), countText, countColor, TextAnchor.MiddleLeft, GameFont.Tiny);
-                    y += 20f + 6f;
-                }
-
-                string advLabel = advancedExpanded
-                    ? "MLQ.WorkshopWorkbenchAdvancedHide".Translate()
-                    : "MLQ.WorkshopWorkbenchAdvancedShow".Translate();
-                if (UiWidgets.MiniButton(new Rect(0f, y, Mathf.Min(260f, innerWidth), 28f), advLabel, interactive, animBase + 7) && interactive)
-                {
-                    advancedExpanded = !advancedExpanded;
-                }
-                y += 30f + 8f;
-
-                if (advancedExpanded)
-                {
-                    DrawOptionRow(0f, y, innerWidth, "MLQ.WorkshopWorkbenchTranslationMod".Translate(), ref translationMod, animBase + 8, interactive);
-                    y += OptionRowHeight + 4f;
-                    DrawOptionRow(0f, y, innerWidth, "MLQ.WorkshopWorkbenchBuildAssetPack".Translate(), ref uploadBuildAssetPack, animBase + 9, interactive);
-                    y += OptionRowHeight + 4f;
-                    DrawOptionRow(0f, y, innerWidth, "MLQ.WorkshopWorkbenchSkipSourceTextures".Translate(), ref uploadSkipSourceTextures, animBase + 10, interactive);
-                }
-            }
-            finally
-            {
-                UiWidgets.EndScrollView(bodyRect, ref bodyScrollPosition, totalHeight, ScrollbarId, 8f);
-            }
-        }
-
-        private void DrawOptionRow(float x, float y, float width, string label, ref bool value, int animationId, bool interactive)
-        {
-            Rect row = new Rect(x, y, width, OptionRowHeight);
-            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 6f);
-            float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, 92f);
-            float labelWidth = Mathf.Max(40f, row.width - toggleWidth - 20f);
-            Color labelColor = interactive ? UiTheme.OnSurface : UiTheme.DisabledText;
-            UiText.DrawLabelEllipsized(new Rect(row.x + 10f, row.y, labelWidth, row.height), label, labelColor, TextAnchor.MiddleLeft, GameFont.Small);
-            bool newValue = UiWidgets.ToggleSwitch(
-                new Rect(row.xMax - 10f - toggleWidth, row.y + 1f, toggleWidth, row.height - 2f),
-                value,
-                animationId,
-                UiTheme.SurfaceContainerHigh,
-                "MLQ.ToggleOn".Translate(),
-                "MLQ.ToggleOff".Translate());
-            if (interactive && newValue != value)
-            {
-                value = newValue;
-            }
-        }
-
-        private void DrawComposeFooter(Rect footerRect, bool interactive)
-        {
-            string legal = "ConfirmContentAuthor".Translate() + "\n" + "ConfirmSteamWorkshopUpload".Translate();
-            Rect legalRect = new Rect(footerRect.x, footerRect.y, footerRect.width, 54f);
-            UiTooltip.Register(legalRect, legal);
-            UiText.DrawClampedCaption(legalRect, legal, 3);
-
-            float buttonY = footerRect.yMax - ButtonHeight;
-            Rect cancelRect = new Rect(footerRect.x, buttonY, ButtonWidth, ButtonHeight);
-            Rect startRect = new Rect(footerRect.xMax - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            int descLen = uploadDescription != null ? uploadDescription.Length : 0;
-            bool syncOver = syncDescription && descLen > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
-            float remaining = skipUploadWait ? 0f : Mathf.Max(0f, LegalDelaySeconds - (Time.realtimeSinceStartup - openedRealtime));
-            bool delayReady = remaining <= 0f;
-            string startLabel = delayReady
-                ? "MLQ.WorkshopWorkbenchStart".Translate()
-                : "MLQ.WorkshopWorkbenchStartCountdown".Translate(Mathf.CeilToInt(remaining));
-            bool canStart = interactive && delayReady && !syncOver;
-            if (UiWidgets.Button(cancelRect, "MLQ.DialogCancel".Translate(), false, animBase + 3, interactive))
-            {
-                CloseWorkbench();
-            }
-            if (UiWidgets.Button(startRect, startLabel, true, animBase + 5, canStart))
-            {
-                BeginUpload();
-            }
-        }
-
-        private void DrawProgressBody(Rect bodyRect)
-        {
-            float x = bodyRect.x + 18f;
-            float width = Mathf.Max(120f, bodyRect.width - 36f);
-            float y = bodyRect.y + 28f;
-            if (phase == WorkbenchPhase.Uploading)
-            {
-                UiText.DrawLabel(new Rect(x, y, width, 30f), "MLQ.WorkshopWorkbenchUploadingTitle".Translate(), UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
-                y += 40f;
-                string stageText = BuildStatusLine();
-                UiText.DrawLabel(new Rect(x, y, width, 22f), stageText, UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Small);
-                y += 34f;
-                Rect barRect = new Rect(x, y, width, 12f);
-                UiWidgets.DrawRoundedRect(barRect, UiTheme.SurfaceContainerHighest, 6f);
-                float fillWidth = Mathf.Max(0f, barRect.width * Mathf.Clamp01(uploadProgress));
-                if (fillWidth > 0.5f)
-                {
-                    UiWidgets.DrawRoundedRect(new Rect(barRect.x, barRect.y, fillWidth, barRect.height), UiTheme.Primary, 6f);
-                }
-                y += 22f;
-                string percent = Mathf.RoundToInt(Mathf.Clamp01(uploadProgress) * 100f) + "%";
-                UiText.DrawLabel(new Rect(x, y, width, 20f), percent, UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
-                y += 26f;
-                UiText.DrawWrappedCaption(new Rect(x, y, width, 40f), "MLQ.WorkshopWorkbenchUploadingHint".Translate());
-            }
-            else if (phase == WorkbenchPhase.Completed)
-            {
-                UiText.DrawLabel(new Rect(x, y, width, 30f), "MLQ.WorkshopWorkbenchCompletedTitle".Translate(), UiTheme.Primary, TextAnchor.MiddleLeft, GameFont.Medium);
-                y += 42f;
-                UiText.DrawWrappedText(new Rect(x, y, width, 44f), "MLQ.WorkshopWorkbenchCompletedDesc".Translate(mod != null ? mod.Name : string.Empty), UiTheme.OnSurface, GameFont.Small);
-                y += 52f;
-                string meta = "MLQ.WorkshopWorkbenchMeta".Translate(publishedFileIdText, mod != null ? mod.ModVersion : string.Empty);
-                UiText.DrawLabelEllipsized(new Rect(x, y, width, 20f), meta, UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
-                y += 28f;
-                UiText.DrawWrappedCaption(new Rect(x, y, width, 40f), "MLQ.WorkshopWorkbenchCompletedHint".Translate());
             }
             else
             {
-                UiText.DrawLabel(new Rect(x, y, width, 30f), "MLQ.WorkshopWorkbenchFailedTitle".Translate(), UiTheme.Error, TextAnchor.MiddleLeft, GameFont.Medium);
-                y += 42f;
-                float errorHeight = Mathf.Max(24f, UiText.CalcWrappedHeight(failureMessage, width));
-                UiText.DrawWrappedText(new Rect(x, y, width, Mathf.Min(180f, errorHeight)), failureMessage, UiTheme.OnSurface, GameFont.Small);
-                y += Mathf.Min(180f, errorHeight) + 14f;
-                UiText.DrawWrappedCaption(new Rect(x, y, width, 44f), "MLQ.WorkshopWorkbenchFailedHint".Translate());
+                UiWidgets.DrawRoundedRect(previewRect, UiTheme.SurfaceContainerHighest, UiTheme.ControlCornerRadius);
             }
+            float textX = previewRect.xMax + 14f;
+            float textWidth = Mathf.Max(80f, rect.xMax - 14f - textX);
+            UiText.DrawLabelEllipsized(new Rect(textX, rect.y + 7f, textWidth, 26f), mod != null ? mod.Name : string.Empty, UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
+            Rect metaRect = new Rect(textX, rect.y + 34f, textWidth, 22f);
+            UiText.DrawLabelEllipsized(metaRect, BuildMetaLine(), UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
+            UiTooltip.Register(metaRect, "MLQ.WorkshopWorkbenchCopyIdHint".Translate());
+            if (Widgets.ButtonInvisible(metaRect))
+            {
+                GUIUtility.systemCopyBuffer = publishedFileIdText;
+                copiedIdUntilRealtime = Time.realtimeSinceStartup + 2f;
+            }
+            if (Time.realtimeSinceStartup <= copiedIdUntilRealtime)
+            {
+                UiText.DrawLabel(new Rect(textX, rect.y + 54f, textWidth, 16f), "MLQ.WorkshopWorkbenchIdCopied".Translate(), UiTheme.Primary, TextAnchor.MiddleLeft, GameFont.Tiny);
+            }
+        }
+
+        private string BuildMetaLine()
+        {
+            string idLine = "MLQ.WorkshopWorkbenchId".Translate(publishedFileIdText);
+            string version = mod != null ? mod.ModVersion : string.Empty;
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                return idLine;
+            }
+            return idLine + "    ·    " + "MLQ.WorkshopWorkbenchVersion".Translate(version);
+        }
+
+        protected override float MeasureBodyHeight(float width)
+        {
+            switch (phase)
+            {
+                case WorkbenchPhase.Compose:
+                    return MeasureComposeBodyHeight(width);
+                case WorkbenchPhase.Uploading:
+                    return 170f;
+                case WorkbenchPhase.Completed:
+                    return 162f;
+                default:
+                    return MeasureFailedBodyHeight(width);
+            }
+        }
+
+        private float MeasureComposeBodyHeight(float width)
+        {
+            float height = 0f;
+            height += MeasureUpdateLogCardHeight() + CardGap;
+            height += syncAccordion.MeasureHeight(CardHeaderHeight, MeasureSyncContentHeight(width), syncDescription) + CardGap;
+            height += advancedAccordion.MeasureHeight(CardHeaderHeight, MeasureAdvancedContentHeight(width), advancedExpanded);
+            return height + 4f;
+        }
+
+        private float MeasureUpdateLogCardHeight()
+        {
+            return CardPad * 2f + 26f + 8f + LogAreaHeight;
+        }
+
+        private float MeasureSyncContentHeight(float width)
+        {
+            float innerWidth = Mathf.Max(60f, width - CardPad * 2f);
+            int len = uploadDescription != null ? uploadDescription.Length : 0;
+            float warningHeight = 0f;
+            if (len >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit)
+            {
+                string warning = DescriptionWarningText(len);
+                warningHeight = Mathf.Max(18f, UiText.CalcCaptionHeight(warning, innerWidth)) + 6f;
+            }
+            return 12f + DescAreaHeight + 8f + 18f + warningHeight + 10f;
+        }
+
+        private float MeasureAdvancedContentHeight(float width)
+        {
+            float innerWidth = Mathf.Max(60f, width - CardPad * 2f);
+            float height = 10f;
+            height += UiSettingsRows.MeasureToggleRow(innerWidth, "MLQ.WorkshopWorkbenchTranslationMod".Translate(), null) + 6f;
+            height += UiSettingsRows.MeasureToggleRow(innerWidth, "MLQ.WorkshopWorkbenchBuildAssetPack".Translate(), "MLQ.WorkshopWorkbenchBuildAssetPackDesc".Translate()) + 6f;
+            string skipDesc = uploadBuildAssetPack
+                ? "MLQ.WorkshopWorkbenchSkipSourceTexturesDesc".Translate()
+                : "MLQ.WorkshopWorkbenchSkipSourceTexturesDisabled".Translate();
+            height += UiSettingsRows.MeasureToggleRow(innerWidth, "MLQ.WorkshopWorkbenchSkipSourceTextures".Translate(), skipDesc) + 10f;
+            return height;
+        }
+
+        private float MeasureFailedBodyHeight(float width)
+        {
+            float innerWidth = Mathf.Max(80f, width - 36f);
+            float errorHeight = string.IsNullOrEmpty(failureMessage) ? 20f : UiText.CalcWrappedHeight(failureMessage, innerWidth);
+            float hintHeight = UiText.CalcCaptionHeight("MLQ.WorkshopWorkbenchFailedHint".Translate(), innerWidth);
+            return 16f + 30f + 10f + errorHeight + 14f + hintHeight + 16f;
+        }
+
+        protected override void DrawBody(Rect contentRect)
+        {
+            switch (phase)
+            {
+                case WorkbenchPhase.Compose:
+                    DrawComposeBody(contentRect);
+                    break;
+                case WorkbenchPhase.Uploading:
+                    DrawUploadingBody(contentRect);
+                    break;
+                case WorkbenchPhase.Completed:
+                    DrawCompletedBody(contentRect);
+                    break;
+                default:
+                    DrawFailedBody(contentRect);
+                    break;
+            }
+        }
+
+        private void DrawComposeBody(Rect contentRect)
+        {
+            float x = contentRect.x;
+            float width = contentRect.width;
+            float y = contentRect.y;
+
+            float logCardHeight = MeasureUpdateLogCardHeight();
+            DrawUpdateLogCard(new Rect(x, y, width, logCardHeight));
+            y += logCardHeight + CardGap;
+
+            float syncContentHeight = MeasureSyncContentHeight(width);
+            float syncHeight = syncAccordion.MeasureHeight(CardHeaderHeight, syncContentHeight, syncDescription);
+            Rect syncRect = new Rect(x, y, width, syncHeight);
+            syncAccordion.Draw(
+                syncRect,
+                syncDescription,
+                CardHeaderHeight,
+                syncContentHeight,
+                DrawSyncHeader,
+                rect => DrawSyncContent(rect),
+                headerClickable: false,
+                expandGap: 0f,
+                surfaceColor: UiTheme.SurfaceContainerHigh);
+            y += syncHeight + CardGap;
+
+            float advancedContentHeight = MeasureAdvancedContentHeight(width);
+            float advancedHeight = advancedAccordion.MeasureHeight(CardHeaderHeight, advancedContentHeight, advancedExpanded);
+            Rect advancedRect = new Rect(x, y, width, advancedHeight);
+            bool advancedClicked = advancedAccordion.Draw(
+                advancedRect,
+                advancedExpanded,
+                CardHeaderHeight,
+                advancedContentHeight,
+                DrawAdvancedHeader,
+                DrawAdvancedContent,
+                headerClickable: true,
+                expandGap: 0f,
+                surfaceColor: UiTheme.SurfaceContainerHigh);
+            if (advancedClicked)
+            {
+                advancedExpanded = !advancedExpanded;
+            }
+        }
+
+        private void DrawUpdateLogCard(Rect card)
+        {
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainerHigh);
+            float innerX = card.x + CardPad;
+            float innerWidth = Mathf.Max(60f, card.width - CardPad * 2f);
+            float y = card.y + CardPad;
+
+            int count = draft != null ? draft.Length : 0;
+            string countText = "MLQ.WorkshopWorkbenchChangelogCount".Translate(count);
+            float badgeWidth = UiWidgets.BadgeWidth(countText, 7f);
+            Rect clearRect = new Rect(card.xMax - CardPad - 54f, y, 54f, 26f);
+            Rect badgeRect = new Rect(clearRect.x - 8f - badgeWidth, y + 2f, badgeWidth, 22f);
+            float titleWidth = Mathf.Max(40f, badgeRect.x - innerX - 8f);
+            UiText.DrawLabelEllipsized(new Rect(innerX, y, titleWidth, 26f), "MLQ.WorkshopWorkbenchChangelogTitle".Translate(), UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+            UiWidgets.Badge(badgeRect, countText, UiTheme.SurfaceContainerHighest, UiTheme.OnSurfaceVariant);
+            if (UiWidgets.MiniButton(clearRect, "MLQ.WorkshopWorkbenchClear".Translate(), !string.IsNullOrEmpty(draft), DialogAnimBase + 5))
+            {
+                draft = string.Empty;
+                GUI.FocusControl(UiWidgets.TextFieldControlName(LogFieldId));
+            }
+            y += 26f + 8f;
+            draft = UiWidgets.MultilineTextField(
+                new Rect(innerX, y, innerWidth, LogAreaHeight),
+                draft,
+                LogFieldId,
+                true,
+                "MLQ.WorkshopLogFieldHint".Translate()) ?? string.Empty;
+            if (initialFocusPending)
+            {
+                GUI.FocusControl(UiWidgets.TextFieldControlName(LogFieldId));
+                initialFocusPending = false;
+            }
+        }
+
+        private void DrawSyncHeader(Rect header)
+        {
+            float innerX = header.x + CardPad;
+            float innerWidth = Mathf.Max(80f, header.width - CardPad * 2f);
+            float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, 88f);
+            Rect toggleRect = new Rect(header.xMax - CardPad - toggleWidth, header.y + (header.height - 32f) * 0.5f, toggleWidth, 32f);
+            int len = uploadDescription != null ? uploadDescription.Length : 0;
+            string countText = "MLQ.WorkshopWorkbenchDescCountBadge".Translate(len, MoonLightQoLSettings.WorkshopDescriptionHardLimit);
+            float badgeWidth = UiWidgets.BadgeWidth(countText, 7f);
+            Rect badgeRect = new Rect(toggleRect.x - 8f - badgeWidth, header.y + (header.height - 22f) * 0.5f, badgeWidth, 22f);
+            Color badgeBg = UiTheme.SurfaceContainerHighest;
+            Color badgeFg = UiTheme.OnSurfaceVariant;
+            if (len > MoonLightQoLSettings.WorkshopDescriptionHardLimit)
+            {
+                badgeBg = UiTheme.Error;
+                badgeFg = UiTheme.OnError;
+            }
+            else if (len >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit)
+            {
+                badgeBg = Color.Lerp(UiTheme.SurfaceContainerHighest, UiTheme.Error, 0.55f);
+            }
+            float titleWidth = Mathf.Max(40f, badgeRect.x - innerX - 8f);
+            UiText.DrawLabelEllipsized(new Rect(innerX, header.y, titleWidth, header.height), "MLQ.WorkshopLogSyncDescription".Translate(), UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+            UiWidgets.Badge(badgeRect, countText, badgeBg, badgeFg);
+            bool newSync = UiWidgets.ToggleSwitch(
+                toggleRect,
+                syncDescription,
+                DialogAnimBase + 8,
+                UiTheme.SurfaceContainerHigh,
+                "MLQ.ToggleOn".Translate(),
+                "MLQ.ToggleOff".Translate());
+            if (newSync != syncDescription)
+            {
+                syncDescription = newSync;
+            }
+        }
+
+        private void DrawSyncContent(Rect content)
+        {
+            float innerX = content.x + CardPad;
+            float innerWidth = Mathf.Max(60f, content.width - CardPad * 2f);
+            float y = content.y + 12f;
+            int len = uploadDescription != null ? uploadDescription.Length : 0;
+            bool overHard = len > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
+            uploadDescription = UiWidgets.MultilineTextField(
+                new Rect(innerX, y, innerWidth, DescAreaHeight),
+                uploadDescription,
+                DescriptionFieldId,
+                !overHard,
+                "MLQ.WorkshopWorkbenchDescHint".Translate()) ?? string.Empty;
+            y += DescAreaHeight + 8f;
+            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, 18f), "MLQ.WorkshopWorkbenchDescLabel".Translate());
+            y += 18f;
+            if (len >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit)
+            {
+                y += 6f;
+                string warning = DescriptionWarningText(len);
+                bool hard = len > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
+                float warningHeight = Mathf.Max(18f, UiText.CalcCaptionHeight(warning, innerWidth));
+                Color warningColor = hard ? UiTheme.Error : Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Error, 0.9f);
+                UiText.DrawLabel(new Rect(innerX, y, innerWidth, warningHeight), warning, warningColor, TextAnchor.UpperLeft, GameFont.Tiny, wrap: true);
+            }
+        }
+
+        private string DescriptionWarningText(int len)
+        {
+            if (len > MoonLightQoLSettings.WorkshopDescriptionHardLimit)
+            {
+                return "MLQ.WorkshopWorkbenchDescHardWarning".Translate(len, MoonLightQoLSettings.WorkshopDescriptionHardLimit);
+            }
+            return "MLQ.WorkshopWorkbenchDescSoftWarning".Translate(len, MoonLightQoLSettings.WorkshopDescriptionHardLimit);
+        }
+
+        private string BuildAdvancedSummary()
+        {
+            System.Collections.Generic.List<string> parts = new System.Collections.Generic.List<string>();
+            if (translationMod)
+            {
+                parts.Add("MLQ.WorkshopWorkbenchSummaryTranslation".Translate());
+            }
+            if (uploadBuildAssetPack)
+            {
+                parts.Add("MLQ.WorkshopWorkbenchSummaryAssetBundle".Translate());
+            }
+            if (uploadSkipSourceTextures)
+            {
+                parts.Add("MLQ.WorkshopWorkbenchSummarySkipTextures".Translate());
+            }
+            if (parts.Count == 0)
+            {
+                return "MLQ.WorkshopWorkbenchSummaryDefault".Translate();
+            }
+            return string.Join(" · ", parts);
+        }
+
+        private void DrawAdvancedHeader(Rect header)
+        {
+            float innerX = header.x + CardPad;
+            float innerWidth = Mathf.Max(80f, header.width - CardPad * 2f);
+            Rect chevronRect = new Rect(header.xMax - CardPad - 12f, header.y + (header.height - 12f) * 0.5f, 12f, 12f);
+            UiWidgets.DrawChevron(chevronRect, advancedExpanded, UiTheme.OnSurfaceVariant);
+            string summary = BuildAdvancedSummary();
+            float summaryWidth = Mathf.Min(innerWidth * 0.55f, UiText.MeasureTextWidth(summary, GameFont.Tiny) + 4f);
+            Rect summaryRect = new Rect(chevronRect.x - 10f - summaryWidth, header.y, summaryWidth, header.height);
+            UiText.DrawLabelEllipsized(summaryRect, summary, UiTheme.OnSurfaceVariant, TextAnchor.MiddleRight, GameFont.Tiny);
+            float titleWidth = Mathf.Max(60f, summaryRect.x - innerX - 10f);
+            UiText.DrawLabelEllipsized(new Rect(innerX, header.y, titleWidth, header.height), "MLQ.WorkshopWorkbenchAdvancedTitle".Translate(), UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
+        }
+
+        private void DrawAdvancedContent(Rect content)
+        {
+            float innerX = content.x + CardPad;
+            float innerWidth = Mathf.Max(60f, content.width - CardPad * 2f);
+            float y = content.y + 10f;
+            string on = "MLQ.ToggleOn".Translate();
+            string off = "MLQ.ToggleOff".Translate();
+
+            string translationLabel = "MLQ.WorkshopWorkbenchTranslationMod".Translate();
+            float rowHeight = UiSettingsRows.MeasureToggleRow(innerWidth, translationLabel, null);
+            bool newTranslation = UiSettingsRows.DrawToggleRow(new Rect(innerX, y, innerWidth, rowHeight), translationLabel, null, translationMod, DialogAnimBase + 12, on, off);
+            if (newTranslation != translationMod)
+            {
+                translationMod = newTranslation;
+            }
+            y += rowHeight + 6f;
+
+            string buildLabel = "MLQ.WorkshopWorkbenchBuildAssetPack".Translate();
+            string buildDesc = "MLQ.WorkshopWorkbenchBuildAssetPackDesc".Translate();
+            float buildRowHeight = UiSettingsRows.MeasureToggleRow(innerWidth, buildLabel, buildDesc);
+            bool newBuild = UiSettingsRows.DrawToggleRow(new Rect(innerX, y, innerWidth, buildRowHeight), buildLabel, buildDesc, uploadBuildAssetPack, DialogAnimBase + 14, on, off);
+            if (newBuild != uploadBuildAssetPack)
+            {
+                uploadBuildAssetPack = newBuild;
+                if (!uploadBuildAssetPack)
+                {
+                    uploadSkipSourceTextures = false;
+                }
+            }
+            y += buildRowHeight + 6f;
+
+            string skipLabel = "MLQ.WorkshopWorkbenchSkipSourceTextures".Translate();
+            string skipDesc = uploadBuildAssetPack
+                ? "MLQ.WorkshopWorkbenchSkipSourceTexturesDesc".Translate()
+                : "MLQ.WorkshopWorkbenchSkipSourceTexturesDisabled".Translate();
+            float skipRowHeight = UiSettingsRows.MeasureToggleRow(innerWidth, skipLabel, skipDesc);
+            bool newSkip = UiSettingsRows.DrawToggleRow(
+                new Rect(innerX, y, innerWidth, skipRowHeight),
+                skipLabel,
+                skipDesc,
+                uploadBuildAssetPack && uploadSkipSourceTextures,
+                DialogAnimBase + 16,
+                on,
+                off,
+                enabled: uploadBuildAssetPack);
+            if (uploadBuildAssetPack && newSkip != uploadSkipSourceTextures)
+            {
+                uploadSkipSourceTextures = newSkip;
+            }
+        }
+
+        private void DrawUploadingBody(Rect contentRect)
+        {
+            float width = contentRect.width;
+            float height = Mathf.Min(contentRect.height, 170f);
+            Rect card = new Rect(contentRect.x, contentRect.y, width, Mathf.Max(150f, height));
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainerHigh);
+            float x = card.x + 18f;
+            float w = Mathf.Max(40f, card.width - 36f);
+            float y = card.y + 16f;
+            UiText.DrawLabel(new Rect(x, y, w, 30f), "MLQ.WorkshopWorkbenchUploadingTitle".Translate(), UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Medium);
+            y += 34f;
+            UiText.DrawLabel(new Rect(x, y, w, 22f), BuildStatusLine(), UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Small);
+            y += 28f;
+            UiWidgets.ProgressBar(new Rect(x, y, w, 12f), uploadProgress, DialogAnimBase + 9);
+            y += 20f;
+            string percent = Mathf.RoundToInt(Mathf.Clamp01(uploadProgress) * 100f) + "%";
+            UiText.DrawLabel(new Rect(x, y, w, 20f), percent, UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
+            y += 22f;
+            UiText.DrawWrappedCaption(new Rect(x, y, w, 34f), "MLQ.WorkshopWorkbenchUploadingHint".Translate());
         }
 
         private string BuildStatusLine()
         {
+            if (!sawWorkshopActivity)
+            {
+                return "MLQ.WorkshopWorkbenchBaking".Translate();
+            }
             string stageText = string.Empty;
             if (lastStage != WorkshopInteractStage.None)
             {
@@ -649,80 +659,128 @@ namespace MoonLightQoL.UI
                 }
                 stageText += statusLabel;
             }
-            if (string.IsNullOrEmpty(stageText))
-            {
-                stageText = "MLQ.WorkshopWorkbenchPreparing".Translate();
-            }
-            return stageText;
+            return string.IsNullOrEmpty(stageText) ? "MLQ.WorkshopWorkbenchPreparing".Translate() : stageText;
         }
 
-        private void DrawResultFooter(Rect footerRect)
+        private void DrawCompletedBody(Rect contentRect)
         {
+            float width = contentRect.width;
+            Rect card = new Rect(contentRect.x, contentRect.y, width, Mathf.Min(contentRect.height, 162f));
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainerHigh);
+            float x = card.x + 18f;
+            float w = Mathf.Max(40f, card.width - 36f);
+            float y = card.y + 16f;
+            UiText.DrawLabel(new Rect(x, y, w, 30f), "MLQ.WorkshopWorkbenchCompletedTitle".Translate(), UiTheme.Primary, TextAnchor.MiddleLeft, GameFont.Medium);
+            y += 36f;
+            string desc = "MLQ.WorkshopWorkbenchCompletedDesc".Translate(mod != null ? mod.Name : string.Empty);
+            float descHeight = UiText.CalcWrappedHeight(desc, w, GameFont.Small);
+            UiText.DrawWrappedText(new Rect(x, y, w, descHeight), desc, UiTheme.OnSurface, GameFont.Small);
+            y += descHeight + 10f;
+            UiText.DrawLabelEllipsized(new Rect(x, y, w, 20f), BuildMetaLine(), UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
+            y += 24f;
+            UiText.DrawWrappedCaption(new Rect(x, y, w, 34f), "MLQ.WorkshopWorkbenchCompletedHint".Translate());
+        }
+
+        private void DrawFailedBody(Rect contentRect)
+        {
+            float width = contentRect.width;
+            float height = Mathf.Min(contentRect.height, MeasureFailedBodyHeight(width));
+            Rect card = new Rect(contentRect.x, contentRect.y, width, Mathf.Max(150f, height));
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainerHigh);
+            float x = card.x + 18f;
+            float w = Mathf.Max(40f, card.width - 36f);
+            float y = card.y + 16f;
+            UiText.DrawLabel(new Rect(x, y, w, 30f), "MLQ.WorkshopWorkbenchFailedTitle".Translate(), UiTheme.Error, TextAnchor.MiddleLeft, GameFont.Medium);
+            y += 40f;
+            float errorHeight = string.IsNullOrEmpty(failureMessage) ? 20f : UiText.CalcWrappedHeight(failureMessage, w);
+            UiText.DrawWrappedText(new Rect(x, y, w, errorHeight), failureMessage, UiTheme.OnSurface, GameFont.Small);
+            y += errorHeight + 12f;
+            UiText.DrawWrappedCaption(new Rect(x, y, w, 40f), "MLQ.WorkshopWorkbenchFailedHint".Translate());
+        }
+
+        protected override void DrawFooter(Rect rect)
+        {
+            if (phase == WorkbenchPhase.Compose)
+            {
+                DrawComposeFooter(rect);
+            }
+            else
+            {
+                DrawResultFooter(rect);
+            }
+        }
+
+        private void DrawComposeFooter(Rect footer)
+        {
+            string legal = "MLQ.WorkshopWorkbenchLegal".Translate();
+            float legalHeight = Mathf.Max(16f, UiText.CalcCaptionHeight(legal, footer.width));
+            UiText.DrawWrappedText(new Rect(footer.x, footer.y, footer.width, legalHeight), legal, UiTheme.OnSurfaceVariant, GameFont.Tiny);
+            Rect linkRect = new Rect(footer.x, footer.y + legalHeight + 1f, Mathf.Min(footer.width, 300f), 20f);
+            string linkText = "MLQ.WorkshopWorkbenchLegalLink".Translate();
+            UiText.DrawLabel(linkRect, linkText, UiTheme.Primary, TextAnchor.MiddleLeft, GameFont.Tiny);
+            if (Widgets.ButtonInvisible(linkRect))
+            {
+                Application.OpenURL("https://steamcommunity.com/sharedfiles/workshoplegalagreement");
+            }
+            UiTooltip.Register(linkRect, "https://steamcommunity.com/sharedfiles/workshoplegalagreement");
+
+            float buttonY = footer.yMax - ButtonHeight;
+            Rect cancelRect = new Rect(footer.x, buttonY, ButtonWidth, ButtonHeight);
+            int descLen = uploadDescription != null ? uploadDescription.Length : 0;
+            bool syncOver = syncDescription && descLen > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
+            float remaining = skipUploadWait ? 0f : Mathf.Max(0f, LegalDelaySeconds - (Time.realtimeSinceStartup - openedRealtime));
+            bool delayReady = remaining <= 0f;
+            string startLabel = delayReady
+                ? "MLQ.WorkshopWorkbenchStart".Translate()
+                : "MLQ.WorkshopWorkbenchStartCountdown".Translate(Mathf.CeilToInt(remaining));
+            Rect startRect = new Rect(footer.xMax - 154f, buttonY, 154f, ButtonHeight);
+            if (UiWidgets.Button(cancelRect, "MLQ.DialogCancel".Translate(), false, DialogAnimBase + 18, !IsDialogClosing))
+            {
+                RequestClose();
+            }
+            if (UiWidgets.Button(startRect, startLabel, true, DialogAnimBase + 20, !IsDialogClosing && delayReady && !syncOver))
+            {
+                BeginUpload();
+            }
+        }
+
+        private void DrawResultFooter(Rect footer)
+        {
+            float buttonY = footer.yMax - ButtonHeight;
             if (phase == WorkbenchPhase.Uploading)
             {
-                UiText.DrawWrappedCaption(new Rect(footerRect.x, footerRect.y + 8f, footerRect.width, 30f), "MLQ.WorkshopWorkbenchUploadingFooter".Translate());
+                UiText.DrawWrappedCaption(new Rect(footer.x, footer.y + 8f, footer.width, 30f), "MLQ.WorkshopWorkbenchUploadingFooter".Translate());
                 return;
             }
-            float buttonY = footerRect.yMax - ButtonHeight;
             if (phase == WorkbenchPhase.Completed)
             {
-                Rect openRect = new Rect(footerRect.xMax - 176f, buttonY, 176f, ButtonHeight);
+                Rect openRect = new Rect(footer.xMax - 184f, buttonY, 184f, ButtonHeight);
                 Rect closeRect = new Rect(openRect.x - ButtonGap - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-                if (UiWidgets.Button(closeRect, "MLQ.WorkshopWorkbenchClose".Translate(), false, animBase + 13))
+                if (UiWidgets.Button(closeRect, "MLQ.WorkshopWorkbenchClose".Translate(), false, DialogAnimBase + 22))
                 {
-                    CloseWorkbench();
+                    RequestClose();
                 }
-                if (UiWidgets.Button(openRect, "MLQ.WorkshopWorkbenchOpenSteam".Translate(), true, animBase + 14))
+                if (UiWidgets.Button(openRect, "MLQ.WorkshopWorkbenchOpenSteam".Translate(), true, DialogAnimBase + 24))
                 {
                     OpenWorkshopPage();
                 }
                 return;
             }
-            if (phase == WorkbenchPhase.Failed)
+            Rect editRect = new Rect(footer.xMax - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
+            Rect closeRect2 = new Rect(editRect.x - ButtonGap - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
+            if (UiWidgets.Button(closeRect2, "MLQ.WorkshopWorkbenchClose".Translate(), false, DialogAnimBase + 26))
             {
-                Rect closeRect = new Rect(footerRect.xMax - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-                if (UiWidgets.Button(closeRect, "MLQ.WorkshopWorkbenchClose".Translate(), true, animBase + 15))
-                {
-                    CloseWorkbench();
-                }
+                RequestClose();
+            }
+            if (UiWidgets.Button(editRect, "MLQ.WorkshopWorkbenchReturnEdit".Translate(), true, DialogAnimBase + 28))
+            {
+                ReturnToEdit();
             }
         }
 
         private void OpenWorkshopPage()
         {
-            try
-            {
-                SteamUtility.OpenWorkshopPage(publishedFileId);
-            }
-            catch (Exception ex)
-            {
-                Log.Warning("[MoonLightQoL] Failed to open workshop page: " + ex.Message);
-            }
-        }
-
-        public override void OnCancelKeyPressed()
-        {
-            if (!closing && phase != WorkbenchPhase.Uploading)
-            {
-                CloseWorkbench();
-            }
-            Event.current?.Use();
-        }
-
-        public override void PreClose()
-        {
-            if (!closeCompleted)
-            {
-                closeCompleted = true;
-                PersistDraft();
-                WorkshopUpdateLogGuard.OnWorkbenchClosed(this);
-            }
-            if (previewTexture != null)
-            {
-                UnityEngine.Object.Destroy(previewTexture);
-                previewTexture = null;
-            }
-            base.PreClose();
+            WorkshopUpdateLogGuard.OpenWorkshopPageExplicit(publishedFileId);
         }
     }
 }
