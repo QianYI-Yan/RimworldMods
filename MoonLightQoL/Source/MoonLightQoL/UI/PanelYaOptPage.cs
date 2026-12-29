@@ -25,7 +25,25 @@ namespace MoonLightQoL.UI
         private readonly List<UiFlowItem> yaOptGuardFlowItems = new List<UiFlowItem>(2);
         private readonly float[] yaOptGuardSlotWidths = new float[2];
         private float yaOptGuardCardHeight;
-        private float yaOptGuardInnerWidth;
+        private int yaOptPresenceCacheFrame = -1;
+        private bool yaOptProjectEPresent;
+        private bool yaOptReplaceStuffPresent;
+        private bool yaOptAccelerationTorchPresent;
+        private bool yaOptNeedBarOverflowPresent;
+
+        private void RefreshYaOptPresenceCache()
+        {
+            int frame = Time.frameCount;
+            if (yaOptPresenceCacheFrame == frame)
+            {
+                return;
+            }
+            yaOptPresenceCacheFrame = frame;
+            yaOptProjectEPresent = YaOptBridge.IsProjectEPresent;
+            yaOptReplaceStuffPresent = YaOptBridge.IsReplaceStuffPresent;
+            yaOptAccelerationTorchPresent = YaOptBridge.IsAccelerationTorchPresent;
+            yaOptNeedBarOverflowPresent = YaOptBridge.IsNeedBarOverflowPresent;
+        }
 
         private void DrawYaOptPage(Rect rect)
         {
@@ -33,6 +51,7 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
+            RefreshYaOptPresenceCache();
 
             float y = rect.y;
             DrawPageTitleWithInfo(new Rect(rect.x, y, rect.width, PageTitleHeight), "MLQ.YaOptTitle", "MLQ.YaOptDetailTip");
@@ -64,7 +83,6 @@ namespace MoonLightQoL.UI
         private void UpdateYaOptLayout(float contentWidth)
         {
             float innerWidth = Mathf.Max(120f, contentWidth - YaOptCardPadding * 2f);
-            yaOptGuardInnerWidth = innerWidth;
             int columns = innerWidth >= 760f ? 2 : 1;
             UiFlowLayout.ComputeColumns(innerWidth, columns, YaOptGuardGap, null, null, yaOptGuardSlotWidths);
             float rowWidth = yaOptGuardSlotWidths[0];
@@ -144,9 +162,9 @@ namespace MoonLightQoL.UI
             float innerWidth = Mathf.Max(60f, width - YaOptCardPadding * 2f);
             float descHeight = UiText.CalcCaptionHeight("MLQ.YaOptDiagDesc".Translate(), innerWidth);
             float rowsHeight = 0f;
-            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", YaOptTimeWatchOptions, YaOptBridge.IsProjectEPresent) + 8f;
-            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", YaOptAccelOptions, YaOptBridge.IsAccelerationTorchPresent) + 8f;
-            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", YaOptNboOptions, YaOptBridge.IsNeedBarOverflowPresent) + 8f;
+            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", YaOptTimeWatchOptions, yaOptProjectEPresent) + 8f;
+            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", YaOptAccelOptions, yaOptAccelerationTorchPresent) + 8f;
+            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", YaOptNboOptions, yaOptNeedBarOverflowPresent) + 8f;
             return YaOptCardPadding * 2f + 28f + descHeight + 10f + rowsHeight + 32f;
         }
 
@@ -341,12 +359,12 @@ namespace MoonLightQoL.UI
             string[] accelOptions = YaOptAccelOptions;
             string[] nboOptions = YaOptNboOptions;
 
-            float timeWatchHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", timeWatchOptions, YaOptBridge.IsProjectEPresent);
+            float timeWatchHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", timeWatchOptions, yaOptProjectEPresent);
             DrawYaOptDiagRow(
                 new Rect(innerX, y, innerWidth, timeWatchHeight),
                 "MLQ.YaOptDiagTimeWatchTitle",
                 "MLQ.YaOptDiagTimeWatchDesc",
-                YaOptBridge.IsProjectEPresent,
+                yaOptProjectEPresent,
                 timeWatchOptions,
                 "MLQ.YaOptDiagTimeWatchHint",
                 78340,
@@ -355,12 +373,12 @@ namespace MoonLightQoL.UI
                 "MLQ.YaOptDiagTimeWatchConfirmText");
             y += timeWatchHeight + 8f;
 
-            float accelHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", accelOptions, YaOptBridge.IsAccelerationTorchPresent);
+            float accelHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", accelOptions, yaOptAccelerationTorchPresent);
             DrawYaOptDiagRow(
                 new Rect(innerX, y, innerWidth, accelHeight),
                 "MLQ.YaOptDiagAccelTitle",
                 "MLQ.YaOptDiagAccelDesc",
-                YaOptBridge.IsAccelerationTorchPresent,
+                yaOptAccelerationTorchPresent,
                 accelOptions,
                 "MLQ.YaOptDiagAccelHint",
                 78350,
@@ -369,12 +387,12 @@ namespace MoonLightQoL.UI
                 "MLQ.YaOptDiagAccelConfirmText");
             y += accelHeight + 8f;
 
-            float nboHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", nboOptions, YaOptBridge.IsNeedBarOverflowPresent);
+            float nboHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", nboOptions, yaOptNeedBarOverflowPresent);
             DrawYaOptDiagRow(
                 new Rect(innerX, y, innerWidth, nboHeight),
                 "MLQ.YaOptDiagNboTitle",
                 "MLQ.YaOptDiagNboDesc",
-                YaOptBridge.IsNeedBarOverflowPresent,
+                yaOptNeedBarOverflowPresent,
                 nboOptions,
                 "MLQ.YaOptDiagNboHint",
                 78360,
@@ -535,10 +553,10 @@ namespace MoonLightQoL.UI
                 AppendYaOptOptionLine(sb, "OptLocalDateCache");
                 AppendYaOptOptionLine(sb, "OptMinifiedTickRate");
                 AppendYaOptOptionLine(sb, "OptFoodNeedLocalHoist");
-                sb.AppendLine("ProjectE=" + YaOptBridge.IsProjectEPresent
-                    + " ReplaceStuff=" + YaOptBridge.IsReplaceStuffPresent
-                    + " AccelerationTorch=" + YaOptBridge.IsAccelerationTorchPresent
-                    + " NeedBarOverflow=" + YaOptBridge.IsNeedBarOverflowPresent);
+                sb.AppendLine("ProjectE=" + yaOptProjectEPresent
+                    + " ReplaceStuff=" + yaOptReplaceStuffPresent
+                    + " AccelerationTorch=" + yaOptAccelerationTorchPresent
+                    + " NeedBarOverflow=" + yaOptNeedBarOverflowPresent);
                 sb.AppendLine("ProjectEConstructionGuard=" + ProjectEConstructionGuard.State + " (" + ProjectEConstructionGuard.StatusDetail + ")");
                 sb.AppendLine("ReplaceStuffFrameCacheGuard=" + ReplaceStuffFrameCacheGuard.State + " (" + ReplaceStuffFrameCacheGuard.StatusDetail + ")");
                 GUIUtility.systemCopyBuffer = sb.ToString();

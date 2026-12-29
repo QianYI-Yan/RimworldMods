@@ -5,7 +5,7 @@
   <packageId>yintx.deepseek.moonlightqol</packageId>
   <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
   <modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>
-  <modVersion>0.7.13</modVersion>
+  <modVersion>0.7.14</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -31,6 +31,9 @@
 
 [b]7. YAOPT 兼容（可选）[/b]
 安装并启用 sz.yaopt 后动态显示「YAOPT Compatibility」页（零硬依赖，绝不静默修改 YaOpt 配置）。提供两项低侵入兼容补丁（各自独立开关、签名探测与失败自动降级，不写额外 Tick / IL 改写）：ProjectEConstructionGuard（检测 Natsuki.ProjectE 时收紧 EnergyCondenser 供料可达性并确保单一供料所有权）与 ReplaceStuffFrameCacheGuard（检测 ReplaceStuff 时让特殊 Frame 同时旁路 OptFrameWorkToBuildCache 的读写，找不到稳定挂点时降级并提示手动关闭该选项）。页面下方提供只读冲突诊断与一键复制诊断信息，并对 ProjectE TimeWatch、AccelerationTorch、NeedBarOverflow 的已知冲突给出保守规避项；关闭 YaOpt 选项必须由用户点击并二次确认后写入，并提示 Harmony 项读档生效 / Prepatcher 项需重启游戏。
+
+[b]0.7.14 更新[/b]
+集中修复 UiKit 与界面层审计问题：修复 Features 子页签与内容宿主动画 ID 撞号导致切页卡死、手风琴展开动画帧缓存死锁、多行输入框超长滚动后失焦与失去输入法、多窗口同时绘制时 Tooltip 不显示、确认弹窗按钮与开合动画撞号导致的半透明闪烁、圆角描边缓存纹理的显存泄漏；`UiAnim` 改为按 `Time.frameCount` 幂等推进，输入框跨框点击退焦与嵌套滚轮改为延后消费，弹窗动画 ID 步进扩至 64。创意工坊发布工作台仅由成功回调判定完成、烘焙静默超时缩短并可退出、上传失败 / 取消回滚高级选项、静态待提交状态按目标 Mod 校验并统一清理、关闭动画期不再吞点击。修复多个页面动画 ID 撞号、NBO 健康只读区本地化与缓存、多项动态行高与滚动钳制、QoL 滑条落盘节流、ManyCats 删颜色与校验细节、系统通知 WinRT COM 释放 / 队列上限 / 手动同步锁外构建与测试状态代次、AUMID 属性释放与共享 RCW、拼音搜索异常取消永久熔断，并清理 16 个无引用本地化死键。
 
 [b]0.7.12 更新[/b]
 重做 UiKit 输入控件体系：单行 / 多行输入框改用 RimWorld 原生 Small 字体文本样式透明化，单行只做水平内缩避免低高度裁字并支持点击框外 / Esc 退焦，多行超长文本可内部平滑滚动；数值滑条使用固定语义宽度输入框与非法输入红框校验，并接入 NBO 溢出、食物与速率设置。新增零业务依赖的 UiDialogBase 模态弹窗底盘、UiAccordionCard 手风琴折叠卡、UiSettingsRows 标准设置行、双风格 ProgressBar 与 Badge，菜单超高时内部滚动。NBO 全链路支持无限上限（∞）：对数滑条拉满与输入 ∞ / inf / 无限 均写回 PositiveInfinity，食物溢出加成与 Hediff 等级同步支持；睡眠 QoL 目标解析严格过滤非有限值、下拉选单分段步进防止 Infinity 死循环。创意工坊发布工作台基于新底盘重写：16:9 预览图与无千分位 ID、三张全宽折叠卡、完整法务提示与倒计时、烘焙 / 提交分阶段进度条、失败可返回编辑、精确回写高级选项，并修复无关弹窗被误吞与原版自动重复打开工坊页。

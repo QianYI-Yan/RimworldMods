@@ -258,27 +258,14 @@
   <MLQ.FeatureWorkshopUpdateLogDesc>When updating an existing Steam Workshop item, takes over the upload flow with a unified Workshop Publishing Workbench: enter an update changelog (blank falls back to the vanilla timestamp), optionally sync or tweak this upload's description (without modifying local About.xml), and view live progress and completion states. The last draft and checkbox state are remembered. Off by default.</MLQ.FeatureWorkshopUpdateLogDesc>
   <MLQ.FeaturesUploadNote>Saved in ModSettings, not in saves. The custom update changelog only applies when updating an existing Workshop item; creating a new item still uses the vanilla flow.</MLQ.FeaturesUploadNote>
 
-  <MLQ.WorkshopLogDialogTitle>Workshop update changelog</MLQ.WorkshopLogDialogTitle>
-  <MLQ.WorkshopLogModLine>Updating: {0}</MLQ.WorkshopLogModLine>
-  <MLQ.WorkshopLogFieldLabel>Update changelog (Steam change note)</MLQ.WorkshopLogFieldLabel>
   <MLQ.WorkshopLogFieldHint>Leave empty to use the vanilla auto-generated timestamp</MLQ.WorkshopLogFieldHint>
-  <MLQ.WorkshopLogEmptyFallback>Blank text falls back to the vanilla auto-generated update timestamp.</MLQ.WorkshopLogEmptyFallback>
   <MLQ.WorkshopLogSyncDescription>Also sync About.xml description to Steam</MLQ.WorkshopLogSyncDescription>
-  <MLQ.WorkshopLogDescSoftWarning>About.xml description is {0} characters; Steam's limit is {1}. Syncing may truncate or fail.</MLQ.WorkshopLogDescSoftWarning>
-  <MLQ.WorkshopLogDescHardWarning>About.xml description is {0} characters, exceeding Steam's {1}-character limit. Syncing will likely fail or be truncated.</MLQ.WorkshopLogDescHardWarning>
-  <MLQ.WorkshopLogContinue>Continue upload</MLQ.WorkshopLogContinue>
 
   <MLQ.WorkshopWorkbenchTitle>Workshop Publishing Workbench</MLQ.WorkshopWorkbenchTitle>
-  <MLQ.WorkshopWorkbenchMeta>PublishedFileId: {0}    ·    Current version {1}</MLQ.WorkshopWorkbenchMeta>
   <MLQ.WorkshopWorkbenchDescLabel>For this upload only; the local About.xml is not modified</MLQ.WorkshopWorkbenchDescLabel>
   <MLQ.WorkshopWorkbenchDescHint>Optionally edit the description sent to Steam for this upload</MLQ.WorkshopWorkbenchDescHint>
-  <MLQ.WorkshopWorkbenchDescExpand>Edit description for this upload</MLQ.WorkshopWorkbenchDescExpand>
-  <MLQ.WorkshopWorkbenchDescCollapse>Hide upload description editor</MLQ.WorkshopWorkbenchDescCollapse>
-  <MLQ.WorkshopWorkbenchDescCount>{0} / {1} characters</MLQ.WorkshopWorkbenchDescCount>
   <MLQ.WorkshopWorkbenchDescSoftWarning>This upload description is {0} characters, approaching Steam's {1}-character limit. Consider trimming it.</MLQ.WorkshopWorkbenchDescSoftWarning>
   <MLQ.WorkshopWorkbenchDescHardWarning>This upload description is {0} characters, exceeding Steam's {1}-character limit. Trim it or turn off syncing.</MLQ.WorkshopWorkbenchDescHardWarning>
-  <MLQ.WorkshopWorkbenchAdvancedShow>Show advanced upload options</MLQ.WorkshopWorkbenchAdvancedShow>
-  <MLQ.WorkshopWorkbenchAdvancedHide>Hide advanced upload options</MLQ.WorkshopWorkbenchAdvancedHide>
   <MLQ.WorkshopWorkbenchTranslationMod>Mark as a translation mod</MLQ.WorkshopWorkbenchTranslationMod>
   <MLQ.WorkshopWorkbenchBuildAssetPack>Build and upload AssetBundle (recommended)</MLQ.WorkshopWorkbenchBuildAssetPack>
   <MLQ.WorkshopWorkbenchSkipSourceTextures>Skip uploading source textures (smaller upload)</MLQ.WorkshopWorkbenchSkipSourceTextures>
@@ -371,7 +358,6 @@
   <MLQ.NboQolAntiProcrastinationDesc>Applies only to automatic jobs (never player-forced). Near bedtime, skips long/far new jobs that would eat target sleep; ongoing automatic jobs under 75% completion are interrupted to sleep, while jobs at 75% or more may finish.</MLQ.NboQolAntiProcrastinationDesc>
   <MLQ.NboQolMaxOvertime>Super-project Overtime Cap</MLQ.NboQolMaxOvertime>
   <MLQ.NboQolMaxOvertimeDesc>0 hours means no exception. When above 0, projects estimated to exceed 4 hours may run up to this long past bedtime before the guard stops or rejects them. Enable only for intentionally long projects.</MLQ.NboQolMaxOvertimeDesc>
-  <MLQ.NboQolOvertimeOff>No exception</MLQ.NboQolOvertimeOff>
   <MLQ.NboQolGizmoNote>Pawn gizmo: top-left Maintain naps only outside Work; top-right Direct ignores the schedule and auto-clears at target; bottom-left Sleep Target manages Sleep blocks and treats satisfied rest as free time; bottom-right Smart Schedule toggles smart sleep. Values and effective caps follow Need Bar Overflow settings.</MLQ.NboQolGizmoNote>
   <MLQ.SleepGizmoMaintainShort>Idle</MLQ.SleepGizmoMaintainShort>
   <MLQ.SleepGizmoDirectShort>Now</MLQ.SleepGizmoDirectShort>
@@ -397,8 +383,6 @@
   <MLQ.YaOptGuardSwitchedOff>Active but disabled by this switch</MLQ.YaOptGuardSwitchedOff>
   <MLQ.YaOptGuardDegraded>Degraded: {0}. Please disable the conflicting YaOpt option manually.</MLQ.YaOptGuardDegraded>
   <MLQ.YaOptGuardInactive>Inactive</MLQ.YaOptGuardInactive>
-  <MLQ.YaOptGuardProjectEManualDisable>Manual fallback: disable OptConstructDeliverResources in YaOpt if issues persist.</MLQ.YaOptGuardProjectEManualDisable>
-  <MLQ.YaOptGuardReplaceStuffManualDisable>Manual fallback: disable OptFrameWorkToBuildCache in YaOpt.</MLQ.YaOptGuardReplaceStuffManualDisable>
   <MLQ.YaOptDiagTitle>Conflict Diagnostics &amp; Suggestions</MLQ.YaOptDiagTitle>
   <MLQ.YaOptDiagDesc>Read-only checks for known heavy conflicts. Disable buttons only write YaOpt settings after your confirmation; Harmony changes usually take effect after reloading a save, while Prepatcher options require a full game restart.</MLQ.YaOptDiagDesc>
   <MLQ.YaOptDiagTimeWatchTitle>ProjectE TimeWatch × FastThingPhase / FastTickInterval</MLQ.YaOptDiagTimeWatchTitle>

@@ -34,8 +34,8 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             float dividerHeight = Mathf.Max(1f, Round(mainRect.height));
             float dividerWidth = Mathf.Max(1f, Round(mainRect.width));
             // 主内容纯平面：仅以 1px rgba(255,255,255,0.08) 分割线与标题栏 / 左侧全高导航分隔。
-            Widgets.DrawRectFast(new Rect(dividerX, dividerY, 1f, dividerHeight), T.OutlineVariant);
-            Widgets.DrawRectFast(new Rect(dividerX, dividerY, dividerWidth, 1f), T.OutlineVariant);
+            UiDrawPrimitives.DrawRoundedRect(new Rect(dividerX, dividerY, 1f, dividerHeight), T.OutlineVariant, 0f);
+            UiDrawPrimitives.DrawRoundedRect(new Rect(dividerX, dividerY, dividerWidth, 1f), T.OutlineVariant, 0f);
         }
 
         public void DrawNavigationBackdrop(Rect navRect)
@@ -319,7 +319,7 @@ namespace MoonLightQoL.UiKit.Styles.Win10
             // 空间充足时在开关右侧显示本地化「开 / 关」。
             float animated = UiAnim.Bool(switchId, value, 18f);
             float hoverT = UiAnim.State(switchId + 7300, Mouse.IsOver(rect), 22f);
-            float pressedT = UiAnim.State(switchId + 7310, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);
+            float pressedT = UiAnim.State(switchId + 7400, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);
 
             const float trackWidth = 44f;
             const float trackHeight = 20f;

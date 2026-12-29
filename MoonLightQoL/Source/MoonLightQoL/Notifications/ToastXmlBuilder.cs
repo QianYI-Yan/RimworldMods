@@ -8,6 +8,7 @@ namespace MoonLightQoL.Notifications
     {
         public const int MaxToastXmlBytes = 4200;
         public const int MaxTitleChars = 100;
+        public const int MaxAttributionChars = 80;
 
         private const string TruncationSuffix = "…";
 
@@ -149,7 +150,7 @@ namespace MoonLightQoL.Notifications
         {
             string cleanTitle = TruncateSingleLine(title, MaxTitleChars);
             string cleanBody = NormalizeMultiline(body);
-            string cleanAttribution = NormalizeSingleLine(attribution);
+            string cleanAttribution = TruncateSingleLine(attribution, MaxAttributionChars);
 
             string xml = Compose(cleanTitle, cleanBody, cleanAttribution, silent);
             if (MeasureUtf8Bytes(xml) <= MaxToastXmlBytes)
@@ -157,15 +158,15 @@ namespace MoonLightQoL.Notifications
                 return xml;
             }
 
-            string fittedBody = FitText(
-                cleanBody,
-                candidate => MeasureUtf8Bytes(Compose(cleanTitle, candidate, cleanAttribution, silent)) <= MaxToastXmlBytes);
-            string fittedTitle = FitText(
-                cleanTitle,
-                candidate => MeasureUtf8Bytes(Compose(candidate, fittedBody, cleanAttribution, silent)) <= MaxToastXmlBytes);
             string fittedAttribution = FitText(
                 cleanAttribution,
-                candidate => MeasureUtf8Bytes(Compose(fittedTitle, fittedBody, candidate, silent)) <= MaxToastXmlBytes);
+                candidate => MeasureUtf8Bytes(Compose(cleanTitle, string.Empty, candidate, silent)) <= MaxToastXmlBytes);
+            string fittedBody = FitText(
+                cleanBody,
+                candidate => MeasureUtf8Bytes(Compose(cleanTitle, candidate, fittedAttribution, silent)) <= MaxToastXmlBytes);
+            string fittedTitle = FitText(
+                cleanTitle,
+                candidate => MeasureUtf8Bytes(Compose(candidate, fittedBody, fittedAttribution, silent)) <= MaxToastXmlBytes);
 
             xml = Compose(fittedTitle, fittedBody, fittedAttribution, silent);
             if (MeasureUtf8Bytes(xml) <= MaxToastXmlBytes)

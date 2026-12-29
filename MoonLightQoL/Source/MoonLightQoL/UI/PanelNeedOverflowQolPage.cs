@@ -24,6 +24,7 @@ namespace MoonLightQoL.UI
         private const int QolRowNote = 7;
 
         private Vector2 nboQolScrollPosition;
+        private bool nboQolSettingsDirty;
         private readonly UiFlowLayout nboQolFlow = new UiFlowLayout(78470, 15f);
         private readonly List<UiFlowItem> nboQolFlowItems = new List<UiFlowItem>();
         private readonly List<int> nboQolRowIds = new List<int>();
@@ -227,17 +228,17 @@ namespace MoonLightQoL.UI
                         if (rowId == QolRowDefaultTarget && Mathf.Abs(newSlider - settings.sleepQolDefaultSleepTarget) > 0.0001f)
                         {
                             settings.sleepQolDefaultSleepTarget = Mathf.Round(newSlider * 20f) / 20f;
-                            SaveQolSettings();
+                            MarkNboQolSettingsDirty();
                         }
                         else if (rowId == QolRowHysteresis && Mathf.Abs(newSlider - settings.sleepQolHysteresis) > 0.0001f)
                         {
                             settings.sleepQolHysteresis = Mathf.Round(newSlider * 100f) / 100f;
-                            SaveQolSettings();
+                            MarkNboQolSettingsDirty();
                         }
                         else if (rowId == QolRowMaxOvertime && Mathf.Abs(newSlider - settings.sleepQolMaxOvertimeHours) > 0.0001f)
                         {
                             settings.sleepQolMaxOvertimeHours = Mathf.Round(newSlider * 2f) / 2f;
-                            SaveQolSettings();
+                            MarkNboQolSettingsDirty();
                         }
                     }
                 }
@@ -246,6 +247,30 @@ namespace MoonLightQoL.UI
             {
                 UiWidgets.EndScrollView(viewRect, ref nboQolScrollPosition, contentHeight, 78400, 8f);
             }
+            if (nboQolSettingsDirty
+                && Event.current != null
+                && ((Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                    || (Event.current.type == EventType.KeyDown
+                        && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))))
+            {
+                FlushNboQolSettings();
+            }
+        }
+
+        private void MarkNboQolSettingsDirty()
+        {
+            nboQolSettingsDirty = true;
+            MoonLightQoLMod.Instance?.MarkSettingsDirty();
+        }
+
+        private void FlushNboQolSettings()
+        {
+            if (!nboQolSettingsDirty)
+            {
+                return;
+            }
+            nboQolSettingsDirty = false;
+            MoonLightQoLMod.Instance?.SaveSettingsIfDirty();
         }
 
         private void AddQolFlowItem(int rowId, float height, bool fullWidth = false)

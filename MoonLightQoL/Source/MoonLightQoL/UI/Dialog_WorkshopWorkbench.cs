@@ -33,6 +33,8 @@ namespace MoonLightQoL.UI
         private const float FooterComposeHeight = 108f;
         private const float FooterResultHeight = 68f;
         private const float LegalDelaySeconds = 6f;
+        private const float BakeStallTimeoutSeconds = 60f;
+        private const float UploadTimeoutSeconds = 300f;
         private const int LogFieldId = 79210;
         private const int DescriptionFieldId = 79220;
 
@@ -43,6 +45,9 @@ namespace MoonLightQoL.UI
         private readonly string publishedFileIdText;
         private readonly UiAccordionCard syncAccordion;
         private readonly UiAccordionCard advancedAccordion;
+        private readonly bool originalTranslationMod;
+        private readonly bool originalUploadBuildAssetPack;
+        private readonly bool originalUploadSkipSourceTextures;
         private string draft;
         private bool syncDescription;
         private string uploadDescription;
@@ -50,6 +55,8 @@ namespace MoonLightQoL.UI
         private bool translationMod;
         private bool uploadBuildAssetPack;
         private bool uploadSkipSourceTextures;
+        private bool advancedApplied;
+        private bool uploadSucceeded;
         private WorkbenchPhase phase = WorkbenchPhase.Compose;
         private float uploadStartedRealtime;
         private bool sawWorkshopActivity;
@@ -90,6 +97,9 @@ namespace MoonLightQoL.UI
             translationMod = mod.translationMod;
             uploadBuildAssetPack = mod.uploadBuildAssetPack;
             uploadSkipSourceTextures = mod.uploadSkipSourceTextures;
+            originalTranslationMod = translationMod;
+            originalUploadBuildAssetPack = uploadBuildAssetPack;
+            originalUploadSkipSourceTextures = uploadSkipSourceTextures;
             if (!uploadBuildAssetPack)
             {
                 uploadSkipSourceTextures = false;
@@ -110,10 +120,18 @@ namespace MoonLightQoL.UI
         protected override void OnCloseRequested()
         {
             PersistDraft();
+            if (phase != WorkbenchPhase.Completed)
+            {
+                RollbackAdvancedOptions();
+            }
         }
 
         protected override void OnDialogClosed()
         {
+            if (phase != WorkbenchPhase.Completed)
+            {
+                RollbackAdvancedOptions();
+            }
             WorkshopUpdateLogGuard.OnWorkbenchClosed(this);
         }
 
@@ -123,6 +141,9 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
+            WorkshopUpdateLogGuard.ResetPending();
+            RollbackAdvancedOptions();
+            uploadSucceeded = false;
             failureMessage = string.IsNullOrWhiteSpace(message)
                 ? "MLQ.WorkshopWorkbenchFailedUnknown".Translate()
                 : message;
@@ -135,10 +156,25 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
+            WorkshopUpdateLogGuard.ResetPending();
+            uploadSucceeded = true;
+            advancedApplied = false;
             uploadProgress = 1f;
             sawWorkshopActivity = true;
             failureMessage = string.Empty;
             phase = WorkbenchPhase.Completed;
+        }
+
+        private void RollbackAdvancedOptions()
+        {
+            if (!advancedApplied || mod == null)
+            {
+                return;
+            }
+            advancedApplied = false;
+            mod.translationMod = originalTranslationMod;
+            mod.uploadBuildAssetPack = originalUploadBuildAssetPack;
+            mod.uploadSkipSourceTextures = originalUploadSkipSourceTextures;
         }
 
         private void ReturnToEdit()
@@ -148,6 +184,8 @@ namespace MoonLightQoL.UI
                 return;
             }
             WorkshopUpdateLogGuard.ResetPending();
+            RollbackAdvancedOptions();
+            uploadSucceeded = false;
             failureMessage = string.Empty;
             sawWorkshopActivity = false;
             uploadProgress = 0f;
@@ -179,10 +217,12 @@ namespace MoonLightQoL.UI
             mod.translationMod = translationMod;
             mod.uploadBuildAssetPack = uploadBuildAssetPack;
             mod.uploadSkipSourceTextures = uploadSkipSourceTextures;
+            advancedApplied = true;
 
             initialFocusPending = false;
             GUI.FocusControl(string.Empty);
             phase = WorkbenchPhase.Uploading;
+            uploadSucceeded = false;
             uploadStartedRealtime = Time.realtimeSinceStartup;
             sawWorkshopActivity = false;
             uploadProgress = 0f;
@@ -215,12 +255,19 @@ namespace MoonLightQoL.UI
             }
             if (stage == WorkshopInteractStage.None)
             {
-                if (sawWorkshopActivity)
+                if (uploadSucceeded)
                 {
                     NotifyUploadSuccess();
                     return;
                 }
-                if (Time.realtimeSinceStartup - uploadStartedRealtime > 300f)
+                if (sawWorkshopActivity)
+                {
+                    // CurStage 归 None 但未收到 OnItemSubmitted 成功回调：判定为上传失败，避免误报成功。
+                    NotifyUploadFailure("MLQ.WorkshopWorkbenchFailedUnknown".Translate());
+                    return;
+                }
+                float elapsed = Time.realtimeSinceStartup - uploadStartedRealtime;
+                if (elapsed > BakeStallTimeoutSeconds)
                 {
                     NotifyUploadFailure("MLQ.WorkshopWorkbenchTimeout".Translate());
                 }

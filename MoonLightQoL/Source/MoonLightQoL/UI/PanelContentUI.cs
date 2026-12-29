@@ -379,6 +379,10 @@ namespace MoonLightQoL.UI
             UiTooltip.Register(itemRect, expandedLabelKey.Translate());
             if (Widgets.ButtonInvisible(itemRect) && currentPage != page)
             {
+                if (currentPage == PanelPage.NeedOverflow)
+                {
+                    FlushNboQolSettings();
+                }
                 pageSlideDirection = pageIndex > (int)currentPage ? 1 : -1;
                 UiAnim.SetFloat(901, 0f);
                 currentPage = page;

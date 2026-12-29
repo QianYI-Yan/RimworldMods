@@ -258,27 +258,14 @@
   <MLQ.FeatureWorkshopUpdateLogDesc>更新已有创意工坊条目时，以统一的「创意工坊发布工作台」接管上传流程：填写更新日志（留空自动回退原版时间戳）、可选同步或微调本次上传的介绍文本（不修改本地 About.xml）、查看实时进度与完成态；会记住上次草稿与勾选状态。默认关闭。</MLQ.FeatureWorkshopUpdateLogDesc>
   <MLQ.FeaturesUploadNote>以上开关写入 ModSettings，不写入存档。自定义更新日志仅在更新已有创意工坊条目时生效；新创建条目仍走原版流程。</MLQ.FeaturesUploadNote>
 
-  <MLQ.WorkshopLogDialogTitle>创意工坊更新日志</MLQ.WorkshopLogDialogTitle>
-  <MLQ.WorkshopLogModLine>正在更新：{0}</MLQ.WorkshopLogModLine>
-  <MLQ.WorkshopLogFieldLabel>更新日志（Steam Change Note）</MLQ.WorkshopLogFieldLabel>
   <MLQ.WorkshopLogFieldHint>留空则使用原版自动生成的时间戳</MLQ.WorkshopLogFieldHint>
-  <MLQ.WorkshopLogEmptyFallback>留空会自动回退为原版自动生成的更新时间戳。</MLQ.WorkshopLogEmptyFallback>
   <MLQ.WorkshopLogSyncDescription>同时同步 About.xml 的介绍到创意工坊</MLQ.WorkshopLogSyncDescription>
-  <MLQ.WorkshopLogDescSoftWarning>About.xml 介绍当前为 {0} 个字符，Steam 上限为 {1} 个字符；同步可能被截断或失败。</MLQ.WorkshopLogDescSoftWarning>
-  <MLQ.WorkshopLogDescHardWarning>About.xml 介绍当前为 {0} 个字符，已超过 Steam 的 {1} 字符上限；同步很可能失败或被截断。</MLQ.WorkshopLogDescHardWarning>
-  <MLQ.WorkshopLogContinue>继续上传</MLQ.WorkshopLogContinue>
 
   <MLQ.WorkshopWorkbenchTitle>创意工坊发布工作台</MLQ.WorkshopWorkbenchTitle>
-  <MLQ.WorkshopWorkbenchMeta>PublishedFileId: {0}    ·    当前版本 {1}</MLQ.WorkshopWorkbenchMeta>
   <MLQ.WorkshopWorkbenchDescLabel>仅用于本次上传，不改动本地 About.xml</MLQ.WorkshopWorkbenchDescLabel>
   <MLQ.WorkshopWorkbenchDescHint>可在此微调本次上传到创意工坊的介绍文本</MLQ.WorkshopWorkbenchDescHint>
-  <MLQ.WorkshopWorkbenchDescExpand>微调本次上传的介绍文本</MLQ.WorkshopWorkbenchDescExpand>
-  <MLQ.WorkshopWorkbenchDescCollapse>收起本次上传的介绍文本</MLQ.WorkshopWorkbenchDescCollapse>
-  <MLQ.WorkshopWorkbenchDescCount>当前 {0} / {1} 字符</MLQ.WorkshopWorkbenchDescCount>
   <MLQ.WorkshopWorkbenchDescSoftWarning>本次上传的介绍当前为 {0} 个字符，已接近 Steam 的 {1} 字符上限，建议精简。</MLQ.WorkshopWorkbenchDescSoftWarning>
   <MLQ.WorkshopWorkbenchDescHardWarning>本次上传的介绍当前为 {0} 个字符，已超过 Steam 的 {1} 字符上限；请精简或关闭同步。</MLQ.WorkshopWorkbenchDescHardWarning>
-  <MLQ.WorkshopWorkbenchAdvancedShow>展开高级上传选项</MLQ.WorkshopWorkbenchAdvancedShow>
-  <MLQ.WorkshopWorkbenchAdvancedHide>收起高级上传选项</MLQ.WorkshopWorkbenchAdvancedHide>
   <MLQ.WorkshopWorkbenchTranslationMod>标记为语言翻译 Mod</MLQ.WorkshopWorkbenchTranslationMod>
   <MLQ.WorkshopWorkbenchBuildAssetPack>构建并上传 AssetBundle（推荐）</MLQ.WorkshopWorkbenchBuildAssetPack>
   <MLQ.WorkshopWorkbenchSkipSourceTextures>跳过上传源贴图（缩小上传体积）</MLQ.WorkshopWorkbenchSkipSourceTextures>
@@ -371,7 +358,6 @@
   <MLQ.NboQolAntiProcrastinationDesc>仅作用于非玩家指派的自动任务：临近睡眠时若远距离 / 长耗时任务会挤占目标睡眠，则跳过新任务；进行中的自动任务完成度低于 75% 时中断去睡，达到 75% 则允许收尾。</MLQ.NboQolAntiProcrastinationDesc>
   <MLQ.NboQolMaxOvertime>超级工程最大拖堂上限</MLQ.NboQolMaxOvertime>
   <MLQ.NboQolMaxOvertimeDesc>0 小时表示不提供例外；大于 0 时，预计剩余时长超过 4 小时的超级工程最多可拖到入睡时刻之后的该时长，超过则仍会触发防拖堂。仅在大幅延长工期前启用。</MLQ.NboQolMaxOvertimeDesc>
-  <MLQ.NboQolOvertimeOff>不设例外</MLQ.NboQolOvertimeOff>
   <MLQ.NboQolGizmoNote>底栏 Gizmo：左上「闲补」仅在非工作时段补觉；右上「强补」无视作息强制睡到目标后自动关闭；左下「休息」只管理睡眠时段，达到目标且够撑到时段结束即视为自由时段去工作；右下「作息」切换智能睡眠。休息值与有效上限按小人的 Need Bar Overflow 设置计算。</MLQ.NboQolGizmoNote>
   <MLQ.SleepGizmoMaintainShort>闲补</MLQ.SleepGizmoMaintainShort>
   <MLQ.SleepGizmoDirectShort>强补</MLQ.SleepGizmoDirectShort>
@@ -397,8 +383,6 @@
   <MLQ.YaOptGuardSwitchedOff>已安装但被此开关关闭</MLQ.YaOptGuardSwitchedOff>
   <MLQ.YaOptGuardDegraded>已降级：{0}。请手动关闭冲突的 YaOpt 选项。</MLQ.YaOptGuardDegraded>
   <MLQ.YaOptGuardInactive>未生效</MLQ.YaOptGuardInactive>
-  <MLQ.YaOptGuardProjectEManualDisable>手动兜底：若仍有异常，请在 YaOpt 中关闭 OptConstructDeliverResources。</MLQ.YaOptGuardProjectEManualDisable>
-  <MLQ.YaOptGuardReplaceStuffManualDisable>手动兜底：请在 YaOpt 中关闭 OptFrameWorkToBuildCache。</MLQ.YaOptGuardReplaceStuffManualDisable>
   <MLQ.YaOptDiagTitle>冲突诊断与建议</MLQ.YaOptDiagTitle>
   <MLQ.YaOptDiagDesc>针对已知重型冲突的只读检查。关闭按钮只会在你确认后写入 YaOpt 设置；Harmony 项通常读档生效，Prepatcher 项需要重启游戏。</MLQ.YaOptDiagDesc>
   <MLQ.YaOptDiagTimeWatchTitle>ProjectE TimeWatch × FastThingPhase / FastTickInterval</MLQ.YaOptDiagTimeWatchTitle>

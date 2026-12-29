@@ -56,46 +56,56 @@ namespace MoonLightQoL.UiKit.Core
                 transition = 1f;
                 return;
             }
-            if (transition >= 0.999f)
-            {
-                if (selectedIndex != displayedIndex)
-                {
-                    pendingIndex = selectedIndex;
-                    direction = selectedIndex > displayedIndex ? 1f : -1f;
-                    fadingOut = true;
-                    transition = 0f;
-                    UiAnim.SetFloat(animId, 0f);
-                }
-                return;
-            }
             if (fadingOut)
             {
                 if (pendingIndex < 0 || selectedIndex != pendingIndex)
                 {
                     pendingIndex = selectedIndex;
-                    direction = selectedIndex > displayedIndex ? 1f : -1f;
+                    direction = selectedIndex >= displayedIndex ? 1f : -1f;
                 }
                 transition = UiAnim.Float(animId, 1f, 30f);
                 if (transition >= 0.999f)
                 {
-                    displayedIndex = pendingIndex;
+                    displayedIndex = pendingIndex >= 0 ? pendingIndex : displayedIndex;
                     pendingIndex = -1;
                     fadingOut = false;
                     transition = 0f;
                     UiAnim.SetFloat(animId + 1, 0f);
                 }
+                return;
             }
-            else
+            if (transition < 0.999f)
             {
-                if (selectedIndex != displayedIndex)
-                {
-                    pendingIndex = selectedIndex;
-                }
+                pendingIndex = selectedIndex != displayedIndex ? selectedIndex : -1;
                 transition = UiAnim.Float(animId + 1, 1f, 22f);
                 if (transition >= 0.999f)
                 {
                     transition = 1f;
+                    if (pendingIndex >= 0 && pendingIndex != displayedIndex)
+                    {
+                        direction = pendingIndex > displayedIndex ? 1f : -1f;
+                        fadingOut = true;
+                        transition = 0f;
+                        UiAnim.SetFloat(animId, 0f);
+                    }
+                    else
+                    {
+                        pendingIndex = -1;
+                    }
                 }
+                return;
+            }
+            if (selectedIndex != displayedIndex)
+            {
+                pendingIndex = selectedIndex;
+                direction = selectedIndex > displayedIndex ? 1f : -1f;
+                fadingOut = true;
+                transition = 0f;
+                UiAnim.SetFloat(animId, 0f);
+            }
+            else
+            {
+                pendingIndex = -1;
             }
         }
 
@@ -120,7 +130,12 @@ namespace MoonLightQoL.UiKit.Core
                 offsetX = direction * 18f * (1f - eased);
             }
             float previousAlpha = UiTheme.GlobalAlpha;
+            bool previousEnabled = GUI.enabled;
             UiTheme.GlobalAlpha = previousAlpha * Mathf.Clamp01(alpha);
+            if (fadingOut)
+            {
+                GUI.enabled = false;
+            }
             GUI.BeginGroup(bounds);
             try
             {
@@ -129,6 +144,7 @@ namespace MoonLightQoL.UiKit.Core
             finally
             {
                 GUI.EndGroup();
+                GUI.enabled = previousEnabled;
                 UiTheme.GlobalAlpha = previousAlpha;
             }
         }

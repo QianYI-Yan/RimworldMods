@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Verse;
 
@@ -5,7 +6,8 @@ namespace MoonLightQoL.UiKit.Core
 {
     /// <summary>
     /// 主题化自绘 Tooltip：延迟顶层渲染，替代 RimWorld 原版黑灰提示框。
-    /// 窗口内使用 BeginFrame() → Register() → DrawOverlay() / EndFrame()；
+    /// 窗口内使用 BeginFrame(ownerId) → Register() → DrawOverlay(ownerId) / EndFrame(ownerId)；
+    /// 每个窗口实例持有独立通道，多层窗口同时绘制时互不覆盖 hover 状态。
     /// 世界 HUD（Gizmo / ITab 等）使用独立的 BeginOverlayFrame() → RegisterOverlay() → EndOverlayFrame() 通道。
     /// </summary>
     public static class UiTooltip
@@ -24,6 +26,7 @@ namespace MoonLightQoL.UiKit.Core
             public Rect TargetRect;
             public float HoverStartTime;
             public string DisplayText = string.Empty;
+            public int LastTouchedFrame;
 
             public Channel(int fadeAnimId)
             {
@@ -31,27 +34,119 @@ namespace MoonLightQoL.UiKit.Core
             }
         }
 
-        private static readonly Channel WindowChannel = new Channel(950000);
+        private static readonly Dictionary<int, Channel> WindowChannels = new Dictionary<int, Channel>();
         private static readonly Channel OverlayChannel = new Channel(950001);
+        private static Channel currentWindowChannel;
+        private static int nextChannelFadeAnimId = 900000000;
+        private static int lastChannelPurgeFrame;
+        private static int nextOwnerId = 1;
+        private static readonly System.Collections.Generic.List<System.Func<bool>> OverlaySuppressors =
+            new System.Collections.Generic.List<System.Func<bool>>();
 
-        public static void BeginFrame()
+        public static int AllocateOwnerId()
         {
-            ResetFrame(WindowChannel);
+            return System.Threading.Interlocked.Increment(ref nextOwnerId);
+        }
+
+        public static void RegisterOverlaySuppressor(System.Func<bool> suppressor)
+        {
+            if (suppressor != null && !OverlaySuppressors.Contains(suppressor))
+            {
+                OverlaySuppressors.Add(suppressor);
+            }
+        }
+
+        public static bool IsOverlaySuppressed()
+        {
+            for (int i = 0; i < OverlaySuppressors.Count; i++)
+            {
+                try
+                {
+                    if (OverlaySuppressors[i] != null && OverlaySuppressors[i]())
+                    {
+                        return true;
+                    }
+                }
+                catch
+                {
+                    // 回调异常时不阻塞 HUD 提示绘制
+                }
+            }
+            return false;
+        }
+
+        private static Channel GetWindowChannel(int ownerId)
+        {
+            PurgeStaleChannels();
+            if (!WindowChannels.TryGetValue(ownerId, out Channel channel) || channel == null)
+            {
+                channel = new Channel(nextChannelFadeAnimId++);
+                WindowChannels[ownerId] = channel;
+            }
+            channel.LastTouchedFrame = Time.frameCount;
+            return channel;
+        }
+
+        private static void PurgeStaleChannels()
+        {
+            int frame = Time.frameCount;
+            if (WindowChannels.Count <= 16 && frame - lastChannelPurgeFrame < 600)
+            {
+                return;
+            }
+            lastChannelPurgeFrame = frame;
+            List<int> stale = null;
+            foreach (KeyValuePair<int, Channel> pair in WindowChannels)
+            {
+                if (frame - pair.Value.LastTouchedFrame > 3600)
+                {
+                    if (stale == null)
+                    {
+                        stale = new List<int>();
+                    }
+                    stale.Add(pair.Key);
+                }
+            }
+            if (stale == null)
+            {
+                return;
+            }
+            for (int i = 0; i < stale.Count; i++)
+            {
+                if (WindowChannels.TryGetValue(stale[i], out Channel channel) && channel != null)
+                {
+                    UiAnim.ResetState(channel.FadeAnimId);
+                }
+                WindowChannels.Remove(stale[i]);
+            }
+        }
+
+        public static void BeginFrame(int ownerId = 0)
+        {
+            currentWindowChannel = GetWindowChannel(ownerId);
+            ResetFrame(currentWindowChannel);
         }
 
         public static void Register(Rect rect, string text)
         {
-            RegisterInChannel(WindowChannel, rect, text);
+            Channel channel = currentWindowChannel ?? (currentWindowChannel = GetWindowChannel(0));
+            RegisterInChannel(channel, rect, text);
         }
 
-        public static void EndFrame(Rect bounds)
+        public static void EndFrame(Rect bounds, int ownerId = 0)
         {
-            DrawChannel(WindowChannel, bounds);
+            Channel channel = GetWindowChannel(ownerId);
+            DrawChannel(channel, bounds);
+            if (ReferenceEquals(currentWindowChannel, channel))
+            {
+                currentWindowChannel = null;
+            }
         }
 
-        public static void DrawOverlay(Rect bounds)
+        public static void DrawOverlay(Rect bounds, int ownerId = 0)
         {
-            DrawChannel(WindowChannel, bounds);
+            Channel channel = GetWindowChannel(ownerId);
+            DrawChannel(channel, bounds);
         }
 
         public static void BeginOverlayFrame()
@@ -245,20 +340,26 @@ namespace MoonLightQoL.UiKit.Core
                 return 0f;
             }
             GameFont oldFont = Text.Font;
-            Text.Font = font;
-            float width = 0f;
-            string[] lines = text.Split('\n');
-            for (int i = 0; i < lines.Length; i++)
+            try
             {
-                string line = lines[i].TrimEnd('\r');
-                if (line.Length == 0)
+                Text.Font = font;
+                float width = 0f;
+                string[] lines = text.Split('\n');
+                for (int i = 0; i < lines.Length; i++)
                 {
-                    continue;
+                    string line = lines[i].TrimEnd('\r');
+                    if (line.Length == 0)
+                    {
+                        continue;
+                    }
+                    width = Mathf.Max(width, Text.CalcSize(line).x);
                 }
-                width = Mathf.Max(width, Text.CalcSize(line).x);
+                return Mathf.Min(maxWidth, width);
             }
-            Text.Font = oldFont;
-            return Mathf.Min(maxWidth, width);
+            finally
+            {
+                Text.Font = oldFont;
+            }
         }
     }
 }

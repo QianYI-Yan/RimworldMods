@@ -70,7 +70,7 @@ namespace MoonLightQoL.UI
                 case ManyCatsRowKind.Header:
                     return ManyCatsHeaderHeight;
                 case ManyCatsRowKind.Info:
-                    return UiText.CalcCaptionHeight(GetManyCatsLabel(row), innerWidth) + 8f;
+                    return UiText.CalcCaptionHeight(GetManyCatsLabel(row), Mathf.Max(40f, width - 8f)) + 8f;
                 case ManyCatsRowKind.Button:
                     return ManyCatsRowPadY * 2f + ManyCatsButtonHeight + descriptionExtra;
                 case ManyCatsRowKind.Bool:
@@ -130,7 +130,7 @@ namespace MoonLightQoL.UI
 
         private void DrawManyCatsRow(Rect rect, ManyCatsRow row, int index)
         {
-            int animBase = (IsManyCatsSearchActive ? 710000 : 700000 + manyCatsTabIndex * 1000) + index * 8;
+            int animBase = (IsManyCatsSearchActive ? 800000 : 700000 + manyCatsTabIndex * 10000) + index * 8;
             switch (row.Kind)
             {
                 case ManyCatsRowKind.Header:
@@ -413,6 +413,7 @@ namespace MoonLightQoL.UI
             {
                 manyCatsSkillCapBuffer = newText;
                 bool nowValid = TryParseSkillCapBuffer(out parsed);
+                valid = nowValid;
                 if (wasValid != nowValid)
                 {
                     InvalidateManyCatsLayout();
@@ -571,6 +572,7 @@ namespace MoonLightQoL.UI
                     i--;
                     ManyCatsBridge.MarkMainDirty();
                     InvalidateManyCatsLayout();
+                    continue;
                 }
                 y += ManyCatsColorRowHeight + 4f;
             }

@@ -56,6 +56,10 @@ namespace MoonLightQoL.UiKit.Core
             string currentDisplay = FormatSliderInputValue(value, formatter);
             string controlName = TextFieldControlName(fieldId);
             bool focusedBefore = GUI.GetNameOfFocusedControl() == controlName;
+            bool enterPressed = focusedBefore
+                && Event.current != null
+                && Event.current.type == EventType.KeyDown
+                && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
             bool cancelRequested = focusedBefore
                 && Event.current != null
                 && Event.current.type == EventType.KeyDown
@@ -64,9 +68,12 @@ namespace MoonLightQoL.UiKit.Core
             if (sliderChanged)
             {
                 value = sliderValue;
-                if (!focusedBefore)
+                state.Text = FormatSliderInputValue(value, formatter);
+                if (focusedBefore)
                 {
-                    state.Text = FormatSliderInputValue(value, formatter);
+                    GUI.FocusControl(string.Empty);
+                    focusedBefore = false;
+                    state.HadFocus = false;
                 }
             }
             if (!state.Initialized)
@@ -95,11 +102,10 @@ namespace MoonLightQoL.UiKit.Core
             else if (focusedAfter)
             {
                 state.Text = inputResult;
-                if (Event.current != null && Event.current.type == EventType.KeyDown
-                    && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))
+                if (enterPressed)
                 {
                     commit = true;
-                    Event.current.Use();
+                    Event.current?.Use();
                     GUI.FocusControl(null);
                     focusedAfter = false;
                 }

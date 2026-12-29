@@ -70,6 +70,8 @@ namespace MoonLightQoL.UI
         private float windowAnimDuration;
         private ResizeEdges activeCursorEdges;
         private WindowKeyboardMode keyboardMode = WindowKeyboardMode.None;
+        private bool textFieldFocused;
+        private readonly int tooltipOwnerId = UiTooltip.AllocateOwnerId();
 
         private const float CardInset = WindowMargin + ShadowInset;
 
@@ -147,6 +149,7 @@ namespace MoonLightQoL.UI
             if (!inputAllowed)
             {
                 pendingMaximizedDrag = false;
+                keyboardMode = WindowKeyboardMode.None;
                 if (draggingWindow)
                 {
                     draggingWindow = false;
@@ -172,12 +175,8 @@ namespace MoonLightQoL.UI
                 }
             }
 
-            string focusedControl = GUI.GetNameOfFocusedControl();
-            if (focusedControl != null && focusedControl.StartsWith("UiTextField"))
-            {
-                // 文本输入框聚焦时不抢占 Ctrl+W。
-            }
-            else if (Input.GetKeyDown(KeyCode.W)
+            if (!textFieldFocused
+                && Input.GetKeyDown(KeyCode.W)
                 && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
             {
                 draggingWindow = false;
@@ -555,7 +554,8 @@ namespace MoonLightQoL.UI
             }
 
             UiAnim.BeginFrame();
-            UiTooltip.BeginFrame();
+            UiTooltip.BeginFrame(tooltipOwnerId);
+            textFieldFocused = false;
 
             const float border = 1f;
             float windowRadius = UiTheme.WindowCornerRadius;
@@ -681,6 +681,13 @@ namespace MoonLightQoL.UI
                 }
             }
 
+            string focusedControl = GUI.GetNameOfFocusedControl();
+            textFieldFocused = focusedControl != null && focusedControl.StartsWith("UiTextField");
+            if (textFieldFocused)
+            {
+                keyboardMode = WindowKeyboardMode.None;
+            }
+
             // MD3 ↔ Win10 风格切换：约 0.14s 的轻盈过渡脉冲，避免整窗 1 帧硬闪。
             float stylePulse = UiAnim.Float(6410, 1f, 28f);
             if (Event.current.type == EventType.Repaint && stylePulse < 0.999f)
@@ -690,7 +697,7 @@ namespace MoonLightQoL.UI
                 Widgets.DrawRectFast(innerCard, pulse);
             }
 
-            UiTooltip.DrawOverlay(innerCard);
+            UiTooltip.DrawOverlay(innerCard, tooltipOwnerId);
         }
 
         private bool TryGetStableContentLayout(Rect body, out Rect layoutRect)
@@ -890,6 +897,7 @@ namespace MoonLightQoL.UI
                 && !windowAnimating
                 && !closing
                 && HitTestActiveResizeEdges(Verse.UI.MousePositionOnUIInverted) == ResizeEdges.None
+                && CanStartWindowDrag(Verse.UI.MousePositionOnUIInverted)
                 && dragArea.Contains(Event.current.mousePosition))
             {
                 draggingWindow = false;
@@ -1495,14 +1503,16 @@ namespace MoonLightQoL.UI
             }
             float screenW = Mathf.Max(1f, Verse.UI.screenWidth);
             float screenH = Mathf.Max(1f, Verse.UI.screenHeight);
-            float minVisibleW = Mathf.Min(180f, Mathf.Min(rect.width, screenW));
-            float minVisibleH = Mathf.Min(TitleBarHeightValue + CardInset, Mathf.Min(rect.height, screenH));
-            float minX = minVisibleW - rect.width;
+            float width = Mathf.Min(rect.width, screenW);
+            float height = Mathf.Min(rect.height, screenH);
+            float minVisibleW = Mathf.Min(180f, Mathf.Min(width, screenW));
+            float minVisibleH = Mathf.Min(TitleBarHeightValue + CardInset, Mathf.Min(height, screenH));
+            float minX = minVisibleW - width;
             float maxX = screenW - minVisibleW;
             float maxY = Mathf.Max(0f, screenH - minVisibleH);
             float x = Mathf.Clamp(rect.x, Mathf.Min(minX, maxX), Mathf.Max(minX, maxX));
             float y = Mathf.Clamp(rect.y, 0f, maxY);
-            return new Rect(x, y, rect.width, rect.height);
+            return new Rect(x, y, width, height);
         }
     }
 }

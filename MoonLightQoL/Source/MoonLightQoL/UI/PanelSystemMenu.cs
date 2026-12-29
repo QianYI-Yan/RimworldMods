@@ -19,7 +19,7 @@ namespace MoonLightQoL.UI
     {
         private const string CloseShortcut = "Ctrl+W";
         public const float ShadowInset = 4f;
-        private static int nextOpenAnimId = 940000;
+        private static int nextOpenAnimId = 960000;
 
         private readonly MoonLightQoLPanel owner;
         private readonly Rect targetScreenRect;
@@ -34,9 +34,9 @@ namespace MoonLightQoL.UI
             menuSize = ComputeWindowSize();
             openAnimId = nextOpenAnimId;
             nextOpenAnimId += 2;
-            if (nextOpenAnimId > 949000)
+            if (nextOpenAnimId > 968000)
             {
-                nextOpenAnimId = 940000;
+                nextOpenAnimId = 960000;
             }
             UiAnim.SetFloat(openAnimId, 0f);
             layer = WindowLayer.GameUI;
@@ -319,8 +319,8 @@ namespace MoonLightQoL.UI
             Rect itemRect = new Rect(panelRect.x + 2f, y, Mathf.Max(4f, panelRect.width - 4f), itemHeight);
             bool enabled = IsEnabled(action);
             bool hovered = enabled && interactive && Mouse.IsOver(itemRect);
-            float hover = UiAnim.State(930000 + (int)action, hovered, 24f);
-            float pressed = UiAnim.State(931000 + (int)action, hovered && Input.GetMouseButton(0), 32f);
+            float hover = UiAnim.State(961000 + (int)action, hovered, 24f);
+            float pressed = UiAnim.State(962000 + (int)action, hovered && Input.GetMouseButton(0), 32f);
             UiMenuItem item = new UiMenuItem
             {
                 Label = label,

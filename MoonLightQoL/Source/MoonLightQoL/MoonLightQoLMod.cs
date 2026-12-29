@@ -35,6 +35,7 @@ namespace MoonLightQoL
             NeedOverflowBridge.Initialize();
             YaOptBridge.Initialize();
             QuitConfirmationGuard.Initialize();
+            UiTooltip.RegisterOverlaySuppressor(() => Find.WindowStack != null && Find.WindowStack.IsOpen<MoonLightQoLPanel>());
             Patcher = new Harmony(PackageId);
             Patcher.PatchAll(Assembly.GetExecutingAssembly());
         }

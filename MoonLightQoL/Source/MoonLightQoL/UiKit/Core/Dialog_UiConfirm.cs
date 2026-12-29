@@ -86,12 +86,12 @@ namespace MoonLightQoL.UiKit.Core
             }
             Rect confirmRect = new Rect(footer.xMax - ButtonWidth, footer.y, ButtonWidth, ButtonHeight);
             Rect cancelRect = new Rect(confirmRect.x - ButtonGap - ButtonWidth, footer.y, ButtonWidth, ButtonHeight);
-            if (UiWidgets.Button(cancelRect, cancelLabel, false, DialogAnimBase + 1))
+            if (UiWidgets.Button(cancelRect, cancelLabel, false, DialogChildAnimBase))
             {
                 BeginClose(onCancel);
                 return;
             }
-            if (UiWidgets.Button(confirmRect, confirmLabel, true, DialogAnimBase + 2))
+            if (UiWidgets.Button(confirmRect, confirmLabel, true, DialogChildAnimBase + 1))
             {
                 BeginClose(onConfirm);
             }

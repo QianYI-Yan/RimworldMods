@@ -114,7 +114,7 @@ namespace MoonLightQoL.UiKit.Core
                     Mathf.Round(itemRect.y + MarkerVerticalInset),
                     MarkerWidth,
                     Mathf.Max(4f, itemRect.height - MarkerVerticalInset * 2f));
-                UiDrawPrimitives.DrawRoundedRect(marker, tokens.Primary, 1.5f);
+                UiDrawPrimitives.DrawRoundedRect(marker, tokens.Primary, Mathf.Min(1.5f, tokens.MenuCornerRadius));
             }
             bool hasRight = !string.IsNullOrEmpty(item.RightText);
             float rightReserve = hasRight ? Mathf.Max(24f, item.RightReserve) : 10f;

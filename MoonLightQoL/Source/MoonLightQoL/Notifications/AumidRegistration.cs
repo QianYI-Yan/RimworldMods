@@ -147,29 +147,9 @@ namespace MoonLightQoL.Notifications
                     shellLink.SetDescription("MoonLight QoL for RimWorld");
                     shellLink.SetIconLocation(executablePath, 0);
 
-                    Guid persistFileInterfaceId = PersistFileInterfaceId;
-                    int queryResult = Marshal.QueryInterface(shellLinkPointer, in persistFileInterfaceId, out IntPtr persistFilePointer);
-                    if (queryResult != 0)
-                    {
-                        throw new COMException("QueryInterface(IPersistFile) failed: 0x" + queryResult.ToString("X8"));
-                    }
-
-                    try
-                    {
-                        IPersistFile persistFile = (IPersistFile)Marshal.GetObjectForIUnknown(persistFilePointer);
-                        try
-                        {
-                            persistFile.Save(shortcutPath, true);
-                        }
-                        finally
-                        {
-                            Marshal.FinalReleaseComObject(persistFile);
-                        }
-                    }
-                    finally
-                    {
-                        Marshal.Release(persistFilePointer);
-                    }
+                    // Shell Link 对象同时实现 IShellLinkW 与 IPersistFile；直接转换共用同一 RCW，避免二次释放共享引用。
+                    IPersistFile persistFile = (IPersistFile)shellLink;
+                    persistFile.Save(shortcutPath, true);
                 }
                 finally
                 {
@@ -209,7 +189,7 @@ namespace MoonLightQoL.Notifications
                         propertyId = AppUserModelIdPropertyId
                     };
 
-                    PropVariant value;
+                    PropVariant value = default;
                     value.type = (short)VarEnum.VT_LPWSTR;
                     value.pointer = Marshal.StringToCoTaskMemUni(aumid);
                     try
@@ -219,7 +199,7 @@ namespace MoonLightQoL.Notifications
                     }
                     finally
                     {
-                        Marshal.FreeCoTaskMem(value.pointer);
+                        PropVariantClear(ref value);
                     }
                 }
                 finally
@@ -238,11 +218,10 @@ namespace MoonLightQoL.Notifications
         {
             error = string.Empty;
             Guid propertyStoreInterfaceId = typeof(IPropertyStore).GUID;
-            const int gpsReadWrite = 2;
             int result = SHGetPropertyStoreFromParsingName(
                 shortcutPath,
                 IntPtr.Zero,
-                gpsReadWrite,
+                0,
                 ref propertyStoreInterfaceId,
                 out IntPtr storePointer);
             if (result != 0)
@@ -261,7 +240,8 @@ namespace MoonLightQoL.Notifications
                         formatId = AppUserModelIdKey,
                         propertyId = AppUserModelIdPropertyId
                     };
-                    propertyStore.GetValue(ref propertyKey, out PropVariant storedValue);
+                    PropVariant storedValue = default;
+                    propertyStore.GetValue(ref propertyKey, out storedValue);
                     try
                     {
                         if (storedValue.type != (short)VarEnum.VT_LPWSTR || storedValue.pointer == IntPtr.Zero)
@@ -279,10 +259,7 @@ namespace MoonLightQoL.Notifications
                     }
                     finally
                     {
-                        if (storedValue.type == (short)VarEnum.VT_LPWSTR && storedValue.pointer != IntPtr.Zero)
-                        {
-                            Marshal.FreeCoTaskMem(storedValue.pointer);
-                        }
+                        PropVariantClear(ref storedValue);
                     }
                 }
                 finally
@@ -295,6 +272,9 @@ namespace MoonLightQoL.Notifications
                 Marshal.Release(storePointer);
             }
         }
+
+        [DllImport("ole32.dll")]
+        private static extern int PropVariantClear(ref PropVariant value);
 
         [DllImport("ole32.dll")]
         private static extern int CoCreateInstance(

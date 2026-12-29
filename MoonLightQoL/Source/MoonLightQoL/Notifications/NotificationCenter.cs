@@ -87,6 +87,7 @@ namespace MoonLightQoL.Notifications
         private static bool orphanMuteNonThreat;
         private static NotificationTestState testState = NotificationTestState.Idle;
         private static string testStatusText = string.Empty;
+        private static long testGeneration;
 
         public static void GetTestStatus(out NotificationTestState state, out string statusText)
         {
@@ -101,6 +102,7 @@ namespace MoonLightQoL.Notifications
         {
             lock (TestStatusLock)
             {
+                testGeneration++;
                 testState = NotificationTestState.Idle;
                 testStatusText = string.Empty;
             }
@@ -115,41 +117,60 @@ namespace MoonLightQoL.Notifications
             string successText = "MLQ.Notifications.TestSuccess".Translate();
             string failedFormat = "MLQ.Notifications.TestFailed".Translate();
             string unsupportedText = "MLQ.Notifications.TestUnsupported".Translate();
-            SetTestStatus(NotificationTestState.Sending, sendingText);
+            long generation;
+            lock (TestStatusLock)
+            {
+                generation = ++testGeneration;
+                testState = NotificationTestState.Sending;
+                testStatusText = sendingText;
+            }
 
             string xml = ToastXmlBuilder.BuildToastXml(title, body, attribution, silent: false);
             try
             {
                 WinRtToastNative.EnqueueToast(xml, result =>
                 {
-                    if (result.IsSuccess)
+                    lock (TestStatusLock)
                     {
-                        SetTestStatus(NotificationTestState.Success, successText);
-                    }
-                    else if (result.IsUnsupported)
-                    {
-                        SetTestStatus(NotificationTestState.Unsupported, unsupportedText);
-                    }
-                    else
-                    {
-                        SetTestStatus(
-                            NotificationTestState.Failed,
-                            failedFormat.Replace("{0}", result.Error ?? string.Empty));
+                        if (generation != testGeneration)
+                        {
+                            return;
+                        }
+                        if (result.IsSuccess)
+                        {
+                            testState = NotificationTestState.Success;
+                            testStatusText = successText;
+                        }
+                        else if (result.IsUnsupported)
+                        {
+                            testState = NotificationTestState.Unsupported;
+                            testStatusText = unsupportedText;
+                        }
+                        else
+                        {
+                            testState = NotificationTestState.Failed;
+                            testStatusText = failedFormat.Replace("{0}", result.Error ?? string.Empty);
+                        }
                     }
                 }, true);
             }
             catch (Exception exception)
             {
-                SetTestStatus(
+                SetTestStatusIfCurrent(
+                    generation,
                     NotificationTestState.Failed,
                     failedFormat.Replace("{0}", exception.Message ?? string.Empty));
             }
         }
 
-        private static void SetTestStatus(NotificationTestState state, string statusText)
+        private static void SetTestStatusIfCurrent(long generation, NotificationTestState state, string statusText)
         {
             lock (TestStatusLock)
             {
+                if (generation != testGeneration)
+                {
+                    return;
+                }
                 testState = state;
                 testStatusText = statusText ?? string.Empty;
             }
@@ -418,6 +439,8 @@ namespace MoonLightQoL.Notifications
         {
             if (mergeWindowMilliseconds <= 0)
             {
+                ToastPayload previousPayload = null;
+                ToastPayload orphanPayload = null;
                 lock (SyncRoot)
                 {
                     if (pendingAnchor != null)
@@ -425,17 +448,21 @@ namespace MoonLightQoL.Notifications
                         PendingGroup previous = pendingAnchor;
                         pendingAnchor = null;
                         CancelMergeTimerLocked();
-                        EmitGroupLocked(previous);
+                        previousPayload = CreateGroupPayload(previous);
                     }
                     if (orphanFirst != null)
                     {
-                        FlushOrphanLocked();
+                        orphanPayload = FlushOrphanLocked();
                     }
                 }
+                EmitPayload(previousPayload);
+                EmitPayload(orphanPayload);
                 EmitSingle(item);
                 return;
             }
 
+            ToastPayload previousAnchorPayload = null;
+            ToastPayload duePayload = null;
             lock (SyncRoot)
             {
                 if (pendingAnchor != null)
@@ -443,7 +470,7 @@ namespace MoonLightQoL.Notifications
                     PendingGroup previous = pendingAnchor;
                     pendingAnchor = null;
                     CancelMergeTimerLocked();
-                    EmitGroupLocked(previous);
+                    previousAnchorPayload = CreateGroupPayload(previous);
                 }
 
                 long now = Environment.TickCount64;
@@ -459,6 +486,10 @@ namespace MoonLightQoL.Notifications
                     FirstArrivalTimeMs = now
                 };
 
+                if (!string.IsNullOrEmpty(item.Body))
+                {
+                    AddGroupEntry(group, item.Body);
+                }
                 if (orphanFirst != null || orphanExtras.Count > 0)
                 {
                     if (orphanFirst != null)
@@ -484,20 +515,20 @@ namespace MoonLightQoL.Notifications
                     CancelOrphanTimerLocked();
                 }
 
-                if (!string.IsNullOrEmpty(item.Body))
-                {
-                    AddGroupEntry(group, item.Body);
-                }
                 group.FirstArrivalTimeMs = batchFirstArrival;
                 pendingAnchor = group;
-                ArmMergeTimerLocked(group, mergeWindowMilliseconds);
+                duePayload = ArmMergeTimerLocked(group, mergeWindowMilliseconds);
             }
+            EmitPayload(previousAnchorPayload);
+            EmitPayload(duePayload);
         }
 
         private static void SubmitMessage(ToastItem item, int mergeWindowMilliseconds)
         {
             if (mergeWindowMilliseconds <= 0)
             {
+                ToastPayload previousPayload = null;
+                ToastPayload orphanPayload = null;
                 lock (SyncRoot)
                 {
                     if (pendingAnchor != null)
@@ -505,13 +536,20 @@ namespace MoonLightQoL.Notifications
                         PendingGroup previous = pendingAnchor;
                         pendingAnchor = null;
                         CancelMergeTimerLocked();
-                        EmitGroupLocked(previous);
+                        previousPayload = CreateGroupPayload(previous);
+                    }
+                    if (orphanFirst != null)
+                    {
+                        orphanPayload = FlushOrphanLocked();
                     }
                 }
+                EmitPayload(previousPayload);
+                EmitPayload(orphanPayload);
                 EmitSingle(item);
                 return;
             }
 
+            ToastPayload duePayload = null;
             lock (SyncRoot)
             {
                 if (pendingAnchor != null)
@@ -521,36 +559,38 @@ namespace MoonLightQoL.Notifications
                         AddGroupEntry(pendingAnchor, item.Summary);
                     }
                     pendingAnchor.IsMajorThreat |= item.IsMajorThreat;
-                    ArmMergeTimerLocked(pendingAnchor, mergeWindowMilliseconds);
-                    return;
-                }
-
-                long now = Environment.TickCount64;
-                if (orphanFirst == null)
-                {
-                    orphanFirst = item;
-                    orphanFirstTimeMs = now;
-                    orphanOverflowCount = 0;
-                    orphanIsMajorThreat = item.IsMajorThreat;
-                    orphanMuteNonThreat = item.MuteNonThreat;
+                    duePayload = ArmMergeTimerLocked(pendingAnchor, mergeWindowMilliseconds);
                 }
                 else
                 {
-                    if (!string.IsNullOrEmpty(item.Summary))
+                    long now = Environment.TickCount64;
+                    if (orphanFirst == null)
                     {
-                        if (orphanExtras.Count < MaxMergedEntries)
-                        {
-                            orphanExtras.Add(item.Summary);
-                        }
-                        else
-                        {
-                            orphanOverflowCount++;
-                        }
+                        orphanFirst = item;
+                        orphanFirstTimeMs = now;
+                        orphanOverflowCount = 0;
+                        orphanIsMajorThreat = item.IsMajorThreat;
+                        orphanMuteNonThreat = item.MuteNonThreat;
                     }
-                    orphanIsMajorThreat |= item.IsMajorThreat;
+                    else
+                    {
+                        if (!string.IsNullOrEmpty(item.Summary))
+                        {
+                            if (orphanExtras.Count < MaxMergedEntries)
+                            {
+                                orphanExtras.Add(item.Summary);
+                            }
+                            else
+                            {
+                                orphanOverflowCount++;
+                            }
+                        }
+                        orphanIsMajorThreat |= item.IsMajorThreat;
+                    }
+                    duePayload = ArmOrphanTimerLocked();
                 }
-                ArmOrphanTimerLocked();
             }
+            EmitPayload(duePayload);
         }
 
         private static void AddGroupEntry(PendingGroup group, string entry)
@@ -572,6 +612,7 @@ namespace MoonLightQoL.Notifications
         private static void OnMergeTimer(object state)
         {
             long token = state is long value ? value : 0L;
+            ToastPayload payload = null;
             lock (SyncRoot)
             {
                 if (token != mergeGeneration || pendingAnchor == null)
@@ -581,29 +622,32 @@ namespace MoonLightQoL.Notifications
                 PendingGroup group = pendingAnchor;
                 pendingAnchor = null;
                 CancelMergeTimerLocked();
-                EmitGroupLocked(group);
+                payload = CreateGroupPayload(group);
             }
+            EmitPayload(payload);
         }
 
         private static void OnOrphanTimer(object state)
         {
             long token = state is long value ? value : 0L;
+            ToastPayload payload = null;
             lock (SyncRoot)
             {
                 if (token != orphanGeneration || orphanFirst == null)
                 {
                     return;
                 }
-                FlushOrphanLocked();
+                payload = FlushOrphanLocked();
             }
+            EmitPayload(payload);
         }
 
-        private static void FlushOrphanLocked()
+        private static ToastPayload FlushOrphanLocked()
         {
             ToastItem first = orphanFirst;
             if (first == null)
             {
-                return;
+                return null;
             }
 
             List<string> extras = new List<string>(orphanExtras);
@@ -620,8 +664,7 @@ namespace MoonLightQoL.Notifications
 
             if (extras.Count == 0 && overflow == 0)
             {
-                EmitSingleLocked(first);
-                return;
+                return CreateSinglePayload(first);
             }
 
             PendingGroup group = new PendingGroup
@@ -642,7 +685,7 @@ namespace MoonLightQoL.Notifications
             {
                 AddGroupEntry(group, extras[i]);
             }
-            EmitGroupLocked(group);
+            return CreateGroupPayload(group);
         }
 
         private static bool IsMasterSwitchEnabled()
@@ -651,33 +694,57 @@ namespace MoonLightQoL.Notifications
             return settings != null && settings.enableWindowsNotifications;
         }
 
-        private static void EmitSingle(ToastItem item)
+        private sealed class ToastPayload
         {
-            if (!IsMasterSwitchEnabled())
+            public string Title;
+            public string Body;
+            public string Attribution;
+            public bool Silent;
+        }
+
+        private static ToastPayload CreateSinglePayload(ToastItem item)
+        {
+            if (item == null || !IsMasterSwitchEnabled())
             {
-                return;
+                return null;
             }
-            string body = !string.IsNullOrEmpty(item.Body) ? item.Body : item.EmptyBodyText;
-            bool silent = item.MuteNonThreat && !item.IsMajorThreat;
-            string xml = ToastXmlBuilder.BuildToastXml(item.Title, body, item.Attribution, silent);
-            EnqueueNormal(xml);
+            return new ToastPayload
+            {
+                Title = item.Title,
+                Body = !string.IsNullOrEmpty(item.Body) ? item.Body : item.EmptyBodyText,
+                Attribution = item.Attribution,
+                Silent = item.MuteNonThreat && !item.IsMajorThreat
+            };
         }
 
-        private static void EmitSingleLocked(ToastItem item)
-        {
-            EmitSingle(item);
-        }
-
-        private static void EmitGroupLocked(PendingGroup group)
+        private static ToastPayload CreateGroupPayload(PendingGroup group)
         {
             if (group == null || !IsMasterSwitchEnabled())
             {
+                return null;
+            }
+            return new ToastPayload
+            {
+                Title = group.Title,
+                Body = BuildGroupBody(group.Entries, group.OverflowCount, group.MoreItemsFormat, group.EmptyBodyText),
+                Attribution = group.Attribution,
+                Silent = group.MuteNonThreat && !group.IsMajorThreat
+            };
+        }
+
+        private static void EmitPayload(ToastPayload payload)
+        {
+            if (payload == null || !IsMasterSwitchEnabled())
+            {
                 return;
             }
-            string body = BuildGroupBody(group.Entries, group.OverflowCount, group.MoreItemsFormat, group.EmptyBodyText);
-            bool silent = group.MuteNonThreat && !group.IsMajorThreat;
-            string xml = ToastXmlBuilder.BuildToastXml(group.Title, body, group.Attribution, silent);
+            string xml = ToastXmlBuilder.BuildToastXml(payload.Title, payload.Body, payload.Attribution, payload.Silent);
             EnqueueNormal(xml);
+        }
+
+        private static void EmitSingle(ToastItem item)
+        {
+            EmitPayload(CreateSinglePayload(item));
         }
 
         private static string BuildGroupBody(List<string> entries, int overflowCount, string moreItemsFormat, string fallbackBody)
@@ -727,11 +794,11 @@ namespace MoonLightQoL.Notifications
             }
         }
 
-        private static void ArmMergeTimerLocked(PendingGroup group, int mergeWindowMilliseconds)
+        private static ToastPayload ArmMergeTimerLocked(PendingGroup group, int mergeWindowMilliseconds)
         {
             if (group == null)
             {
-                return;
+                return null;
             }
             long now = Environment.TickCount64;
             long maxWait = Math.Max((long)Math.Max(1, mergeWindowMilliseconds) * 2L, MinAnchorMaxWaitMilliseconds);
@@ -741,16 +808,13 @@ namespace MoonLightQoL.Notifications
                 PendingGroup due = pendingAnchor;
                 pendingAnchor = null;
                 CancelMergeTimerLocked();
-                if (due != null)
-                {
-                    EmitGroupLocked(due);
-                }
-                return;
+                return CreateGroupPayload(due);
             }
             int delay = (int)Math.Max(1L, Math.Min((long)Math.Max(1, mergeWindowMilliseconds), remaining));
             CancelMergeTimerLocked();
             long token = mergeGeneration;
             mergeTimer = new Timer(OnMergeTimer, token, delay, Timeout.Infinite);
+            return null;
         }
 
         private static void CancelMergeTimerLocked()
@@ -763,23 +827,23 @@ namespace MoonLightQoL.Notifications
             }
         }
 
-        private static void ArmOrphanTimerLocked()
+        private static ToastPayload ArmOrphanTimerLocked()
         {
             if (orphanFirst == null)
             {
-                return;
+                return null;
             }
             long now = Environment.TickCount64;
             long remaining = orphanFirstTimeMs + OrphanMaxWaitMilliseconds - now;
             if (remaining <= 0)
             {
-                FlushOrphanLocked();
-                return;
+                return FlushOrphanLocked();
             }
             int delay = (int)Math.Max(1L, Math.Min(OrphanWaitMilliseconds, remaining));
             CancelOrphanTimerLocked();
             long token = orphanGeneration;
             orphanTimer = new Timer(OnOrphanTimer, token, delay, Timeout.Infinite);
+            return null;
         }
 
         private static void CancelOrphanTimerLocked()

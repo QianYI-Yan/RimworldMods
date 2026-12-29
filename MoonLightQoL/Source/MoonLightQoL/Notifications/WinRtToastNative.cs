@@ -61,12 +61,17 @@ namespace MoonLightQoL.Notifications
         private static readonly Guid IidXmlDocument = new Guid("f7f3a506-1e87-42d6-bcfb-b8c809fa5494");
         private static readonly Guid IidXmlDocumentIO = new Guid("6cd0e74e-ee65-4489-9ebf-ca43e87ba637");
 
-        private static readonly BlockingCollection<WorkItem> Queue = new BlockingCollection<WorkItem>();
+        private const int MaxQueueLength = 128;
+
+        private static readonly BlockingCollection<WorkItem> Queue = new BlockingCollection<WorkItem>(MaxQueueLength);
         private static readonly object WorkerLock = new object();
         private static bool workerStarted;
         private static IntPtr toastNotifier;
         private static string initializationError;
         private static long lastInitializeAttemptMs;
+
+        [ThreadStatic]
+        private static bool roInitialized;
 
         public static bool IsSupportedPlatform => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
@@ -84,7 +89,10 @@ namespace MoonLightQoL.Notifications
             }
 
             EnsureWorkerStarted();
-            Queue.Add(new WorkItem(xml, callback, forceReinitialize));
+            if (!Queue.TryAdd(new WorkItem(xml, callback, forceReinitialize)))
+            {
+                callback?.Invoke(ToastSendResult.Failed("Toast queue is full."));
+            }
         }
 
         private static void EnsureWorkerStarted()
@@ -110,7 +118,7 @@ namespace MoonLightQoL.Notifications
             foreach (WorkItem item in Queue.GetConsumingEnumerable())
             {
                 bool initialized = toastNotifier != IntPtr.Zero && string.IsNullOrEmpty(initializationError);
-                if (!initialized)
+                if (!initialized || item.ForceReinitialize)
                 {
                     long now = Environment.TickCount64;
                     bool shouldAttempt = item.ForceReinitialize
@@ -138,6 +146,9 @@ namespace MoonLightQoL.Notifications
                     }
                     catch (Exception exception)
                     {
+                        SafeReleaseCom(ref toastNotifier);
+                        initializationError = null;
+                        lastInitializeAttemptMs = 0;
                         result = ToastSendResult.Failed(exception.Message);
                     }
                 }
@@ -180,10 +191,14 @@ namespace MoonLightQoL.Notifications
         {
             initializationError = null;
             toastNotifier = IntPtr.Zero;
-            int initResult = RoInitialize(RoInitMultiThreaded);
-            if (initResult < 0 && initResult != RpcEChangedMode)
+            if (!roInitialized)
             {
-                ThrowIfFailed(initResult, "RoInitialize");
+                int initResult = RoInitialize(RoInitMultiThreaded);
+                if (initResult < 0 && initResult != RpcEChangedMode)
+                {
+                    ThrowIfFailed(initResult, "RoInitialize");
+                }
+                roInitialized = true;
             }
 
             string executablePath = Environment.ProcessPath;

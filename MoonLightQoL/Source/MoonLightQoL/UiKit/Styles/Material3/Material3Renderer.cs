@@ -36,14 +36,14 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             if (!titleOnly && titleBar.height > radius)
             {
                 // 仅保留顶部圆角，底部与内容区平直衔接。
-                Widgets.DrawRectFast(new Rect(titleBar.x, titleBar.yMax - radius, titleBar.width, radius), color);
+                UiDrawPrimitives.DrawRoundedRect(new Rect(titleBar.x, titleBar.yMax - radius, titleBar.width, radius), color, 0f);
             }
         }
 
         public void DrawTitleBarDivider(Rect innerCard, float y)
         {
             Color divider = UiThemeTokens.WithAlpha(T.Outline, 0.35f);
-            Widgets.DrawRectFast(new Rect(innerCard.x, y, innerCard.width, 1f), divider);
+            UiDrawPrimitives.DrawRoundedRect(new Rect(innerCard.x, y, innerCard.width, 1f), divider, 0f);
         }
 
         public void DrawStyleToggleButton(Rect rect, string label, float hover, float pressed)
@@ -317,7 +317,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             bool hovered = Mouse.IsOver(rect);
             bool pressedInput = hovered && Input.GetMouseButton(0);
             float hoverT = UiAnim.State(switchId + 7300, hovered, 22f);
-            float pressedT = UiAnim.State(switchId + 7310, pressedInput, 32f);
+            float pressedT = UiAnim.State(switchId + 7400, pressedInput, 32f);
 
             const float trackWidth = 52f;
             const float trackHeight = 32f;

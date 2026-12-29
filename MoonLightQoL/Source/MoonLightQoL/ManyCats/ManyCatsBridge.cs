@@ -382,6 +382,7 @@ namespace MoonLightQoL.ManyCats
                     catch (Exception ex)
                     {
                         WarnOnce("additions-ex:" + name, "ManyCats Toolbox Additions setter failed for " + name + ": " + ex.Message);
+                        return false;
                     }
                 }
             }

@@ -169,13 +169,14 @@ namespace MoonLightQoL.UiKit.Core
             float toggleWidth = ResolveToggleWidth(innerWidth, toggleReserve);
             float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
             float topHeight = MeasureTopHeight(label, labelWidth);
+            bool wasEnabled = enabled;
             DrawTopLabelAndToggle(row, label, labelWidth, innerWidth, enabled, switchId, onLabel, offLabel, toggleReserve, true, out bool newEnabled);
             if (newEnabled != enabled)
             {
                 enabled = newEnabled;
             }
             float y = row.y + PadY + topHeight;
-            if (enabled)
+            if (wasEnabled)
             {
                 y += ToggleSliderGap;
                 Rect sliderRect = new Rect(row.x + PadX, y, innerWidth, SliderHeight);

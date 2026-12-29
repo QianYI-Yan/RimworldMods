@@ -14,6 +14,7 @@ namespace MoonLightQoL.UiKit.Core
 
         private readonly int animBase;
         private readonly int scrollbarId;
+        private readonly int tooltipOwnerId;
         private Vector2 bodyScrollPosition;
         private bool dialogClosing;
         private bool dialogClosed;
@@ -22,8 +23,9 @@ namespace MoonLightQoL.UiKit.Core
         protected override float Margin => 0f;
 
         protected int DialogAnimBase => animBase;
-        protected bool IsDialogClosing => dialogClosing;
-        protected bool IsDialogClosed => dialogClosed;
+        protected int DialogChildAnimBase => animBase + 8;
+        public bool IsDialogClosing => dialogClosing || dialogClosed;
+        public bool IsDialogClosed => dialogClosed;
 
         protected virtual Vector2 DesiredSize => new Vector2(640f, 480f);
         public override Vector2 InitialSize => DesiredSize;
@@ -42,12 +44,13 @@ namespace MoonLightQoL.UiKit.Core
         protected UiDialogBase()
         {
             animBase = nextAnimBase;
-            nextAnimBase += 4;
-            if (nextAnimBase > 999000)
+            nextAnimBase += 64;
+            if (nextAnimBase > 948000)
             {
                 nextAnimBase = 910000;
             }
             scrollbarId = 930000 + (animBase % 10000);
+            tooltipOwnerId = UiTooltip.AllocateOwnerId();
             UiAnim.SetFloat(animBase + 1, 0f);
             layer = WindowLayer.Dialog;
             forcePause = true;
@@ -126,8 +129,9 @@ namespace MoonLightQoL.UiKit.Core
 
             float eased = UiAnim.SmoothStep(openT);
             float previousGlobalAlpha = UiTheme.GlobalAlpha;
+            int ownerId = tooltipOwnerId;
             UiTheme.GlobalAlpha = previousGlobalAlpha * eased;
-            UiTooltip.BeginFrame();
+            UiTooltip.BeginFrame(ownerId);
             try
             {
                 float slideY = (1f - eased) * 8f;
@@ -158,7 +162,7 @@ namespace MoonLightQoL.UiKit.Core
                     DrawFooter(footerRect);
                 }
                 HandleEscapeKey();
-                UiTooltip.EndFrame(inRect);
+                UiTooltip.EndFrame(inRect, ownerId);
             }
             finally
             {
@@ -178,7 +182,7 @@ namespace MoonLightQoL.UiKit.Core
         {
             float titleHeight = DialogTitleHeight;
             Rect titleBar = new Rect(card.x, card.y, card.width, titleHeight);
-            UiWidgets.DrawRoundedRect(titleBar, UiTheme.TitleBarSurface, Mathf.Max(0f, UiTheme.DialogCornerRadius - 1f));
+            UiWidgets.DrawTitleBarBackground(titleBar, Mathf.Max(0f, UiTheme.DialogCornerRadius - 1f), false);
 
             bool flushTop = UiTheme.Tokens.CaptionButtonsFlushTop;
             Rect closeRect;

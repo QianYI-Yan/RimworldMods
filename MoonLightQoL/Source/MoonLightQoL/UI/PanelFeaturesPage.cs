@@ -46,7 +46,7 @@ namespace MoonLightQoL.UI
 
         private Vector2 featuresScrollPosition;
         private int featuresSubTabIndex;
-        private readonly UiSubPageHost featuresSubPageHost = new UiSubPageHost(76030);
+        private readonly UiSubPageHost featuresSubPageHost = new UiSubPageHost(76050);
         private readonly List<FeatureCardDef> featuresCardsScratch = new List<FeatureCardDef>(4);
 
         private void DrawFeaturesPage(Rect rect)

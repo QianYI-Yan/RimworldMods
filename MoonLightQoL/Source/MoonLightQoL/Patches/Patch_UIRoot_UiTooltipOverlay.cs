@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using MoonLightQoL.UI;
 using MoonLightQoL.UiKit.Core;
 using RimWorld;
 using UnityEngine;
@@ -20,6 +19,7 @@ namespace MoonLightQoL.Patches
     [HarmonyPatch(typeof(UIRoot_Play), nameof(UIRoot_Play.UIRootOnGUI))]
     public static class Patch_UIRootPlay_EndTooltipOverlay
     {
+        [HarmonyPriority(Priority.Last)]
         private static void Postfix()
         {
             Rect bounds = new Rect(0f, 0f, Verse.UI.screenWidth, Verse.UI.screenHeight);
@@ -30,6 +30,7 @@ namespace MoonLightQoL.Patches
     [HarmonyPatch(typeof(UIRoot_Entry), nameof(UIRoot_Entry.UIRootOnGUI))]
     public static class Patch_UIRootEntry_EndTooltipOverlay
     {
+        [HarmonyPriority(Priority.Last)]
         private static void Postfix()
         {
             Rect bounds = new Rect(0f, 0f, Verse.UI.screenWidth, Verse.UI.screenHeight);
@@ -41,12 +42,12 @@ namespace MoonLightQoL.Patches
     {
         public static bool ShouldSuppress()
         {
-            WindowStack stack = Find.WindowStack;
-            if (stack == null)
+            if (UiTooltip.IsOverlaySuppressed())
             {
                 return true;
             }
-            if (stack.IsOpen<MoonLightQoLPanel>())
+            WindowStack stack = Find.WindowStack;
+            if (stack == null)
             {
                 return true;
             }
@@ -59,6 +60,10 @@ namespace MoonLightQoL.Patches
                     continue;
                 }
                 if (window.layer == WindowLayer.Dialog || window.layer == WindowLayer.Super)
+                {
+                    return true;
+                }
+                if (window.layer == WindowLayer.GameUI && window is MainTabWindow && !(window is MainTabWindow_Inspect))
                 {
                     return true;
                 }

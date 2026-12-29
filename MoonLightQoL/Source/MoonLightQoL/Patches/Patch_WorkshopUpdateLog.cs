@@ -13,6 +13,8 @@ namespace MoonLightQoL.Patches
     {
         private static ModMetaData approvedMod;
         private static Dialog_WorkshopWorkbench activeWorkbench;
+        private static ModMetaData pendingTargetMod;
+        private static bool pendingTargetValidated;
         private static string pendingChangeNote;
         private static bool pendingSyncDescription;
         private static string pendingDescription;
@@ -21,7 +23,10 @@ namespace MoonLightQoL.Patches
         public static Dialog_WorkshopWorkbench ActiveWorkbench => activeWorkbench;
 
         public static bool ShouldSuppressAutoOpen =>
-            !explicitOpenInProgress && activeWorkbench != null && activeWorkbench.IsUploading;
+            !explicitOpenInProgress
+            && activeWorkbench != null
+            && activeWorkbench.IsUploading
+            && !activeWorkbench.IsDialogClosing;
 
         public static bool ShouldIntercept(WorkshopUploadable item)
         {
@@ -148,17 +153,18 @@ namespace MoonLightQoL.Patches
 
         private static void EnsureWorkbenchState()
         {
-            if (activeWorkbench == null)
+            if (activeWorkbench != null)
             {
+                if (Find.WindowStack == null
+                    || !Find.WindowStack.IsOpen(activeWorkbench)
+                    || activeWorkbench.IsDialogClosing)
+                {
+                    activeWorkbench = null;
+                    ResetPending();
+                }
                 return;
             }
-            if (Find.WindowStack == null || !Find.WindowStack.IsOpen(activeWorkbench))
-            {
-                activeWorkbench = null;
-                pendingChangeNote = null;
-                pendingSyncDescription = false;
-                pendingDescription = null;
-            }
+            ResetPending();
         }
 
         private static void OpenWorkbench(ModMetaData mod, MoonLightQoLSettings settings)
@@ -201,6 +207,8 @@ namespace MoonLightQoL.Patches
             pendingChangeNote = string.IsNullOrWhiteSpace(draft) ? null : draft;
             pendingSyncDescription = syncDescription;
             pendingDescription = description ?? string.Empty;
+            pendingTargetMod = mod;
+            pendingTargetValidated = false;
             approvedMod = mod;
             try
             {
@@ -233,16 +241,72 @@ namespace MoonLightQoL.Patches
             if (activeWorkbench == workbench)
             {
                 activeWorkbench = null;
+                ResetPending();
             }
-            ResetPending();
         }
 
         public static void ResetPending()
         {
             approvedMod = null;
+            pendingTargetMod = null;
+            pendingTargetValidated = false;
             pendingChangeNote = null;
             pendingSyncDescription = false;
             pendingDescription = null;
+        }
+
+        public static bool ValidatePendingTarget(WorkshopItemHook hook)
+        {
+            if (pendingTargetMod == null || hook == null)
+            {
+                return false;
+            }
+            bool matches = false;
+            try
+            {
+                FieldInfo ownerField = AccessTools.Field(typeof(WorkshopItemHook), "owner");
+                if (ownerField != null && ownerField.GetValue(hook) is ModMetaData ownerMod)
+                {
+                    matches = ReferenceEquals(ownerMod, pendingTargetMod);
+                }
+                else
+                {
+                    PublishedFileId_t targetId = pendingTargetMod.GetPublishedFileId();
+                    matches = targetId != PublishedFileId_t.Invalid && hook.PublishedFileId == targetId;
+                }
+            }
+            catch (Exception)
+            {
+                matches = false;
+            }
+            if (!matches)
+            {
+                ResetPending();
+                return false;
+            }
+            pendingTargetValidated = true;
+            return true;
+        }
+
+        private static bool ValidateCurrentUploadingTarget()
+        {
+            if (pendingTargetMod == null)
+            {
+                return false;
+            }
+            try
+            {
+                FieldInfo hookField = AccessTools.Field(typeof(Workshop), "uploadingHook");
+                if (hookField != null && hookField.GetValue(null) is WorkshopItemHook hook)
+                {
+                    return ValidatePendingTarget(hook);
+                }
+            }
+            catch (Exception)
+            {
+                // fall through to flag
+            }
+            return pendingTargetValidated;
         }
 
         public static bool TryConsumeChangeNote(out string note)
@@ -256,6 +320,10 @@ namespace MoonLightQoL.Patches
             {
                 return false;
             }
+            if (!ValidateCurrentUploadingTarget())
+            {
+                return false;
+            }
             note = pendingChangeNote;
             pendingChangeNote = null;
             return true;
@@ -264,7 +332,7 @@ namespace MoonLightQoL.Patches
         public static bool TryConsumeSyncDescription(out string description)
         {
             description = null;
-            if (!pendingSyncDescription)
+            if (!pendingSyncDescription || !pendingTargetValidated)
             {
                 return false;
             }
@@ -289,6 +357,20 @@ namespace MoonLightQoL.Patches
 
         public static void Reset()
         {
+            if (activeWorkbench != null)
+            {
+                try
+                {
+                    if (Find.WindowStack != null && Find.WindowStack.IsOpen(activeWorkbench))
+                    {
+                        Find.WindowStack.TryRemove(activeWorkbench, false);
+                    }
+                }
+                catch (Exception)
+                {
+                    // ignore cleanup failures during teardown
+                }
+            }
             activeWorkbench = null;
             explicitOpenInProgress = false;
             ResetPending();
@@ -328,7 +410,15 @@ namespace MoonLightQoL.Patches
 
         private static void Postfix(UGCUpdateHandle_t updateHandle, WorkshopItemHook hook, bool creating)
         {
-            if (creating || hook == null)
+            if (hook == null)
+            {
+                return;
+            }
+            if (!WorkshopUpdateLogGuard.ValidatePendingTarget(hook))
+            {
+                return;
+            }
+            if (creating)
             {
                 return;
             }

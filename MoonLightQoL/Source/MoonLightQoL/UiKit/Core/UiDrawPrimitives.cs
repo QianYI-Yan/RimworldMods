@@ -113,9 +113,15 @@ namespace MoonLightQoL.UiKit.Core
         public static void DrawVerticalFade(Rect rect, Color color, bool opaqueAtBottom)
         {
             Color oldColor = GUI.color;
-            GUI.color = UiTheme.ApplyAlpha(color);
-            GUI.DrawTexture(rect, opaqueAtBottom ? fadeBottomTexture : fadeTopTexture);
-            GUI.color = oldColor;
+            try
+            {
+                GUI.color = UiTheme.ApplyAlpha(color);
+                GUI.DrawTexture(rect, opaqueAtBottom ? fadeBottomTexture : fadeTopTexture);
+            }
+            finally
+            {
+                GUI.color = oldColor;
+            }
         }
 
         /// <summary>
@@ -168,9 +174,15 @@ namespace MoonLightQoL.UiKit.Core
             if (ringTexture != null)
             {
                 Color oldColor = GUI.color;
-                GUI.color = UiTheme.ApplyAlpha(color);
-                DrawNineSlice(ringTexture, snapped, radius);
-                GUI.color = oldColor;
+                try
+                {
+                    GUI.color = UiTheme.ApplyAlpha(color);
+                    DrawNineSlice(ringTexture, snapped, radius);
+                }
+                finally
+                {
+                    GUI.color = oldColor;
+                }
                 return;
             }
             // 纹理创建失败时的兜底：至少绘制四条直边，避免整块覆盖。
@@ -209,12 +221,24 @@ namespace MoonLightQoL.UiKit.Core
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
             texture.Apply();
-            if (ringTextureCache.Count >= 32)
+            if (ringTextureCache.Count >= 64)
             {
-                ringTextureCache.Clear();
+                ClearRingTextureCache();
             }
             ringTextureCache[thicknessPx] = texture;
             return texture;
+        }
+
+        private static void ClearRingTextureCache()
+        {
+            foreach (KeyValuePair<int, Texture2D> pair in ringTextureCache)
+            {
+                if (pair.Value != null)
+                {
+                    UnityEngine.Object.Destroy(pair.Value);
+                }
+            }
+            ringTextureCache.Clear();
         }
 
         /// <summary>绘制圆角矩形（九宫格拉伸，圆角形状保持正确）。</summary>
@@ -253,9 +277,15 @@ namespace MoonLightQoL.UiKit.Core
                 return;
             }
             Color oldColor = GUI.color;
-            GUI.color = UiTheme.ApplyAlpha(color);
-            GUI.DrawTexture(rect, glyph, ScaleMode.ScaleToFit, true);
-            GUI.color = oldColor;
+            try
+            {
+                GUI.color = UiTheme.ApplyAlpha(color);
+                GUI.DrawTexture(rect, glyph, ScaleMode.ScaleToFit, true);
+            }
+            finally
+            {
+                GUI.color = oldColor;
+            }
         }
 
         public static Rect LerpRect(Rect from, Rect to, float t)
@@ -346,21 +376,24 @@ namespace MoonLightQoL.UiKit.Core
             color = UiTheme.ApplyAlpha(color);
 
             Color oldColor = GUI.color;
-            // 无圆角或连圆角都放不下时退化为实心矩形
-            // （允许 width == radius*2 的胶囊形，如细滚动条两端半圆）
-            if (radius <= 0f || rect.width < radius * 2f || rect.height < radius * 2f)
+            try
             {
+                // 无圆角或连圆角都放不下时退化为实心矩形
+                // （允许 width == radius*2 的胶囊形，如细滚动条两端半圆）
+                if (radius <= 0f || rect.width < radius * 2f || rect.height < radius * 2f)
+                {
+                    GUI.color = color;
+                    GUI.DrawTexture(rect, whiteTexture);
+                    return;
+                }
+
                 GUI.color = color;
-                GUI.DrawTexture(rect, whiteTexture);
-                GUI.color = oldColor;
-                return;
+                DrawNineSlice(roundedRectTexture, rect, radius);
             }
-
-            GUI.color = color;
-
-            DrawNineSlice(roundedRectTexture, rect, radius);
-
-            GUI.color = oldColor;
+            finally
+            {
+                GUI.color = oldColor;
+            }
         }
 
         private static void DrawNineSlice(Texture2D texture, Rect rect, float radius)
@@ -407,16 +440,58 @@ namespace MoonLightQoL.UiKit.Core
             public float DisplayY;
             public float LastWrittenY;
             public bool Initialized;
+            public float LastUsedRealtime;
+        }
+
+        private struct ScrollFrame
+        {
+            public int Id;
+            public float MaxScroll;
+            public bool WheelOver;
         }
 
         private static readonly Dictionary<int, ScrollViewState> scrollViewStates = new Dictionary<int, ScrollViewState>();
+        private static readonly Stack<ScrollFrame> scrollFrames = new Stack<ScrollFrame>();
+        private static float lastScrollStatePrune;
         private const int ScrollAnimIdBase = 1200000;
+
+        private static void MaybePruneScrollViewStates()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (scrollViewStates.Count < 64 && now - lastScrollStatePrune < 30f)
+            {
+                return;
+            }
+            lastScrollStatePrune = now;
+            List<int> stale = null;
+            foreach (KeyValuePair<int, ScrollViewState> pair in scrollViewStates)
+            {
+                if (now - pair.Value.LastUsedRealtime > 30f)
+                {
+                    if (stale == null)
+                    {
+                        stale = new List<int>();
+                    }
+                    stale.Add(pair.Key);
+                }
+            }
+            if (stale == null)
+            {
+                return;
+            }
+            for (int i = 0; i < stale.Count; i++)
+            {
+                scrollViewStates.Remove(stale[i]);
+                UiAnim.ResetState(ScrollAnimIdBase + stale[i]);
+            }
+        }
 
         /// <summary>
         /// 平滑阻尼滚动视口：滚轮由 UiAnim.SmoothScroll 阻尼插值；外部重置或手动拖滑块时即时同步。
         /// </summary>
         public static void BeginScrollView(Rect viewRect, ref Vector2 scrollPosition, Rect contentRect, int scrollViewId)
         {
+            MaybePruneScrollViewStates();
             int animId = ScrollAnimIdBase + scrollViewId;
             float maxScroll = Mathf.Max(0f, contentRect.height - viewRect.height);
             ScrollViewState state = scrollViewStates.TryGetValue(scrollViewId, out ScrollViewState existing)
@@ -440,15 +515,21 @@ namespace MoonLightQoL.UiKit.Core
                 UiAnim.ResetState(animId);
             }
 
-            if (Event.current.type == EventType.ScrollWheel && Mouse.IsOver(viewRect) && maxScroll > 0.5f)
-            {
-                state.TargetY = Mathf.Clamp(state.TargetY + Event.current.delta.y * 40f, 0f, maxScroll);
-                Event.current.Use();
-            }
-
             state.TargetY = Mathf.Clamp(state.TargetY, 0f, maxScroll);
             state.DisplayY = Mathf.Clamp(UiAnim.SmoothScroll(animId, state.DisplayY, state.TargetY, 16f), 0f, maxScroll);
+            state.LastUsedRealtime = Time.realtimeSinceStartup;
             scrollPosition.y = state.DisplayY;
+
+            bool wheelOver = Event.current != null
+                && Event.current.type == EventType.ScrollWheel
+                && Mouse.IsOver(viewRect)
+                && maxScroll > 0.5f;
+            scrollFrames.Push(new ScrollFrame
+            {
+                Id = scrollViewId,
+                MaxScroll = maxScroll,
+                WheelOver = wheelOver
+            });
             Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect, showScrollbars: false);
             state.DisplayY = scrollPosition.y;
             state.LastWrittenY = scrollPosition.y;
@@ -457,6 +538,22 @@ namespace MoonLightQoL.UiKit.Core
 
         public static void EndScrollView()
         {
+            if (scrollFrames.Count > 0)
+            {
+                ScrollFrame frame = scrollFrames.Pop();
+                // 滚轮消费延后到 End：内层滚动视口先处理，外层看到事件已被使用后不再重复滚动。
+                if (frame.WheelOver
+                    && Event.current != null
+                    && Event.current.type == EventType.ScrollWheel
+                    && frame.MaxScroll > 0.5f
+                    && scrollViewStates.TryGetValue(frame.Id, out ScrollViewState state))
+                {
+                    state.TargetY = Mathf.Clamp(state.TargetY + Event.current.delta.y * 40f, 0f, frame.MaxScroll);
+                    state.LastUsedRealtime = Time.realtimeSinceStartup;
+                    scrollViewStates[frame.Id] = state;
+                    Event.current.Use();
+                }
+            }
             if (Widgets.mouseOverScrollViewStack.Count > 0)
             {
                 Widgets.mouseOverScrollViewStack.Pop();
@@ -472,6 +569,7 @@ namespace MoonLightQoL.UiKit.Core
                 state.DisplayY = y;
                 state.LastWrittenY = y;
                 state.Initialized = true;
+                state.LastUsedRealtime = Time.realtimeSinceStartup;
                 scrollViewStates[scrollViewId] = state;
             }
             UiAnim.ResetState(ScrollAnimIdBase + scrollViewId);
@@ -496,7 +594,9 @@ namespace MoonLightQoL.UiKit.Core
             {
                 return;
             }
-            if (draggingScrollbarId != -1 && Event.current.type != EventType.MouseDown && !Input.GetMouseButton(0))
+            bool hasEvent = Event.current != null;
+            if (draggingScrollbarId != -1
+                && (!hasEvent || (Event.current.type != EventType.MouseDown && !Input.GetMouseButton(0))))
             {
                 draggingScrollbarId = -1;
             }
@@ -519,12 +619,12 @@ namespace MoonLightQoL.UiKit.Core
             var thumbRect = new Rect(trackRect.x, trackRect.y + thumbOffset, barWidth, thumbHeight);
 
             // 按下滑块开始拖动；只在实际拖动时更新位置，避免松手在窗口外后状态残留导致下一次点击跳转
-            if (shouldShow && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
+            if (shouldShow && hasEvent && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(thumbRect))
             {
                 draggingScrollbarId = scrollbarId;
                 Event.current.Use();
             }
-            if (draggingScrollbarId == scrollbarId)
+            if (draggingScrollbarId == scrollbarId && hasEvent)
             {
                 if (Event.current.type == EventType.MouseDrag)
                 {

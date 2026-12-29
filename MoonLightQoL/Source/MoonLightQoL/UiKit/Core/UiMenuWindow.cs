@@ -34,6 +34,7 @@ namespace MoonLightQoL.UiKit.Core
         private readonly int animId;
         private readonly List<Rect> itemRects = new List<Rect>();
         private static int nextScrollbarId = 873000;
+        private static int nextMenuAnimBase = 890000;
         private readonly int scrollbarId;
         private float menuHeight;
         private bool needsScroll;
@@ -47,8 +48,12 @@ namespace MoonLightQoL.UiKit.Core
             this.items = items != null ? new List<UiMenuItem>(items) : new List<UiMenuItem>();
             this.anchorUiPosition = anchorUiPosition;
             menuWidth = Mathf.Max(150f, width);
-            int positiveHash = GetHashCode() & 0x7FFFFFFF;
-            animId = 880000 + (positiveHash % 4000) * 2;
+            animId = nextMenuAnimBase;
+            nextMenuAnimBase += 512;
+            if (nextMenuAnimBase > 906000)
+            {
+                nextMenuAnimBase = 890000;
+            }
             scrollbarId = nextScrollbarId++;
             if (nextScrollbarId > 882000)
             {
@@ -203,15 +208,7 @@ namespace MoonLightQoL.UiKit.Core
             float hover = UiAnim.State(animId + 2 + index * 2, hovered, 24f);
             float pressed = UiAnim.State(animId + 3 + index * 2, hovered && Input.GetMouseButton(0), 32f);
             UiMenuVisuals.DrawMenuItem(itemRect, item, hover, pressed);
-            if (hovered)
-            {
-                if (Widgets.ButtonInvisible(itemRect))
-                {
-                    Choose(item);
-                    return true;
-                }
-            }
-            else if (item.Enabled && !closing && Event.current != null && Event.current.type == EventType.MouseDown && Event.current.button == 0 && itemRect.Contains(Event.current.mousePosition))
+            if (hovered && Widgets.ButtonInvisible(itemRect))
             {
                 Choose(item);
                 return true;
@@ -237,15 +234,6 @@ namespace MoonLightQoL.UiKit.Core
             {
                 closing = true;
                 Event.current?.Use();
-            }
-        }
-
-        public override void WindowUpdate()
-        {
-            base.WindowUpdate();
-            if (closing && UiAnim.Float(animId, 0f, 26f) <= 0.02f)
-            {
-                CompleteClose();
             }
         }
 

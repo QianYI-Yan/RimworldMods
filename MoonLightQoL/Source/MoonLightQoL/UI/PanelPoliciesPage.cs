@@ -216,7 +216,7 @@ namespace MoonLightQoL.UI
 
         private static int PolicyEntryStateAnimId(PolicyCategory category, int index)
         {
-            return 3500000 + PolicyCategorySlot(category) * 100000 + index * 2;
+            return 3500000 + PolicyCategorySlot(category) * 100000 + index * 4;
         }
 
         private float MeasurePolicyCategoryCardHeight(PolicyCategoryPreview preview, float cardWidth)

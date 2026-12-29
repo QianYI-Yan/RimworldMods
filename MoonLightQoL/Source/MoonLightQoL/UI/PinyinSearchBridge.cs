@@ -14,6 +14,7 @@ namespace MoonLightQoL.UI
         private const string MethodName = "TrySearch";
 
         private static bool initialized;
+        private static bool exceptionWarned;
         private static Func<string, string, bool> trySearch;
 
         public static bool IsAvailable
@@ -41,9 +42,13 @@ namespace MoonLightQoL.UI
             {
                 return search(text, query);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                trySearch = null;
+                if (!exceptionWarned)
+                {
+                    exceptionWarned = true;
+                    Verse.Log.Warning("[MoonLightQoL] PinyinSearchFast.TrySearch failed once; continuing with default matching: " + ex.Message);
+                }
                 return false;
             }
         }
