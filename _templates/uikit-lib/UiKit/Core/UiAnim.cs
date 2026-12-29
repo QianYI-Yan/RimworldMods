@@ -27,25 +27,27 @@ namespace YourMod.UiKit.Core
         {
             public float Value;
             public int LastFrame;
+            public int LastAdvanceFrame;
         }
 
         private struct ColorTrack
         {
             public UnityEngine.Color Value;
             public int LastFrame;
+            public int LastAdvanceFrame;
         }
 
         private struct RectTrack
         {
             public UnityEngine.Rect Value;
             public int LastFrame;
+            public int LastAdvanceFrame;
         }
 
         private static readonly Dictionary<int, FloatTrack> floatTracks = new Dictionary<int, FloatTrack>();
         private static readonly Dictionary<int, ColorTrack> colorTracks = new Dictionary<int, ColorTrack>();
         private static readonly Dictionary<int, RectTrack> rectTracks = new Dictionary<int, RectTrack>();
         private static float speedScale = 1f;
-        private static int currentFrame;
         private static int lastPruneFrame;
 
         public static bool Enabled { get; set; } = true;
@@ -60,23 +62,29 @@ namespace YourMod.UiKit.Core
 
         public static bool IsRepaint => Event.current != null && Event.current.type == EventType.Repaint;
 
-        /// <summary>每帧调用一次：推进帧号戳并周期性清理长期未访问的动画状态。</summary>
+        /// <summary>每帧调用一次：按 Time.frameCount 幂等清理长期未访问的动画状态（不依赖主面板打开）。</summary>
         public static void BeginFrame()
         {
-            currentFrame++;
-            if (currentFrame - lastPruneFrame >= PruneIntervalFrames)
-            {
-                lastPruneFrame = currentFrame;
-                PruneStaleTracks();
-            }
+            MaybePrune();
         }
 
-        private static void PruneStaleTracks()
+        private static void MaybePrune()
+        {
+            int frame = Time.frameCount;
+            if (frame - lastPruneFrame < PruneIntervalFrames)
+            {
+                return;
+            }
+            lastPruneFrame = frame;
+            PruneStaleTracks(frame);
+        }
+
+        private static void PruneStaleTracks(int frame)
         {
             List<int> stale = null;
             foreach (KeyValuePair<int, FloatTrack> pair in floatTracks)
             {
-                if (currentFrame - pair.Value.LastFrame > MaxIdleFrames)
+                if (frame - pair.Value.LastFrame > MaxIdleFrames)
                 {
                     if (stale == null)
                     {
@@ -96,7 +104,7 @@ namespace YourMod.UiKit.Core
             stale = null;
             foreach (KeyValuePair<int, ColorTrack> pair in colorTracks)
             {
-                if (currentFrame - pair.Value.LastFrame > MaxIdleFrames)
+                if (frame - pair.Value.LastFrame > MaxIdleFrames)
                 {
                     if (stale == null)
                     {
@@ -116,7 +124,7 @@ namespace YourMod.UiKit.Core
             stale = null;
             foreach (KeyValuePair<int, RectTrack> pair in rectTracks)
             {
-                if (currentFrame - pair.Value.LastFrame > MaxIdleFrames)
+                if (frame - pair.Value.LastFrame > MaxIdleFrames)
                 {
                     if (stale == null)
                     {
@@ -200,40 +208,50 @@ namespace YourMod.UiKit.Core
         /// <summary>直接写入托管 float 状态（用于触发从指定值开始的过渡）。</summary>
         public static void SetFloat(int id, float value)
         {
+            MaybePrune();
+            int frame = Time.frameCount;
             floatTracks[id] = new FloatTrack
             {
                 Value = value,
-                LastFrame = currentFrame
+                LastFrame = frame,
+                LastAdvanceFrame = frame
             };
         }
 
         /// <summary>直接写入托管 Rect 状态（布局吸附 / 过渡起点）。</summary>
         public static void SetRect(int id, UnityEngine.Rect value)
         {
+            MaybePrune();
+            int frame = Time.frameCount;
             rectTracks[id] = new RectTrack
             {
                 Value = value,
-                LastFrame = currentFrame
+                LastFrame = frame,
+                LastAdvanceFrame = frame
             };
         }
 
         private static float StepFloat(int id, float target, float speed, bool clamp01)
         {
+            MaybePrune();
+            int frame = Time.frameCount;
             bool exists = floatTracks.TryGetValue(id, out FloatTrack track);
             if (!exists)
             {
                 track = new FloatTrack
                 {
                     Value = clamp01 ? Mathf.Clamp01(target) : target,
-                    LastFrame = currentFrame
+                    LastFrame = frame,
+                    LastAdvanceFrame = frame
                 };
             }
             if (!Enabled)
             {
                 track.Value = clamp01 ? Mathf.Clamp01(target) : target;
             }
-            else if (IsRepaint)
+            else if (IsRepaint && track.LastAdvanceFrame != frame)
             {
+                track.LastAdvanceFrame = frame;
                 track.Value = Toward(track.Value, target, speed, Dt);
                 if (clamp01)
                 {
@@ -244,56 +262,64 @@ namespace YourMod.UiKit.Core
                     track.Value = target;
                 }
             }
-            track.LastFrame = currentFrame;
+            track.LastFrame = frame;
             floatTracks[id] = track;
             return clamp01 ? Mathf.Clamp01(track.Value) : track.Value;
         }
 
         public static UnityEngine.Color Color(int id, UnityEngine.Color target, float speed = 18f)
         {
+            MaybePrune();
+            int frame = Time.frameCount;
             bool exists = colorTracks.TryGetValue(id, out ColorTrack track);
             if (!exists)
             {
                 track = new ColorTrack
                 {
                     Value = target,
-                    LastFrame = currentFrame
+                    LastFrame = frame,
+                    LastAdvanceFrame = frame
                 };
             }
             if (!Enabled)
             {
                 track.Value = target;
             }
-            else if (IsRepaint)
+            else if (IsRepaint && track.LastAdvanceFrame != frame)
             {
+                track.LastAdvanceFrame = frame;
                 track.Value = TowardColor(track.Value, target, speed, Dt);
                 if (Approximately(track.Value, target))
                 {
                     track.Value = target;
                 }
             }
-            track.LastFrame = currentFrame;
+            track.LastFrame = frame;
             colorTracks[id] = track;
             return track.Value;
         }
 
         public static UnityEngine.Rect Rect(int id, UnityEngine.Rect target, float speed = 14f)
         {
+            MaybePrune();
+            int frame = Time.frameCount;
             bool exists = rectTracks.TryGetValue(id, out RectTrack track);
             if (!exists)
             {
                 track = new RectTrack
                 {
                     Value = target,
-                    LastFrame = currentFrame
+                    LastFrame = frame,
+                    LastAdvanceFrame = frame
                 };
             }
             if (!Enabled)
             {
                 track.Value = target;
             }
-            else if (IsRepaint)
+            else if (IsRepaint && track.LastAdvanceFrame != frame)
             {
+                track.LastAdvanceFrame = frame;
                 float dt = Dt;
                 UnityEngine.Rect current = track.Value;
                 track.Value = new UnityEngine.Rect(
@@ -309,7 +335,7 @@ namespace YourMod.UiKit.Core
                     track.Value = target;
                 }
             }
-            track.LastFrame = currentFrame;
+            track.LastFrame = frame;
             rectTracks[id] = track;
             return track.Value;
         }
@@ -338,8 +364,7 @@ namespace YourMod.UiKit.Core
             floatTracks.Clear();
             colorTracks.Clear();
             rectTracks.Clear();
-            currentFrame = 0;
-            lastPruneFrame = 0;
+            lastPruneFrame = Time.frameCount;
         }
 
         public static float EaseOutCubic(float t)

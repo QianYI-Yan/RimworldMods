@@ -165,15 +165,21 @@ namespace YourMod.UiKit.Core
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             bool oldWrap = Text.WordWrap;
-            GUI.color = UiTheme.ApplyAlpha(color);
-            Text.Font = font;
-            Text.Anchor = anchor;
-            Text.WordWrap = wrap;
-            Widgets.Label(rect, text);
-            GUI.color = oldColor;
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
+            try
+            {
+                GUI.color = UiTheme.ApplyAlpha(color);
+                Text.Font = font;
+                Text.Anchor = anchor;
+                Text.WordWrap = wrap;
+                Widgets.Label(rect, text);
+            }
+            finally
+            {
+                GUI.color = oldColor;
+                Text.Font = oldFont;
+                Text.Anchor = oldAnchor;
+                Text.WordWrap = oldWrap;
+            }
         }
 
         public static void DrawLabelEllipsized(Rect rect, string text, Color color, TextAnchor anchor, GameFont font)
@@ -183,9 +189,16 @@ namespace YourMod.UiKit.Core
                 return;
             }
             GameFont oldFont = Text.Font;
-            Text.Font = font;
-            string truncated = text.Truncate(rect.width);
-            Text.Font = oldFont;
+            string truncated;
+            try
+            {
+                Text.Font = font;
+                truncated = text.Truncate(rect.width);
+            }
+            finally
+            {
+                Text.Font = oldFont;
+            }
             DrawLabel(rect, truncated, color, anchor, font);
         }
 
@@ -216,23 +229,34 @@ namespace YourMod.UiKit.Core
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             bool oldWrap = Text.WordWrap;
-            Text.Font = font;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.WordWrap = true;
-            float height = Text.CalcHeight(text, Mathf.Max(10f, width));
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            Text.WordWrap = oldWrap;
-            return Mathf.Max(minHeight, height);
+            try
+            {
+                Text.Font = font;
+                Text.Anchor = TextAnchor.UpperLeft;
+                Text.WordWrap = true;
+                float height = Text.CalcHeight(text, Mathf.Max(10f, width));
+                return Mathf.Max(minHeight, height);
+            }
+            finally
+            {
+                Text.Font = oldFont;
+                Text.Anchor = oldAnchor;
+                Text.WordWrap = oldWrap;
+            }
         }
 
         public static Vector2 CalcSize(string text, GameFont font)
         {
             GameFont oldFont = Text.Font;
-            Text.Font = font;
-            Vector2 size = Text.CalcSize(text ?? string.Empty);
-            Text.Font = oldFont;
-            return size;
+            try
+            {
+                Text.Font = font;
+                return Text.CalcSize(text ?? string.Empty);
+            }
+            finally
+            {
+                Text.Font = oldFont;
+            }
         }
 
         public static float MeasureTextWidth(string text, GameFont font)

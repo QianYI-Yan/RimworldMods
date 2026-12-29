@@ -61,7 +61,10 @@ namespace YourMod.UiKit.Core
         public float DialogCornerRadius;
         public float InputCornerRadius;
         public float ControlCornerRadius;
+        public float NavigationCornerRadius;
+        public float NavPillCornerRadius;
         public float NavItemCornerRadius;
+        public float MetricCardCornerRadius;
         public float ButtonCornerRadiusSmall;
         public float ButtonCornerRadiusLarge;
 

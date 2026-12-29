@@ -1,0 +1,241 @@
+using System.Globalization;
+using UnityEngine;
+using Verse;
+
+namespace YourMod.UiKit.Core
+{
+    public delegate string UiSliderValueFormatter(float value);
+
+    public delegate float UiSliderValueParser(string text, float fallback);
+
+    /// <summary>
+    /// 可输入数值的滑条（零业务依赖）：左侧主题滑条 + 右侧紧凑数字输入框。
+    /// 回车 / 失焦时解析、钳制范围并回写滑条；转义取消本次编辑。
+    /// </summary>
+    public static partial class UiWidgets
+    {
+        private sealed class SliderInputState
+        {
+            public string Text = string.Empty;
+            public bool HadFocus;
+            public bool Initialized;
+            public float LastUsedRealtime;
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<int, SliderInputState> SliderInputStates =
+            new System.Collections.Generic.Dictionary<int, SliderInputState>();
+
+        private const float DefaultInputWidth = 84f;
+        private const float CompactInputWidth = 76f;
+        private const float InputHeight = 28f;
+        private const float InputGap = 10f;
+        private const float InputPadX = 6f;
+
+        public static float SliderWithInput(
+            Rect rect,
+            float value,
+            float min,
+            float max,
+            int sliderId,
+            int fieldId,
+            UiSliderValueFormatter formatter = null,
+            UiSliderValueParser parser = null,
+            float step = 0f)
+        {
+            float inputWidth = rect.width >= 280f ? DefaultInputWidth : CompactInputWidth;
+            Rect sliderRect = new Rect(rect.x, rect.y, Mathf.Max(12f, rect.width - inputWidth - InputGap), rect.height);
+            Rect inputRect = new Rect(sliderRect.xMax + InputGap, rect.center.y - InputHeight * 0.5f, inputWidth, InputHeight);
+
+            float sliderValue = Slider(sliderRect, value, min, max, sliderId);
+            if (!SliderInputStates.TryGetValue(fieldId, out SliderInputState state))
+            {
+                state = new SliderInputState();
+                SliderInputStates[fieldId] = state;
+            }
+            state.LastUsedRealtime = Time.realtimeSinceStartup;
+            string currentDisplay = FormatSliderInputValue(value, formatter);
+            string controlName = TextFieldControlName(fieldId);
+            bool focusedBefore = GUI.GetNameOfFocusedControl() == controlName;
+            bool enterPressed = focusedBefore
+                && Event.current != null
+                && Event.current.type == EventType.KeyDown
+                && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
+            bool cancelRequested = focusedBefore
+                && Event.current != null
+                && Event.current.type == EventType.KeyDown
+                && Event.current.keyCode == KeyCode.Escape;
+            bool sliderChanged = Mathf.Abs(sliderValue - value) > 0.0001f;
+            if (sliderChanged)
+            {
+                value = sliderValue;
+                state.Text = FormatSliderInputValue(value, formatter);
+                if (focusedBefore)
+                {
+                    GUI.FocusControl(string.Empty);
+                    focusedBefore = false;
+                    state.HadFocus = false;
+                }
+            }
+            if (!state.Initialized)
+            {
+                state.Text = currentDisplay;
+                state.Initialized = true;
+            }
+            else if (!focusedBefore && !state.HadFocus)
+            {
+                state.Text = FormatSliderInputValue(value, formatter);
+            }
+            if (cancelRequested)
+            {
+                state.Text = FormatSliderInputValue(value, formatter);
+            }
+
+            bool validForDisplay = !focusedBefore || ValidateSliderInputText(state.Text, parser, min, max);
+            string inputResult = TextField(inputRect, state.Text ?? string.Empty, fieldId, validForDisplay, null, InputPadX, true) ?? string.Empty;
+            bool focusedAfter = GUI.GetNameOfFocusedControl() == controlName;
+
+            bool commit = false;
+            if (cancelRequested)
+            {
+                state.HadFocus = false;
+            }
+            else if (focusedAfter)
+            {
+                state.Text = inputResult;
+                if (enterPressed)
+                {
+                    commit = true;
+                    Event.current?.Use();
+                    GUI.FocusControl(null);
+                    focusedAfter = false;
+                }
+            }
+            else if (state.HadFocus)
+            {
+                commit = true;
+            }
+
+            if (commit)
+            {
+                if (TryParseSliderInputValue(state.Text, parser, out float parsed))
+                {
+                    parsed = ClampParsedValue(parsed, min, max, step);
+                    value = parsed;
+                }
+                state.Text = FormatSliderInputValue(value, formatter);
+                state.HadFocus = false;
+            }
+            else if (!focusedAfter && !state.HadFocus && !sliderChanged)
+            {
+                state.Text = FormatSliderInputValue(value, formatter);
+            }
+
+            state.HadFocus = focusedAfter;
+            if (SliderInputStates.Count > 64 || Time.frameCount % 180 == 0)
+            {
+                PruneSliderInputStates(fieldId);
+            }
+            return value;
+        }
+
+        private static float ClampParsedValue(float parsed, float min, float max, float step)
+        {
+            if (float.IsPositiveInfinity(parsed) && float.IsPositiveInfinity(max))
+            {
+                return parsed;
+            }
+            parsed = Mathf.Clamp(parsed, min, max);
+            if (step > 0f)
+            {
+                parsed = Mathf.Clamp(Mathf.Round(parsed / step) * step, min, max);
+            }
+            return parsed;
+        }
+
+        private static bool ValidateSliderInputText(string text, UiSliderValueParser parser, float min, float max)
+        {
+            if (!TryParseSliderInputValue(text, parser, out float parsed))
+            {
+                return false;
+            }
+            if (float.IsNaN(parsed))
+            {
+                return false;
+            }
+            if (float.IsInfinity(parsed) && !float.IsInfinity(max))
+            {
+                return false;
+            }
+            return parsed >= min - 0.0005f && parsed <= max + 0.0005f;
+        }
+
+        private static bool TryParseSliderInputValue(string text, UiSliderValueParser parser, out float parsed)
+        {
+            parsed = 0f;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+            if (parser != null)
+            {
+                try
+                {
+                    parsed = parser(text, float.NaN);
+                    return !float.IsNaN(parsed);
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+            string cleaned = text.Trim().TrimEnd('%', 'h', 'H', ' ');
+            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+            {
+                return !float.IsNaN(parsed);
+            }
+            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            {
+                return !float.IsNaN(parsed);
+            }
+            return false;
+        }
+
+        private static void PruneSliderInputStates(int activeFieldId)
+        {
+            float now = Time.realtimeSinceStartup;
+            var stale = new System.Collections.Generic.List<int>();
+            foreach (System.Collections.Generic.KeyValuePair<int, SliderInputState> pair in SliderInputStates)
+            {
+                if (pair.Key == activeFieldId)
+                {
+                    continue;
+                }
+                if (now - pair.Value.LastUsedRealtime > 30f)
+                {
+                    stale.Add(pair.Key);
+                }
+            }
+            for (int i = 0; i < stale.Count; i++)
+            {
+                SliderInputStates.Remove(stale[i]);
+            }
+        }
+
+        private static string FormatSliderInputValue(float value, UiSliderValueFormatter formatter)
+        {
+            if (formatter != null)
+            {
+                try
+                {
+                    return formatter(value) ?? string.Empty;
+                }
+                catch
+                {
+                    // fall back to default formatting
+                }
+            }
+            return value.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+
+    }
+}

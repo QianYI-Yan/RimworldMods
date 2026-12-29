@@ -34,8 +34,8 @@ namespace YourMod.UiKit.Styles.Win10
             float dividerHeight = Mathf.Max(1f, Round(mainRect.height));
             float dividerWidth = Mathf.Max(1f, Round(mainRect.width));
             // 主内容纯平面：仅以 1px rgba(255,255,255,0.08) 分割线与标题栏 / 左侧全高导航分隔。
-            Widgets.DrawRectFast(new Rect(dividerX, dividerY, 1f, dividerHeight), T.OutlineVariant);
-            Widgets.DrawRectFast(new Rect(dividerX, dividerY, dividerWidth, 1f), T.OutlineVariant);
+            UiDrawPrimitives.DrawRoundedRect(new Rect(dividerX, dividerY, 1f, dividerHeight), T.OutlineVariant, 0f);
+            UiDrawPrimitives.DrawRoundedRect(new Rect(dividerX, dividerY, dividerWidth, 1f), T.OutlineVariant, 0f);
         }
 
         public void DrawNavigationBackdrop(Rect navRect)
@@ -172,6 +172,39 @@ namespace YourMod.UiKit.Styles.Win10
             }
         }
 
+        public void DrawMasterDetailNavIndicator(Rect containerRect, Rect itemRect, float alpha)
+        {
+            Rect bg = UiDrawPrimitives.SnapRect(new Rect(containerRect.x, itemRect.y, containerRect.width, itemRect.height));
+            Color bgColor = T.SelectionFill;
+            bgColor.a *= alpha;
+            UiDrawPrimitives.DrawRoundedRectNoSnap(bg, bgColor, 0f);
+            float barWidth = T.NavAccentBarWidth;
+            float barHeight = T.NavAccentBarHeight;
+            Rect accentBar = new Rect(
+                Round(containerRect.x),
+                Round(itemRect.center.y - barHeight * 0.5f),
+                barWidth,
+                barHeight);
+            UiDrawPrimitives.DrawRoundedRect(accentBar, UiThemeTokens.WithAlpha(T.Primary, T.Primary.a * alpha), 0f);
+        }
+
+        public void DrawMasterDetailNavItem(Rect itemRect, float active, float hover, string label)
+        {
+            if (hover > 0.005f && active < 0.995f)
+            {
+                Color hoverFill = T.HoverStateLayer;
+                hoverFill.a *= hover * (1f - active);
+                UiDrawPrimitives.DrawRoundedRectNoSnap(UiDrawPrimitives.SnapRect(itemRect), hoverFill, 0f);
+            }
+            Color textColor = Color.Lerp(T.OnSurfaceVariant, T.OnSurface, active);
+            UiText.DrawLabelVerticallyCentered(
+                new Rect(itemRect.x + UiTheme.LeftInset, itemRect.y, Mathf.Max(10f, itemRect.width - UiTheme.LeftInset - 12f), itemRect.height),
+                label,
+                textColor,
+                TextAnchor.MiddleLeft,
+                GameFont.Small);
+        }
+
         public float TabGap => 4f;
 
         public void DrawTabStripBackground(Rect tabRow)
@@ -286,7 +319,7 @@ namespace YourMod.UiKit.Styles.Win10
             // 空间充足时在开关右侧显示本地化「开 / 关」。
             float animated = UiAnim.Bool(switchId, value, 18f);
             float hoverT = UiAnim.State(switchId + 7300, Mouse.IsOver(rect), 22f);
-            float pressedT = UiAnim.State(switchId + 7310, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);
+            float pressedT = UiAnim.State(switchId + 7400, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);
 
             const float trackWidth = 44f;
             const float trackHeight = 20f;
@@ -486,28 +519,19 @@ namespace YourMod.UiKit.Styles.Win10
         // ── 输入框 ────────────────────────────────────────────
         public void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId)
         {
-            // Windows 10 TextBox：直角 2px 全边框；hover / focus / error 均平滑过渡。
+            // Windows 10 TextBox：直角 0 圆角，底色走 Token，常态 1px 描边 + Focus 2px Primary；hover / focus / error 平滑过渡。
             Rect r = UiDrawPrimitives.SnapRect(rect);
-            Color background = new Color32(20, 20, 20, 255);
+            Color background = T.SurfaceContainerLowest;
             int animId = 1500000 + fieldId * 4;
             bool hovered = !focused && Mouse.IsOver(rect);
             float hoverT = UiAnim.State(animId, hovered, 22f);
             float focusT = UiAnim.State(animId + 1, focused, 20f);
             float errorT = UiAnim.State(animId + 2, !valid, 22f);
             Color baseBorder = Color.Lerp(T.ControlStroke, T.ControlStrongStroke, hoverT);
-            Color focusBorder = Color.Lerp(baseBorder, T.AccentFill, focusT);
+            Color focusBorder = Color.Lerp(baseBorder, T.Primary, focusT);
             Color border = Color.Lerp(focusBorder, T.Error, errorT);
-            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
-        }
-
-        public void DrawNumberFieldFrame(Rect rect, int fieldId)
-        {
-            Rect r = UiDrawPrimitives.SnapRect(rect);
-            Color background = new Color32(20, 20, 20, 255);
-            int animId = 1500000 + fieldId * 4 + 3;
-            float hoverT = UiAnim.State(animId, Mouse.IsOver(rect), 22f);
-            Color border = Color.Lerp(T.ControlStroke, T.ControlStrongStroke, hoverT);
-            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, 2f, background);
+            float thickness = Mathf.Lerp(1f, T.FocusStrokeThickness, focusT);
+            UiDrawPrimitives.DrawRoundedRectOutline(r, border, 0f, thickness, background);
         }
     }
 }

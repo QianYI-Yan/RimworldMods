@@ -308,6 +308,165 @@ namespace YourMod.UiKit.Core
             totalHeight = result.Count > 0 ? Mathf.Max(0f, rowTop - gap) : 0f;
         }
 
+        /// <summary>
+        /// 按列高均衡的流式卡片排布：普通条目按“使最高列尽量矮”分配到各列（保留条目在列内原顺序），
+        /// 全宽条目独占整行；配合 UpdateTargets 获得与网格相同的平滑推容动画。
+        /// </summary>
+        public void UpdateBalanced(float contentWidth, int columns, IList<UiFlowItem> items, float gap, float[] columnWeights = null)
+        {
+            ArrangeBalancedColumns(contentWidth, columns, gap, items, targetRects, out float totalHeight, columnWeights);
+            ApplyTargets(Mathf.Max(1, columns), contentWidth, totalHeight, detectAbruptWidth: true);
+        }
+
+        public static void ArrangeBalancedColumns(
+            float contentWidth,
+            int columns,
+            float gap,
+            IList<UiFlowItem> items,
+            List<Rect> result,
+            out float totalHeight,
+            float[] columnWeights = null)
+        {
+            result.Clear();
+            columns = Mathf.Max(1, columns);
+            contentWidth = Mathf.Max(1f, contentWidth);
+            gap = Mathf.Max(0f, gap);
+            if (items == null || items.Count == 0)
+            {
+                totalHeight = 0f;
+                return;
+            }
+            if (columns == 1)
+            {
+                float y = 0f;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    float height = Mathf.Max(1f, Mathf.Round(items[i].Height));
+                    result.Add(new Rect(0f, Mathf.Round(y), Mathf.Round(contentWidth), height));
+                    y += height + gap;
+                }
+                totalHeight = Mathf.Max(0f, y - gap);
+                return;
+            }
+
+            bool hasFullWidth = false;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i].FullWidth)
+                {
+                    hasFullWidth = true;
+                    break;
+                }
+            }
+            if (hasFullWidth)
+            {
+                ArrangeFlow(contentWidth, columns, gap, items, result, out totalHeight, columnWeights);
+                return;
+            }
+
+            float[] slotX = new float[columns];
+            float[] slotWidths = new float[columns];
+            ComputeColumns(contentWidth, columns, gap, columnWeights, slotX, slotWidths);
+            int count = items.Count;
+            int[] assignment = new int[count];
+            float[] heights = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                heights[i] = Mathf.Max(1f, Mathf.Round(items[i].Height));
+            }
+
+            if (columns == 2 && count <= 12)
+            {
+                float bestMax = float.MaxValue;
+                float bestBalance = float.MaxValue;
+                int bestMask = -1;
+                int limit = 1 << count;
+                for (int mask = 1; mask < limit - 1; mask++)
+                {
+                    float left = 0f;
+                    float right = 0f;
+                    int leftCount = 0;
+                    int rightCount = 0;
+                    for (int i = 0; i < count; i++)
+                    {
+                        if ((mask & (1 << i)) != 0)
+                        {
+                            right += heights[i] + (rightCount > 0 ? gap : 0f);
+                            rightCount++;
+                        }
+                        else
+                        {
+                            left += heights[i] + (leftCount > 0 ? gap : 0f);
+                            leftCount++;
+                        }
+                    }
+                    float max = Mathf.Max(left, right);
+                    float balance = Mathf.Abs(left - right);
+                    if (max < bestMax - 0.01f || (Mathf.Abs(max - bestMax) <= 0.01f && balance < bestBalance))
+                    {
+                        bestMax = max;
+                        bestBalance = balance;
+                        bestMask = mask;
+                    }
+                }
+                if (bestMask < 0)
+                {
+                    bestMask = 0;
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    assignment[i] = (bestMask & (1 << i)) != 0 ? 1 : 0;
+                }
+            }
+            else
+            {
+                float[] colHeights = new float[columns];
+                int[] colCounts = new int[columns];
+                for (int i = 0; i < count; i++)
+                {
+                    int bestCol = 0;
+                    float bestHeight = colHeights[0] + (colCounts[0] > 0 ? gap : 0f) + heights[i];
+                    for (int c = 1; c < columns; c++)
+                    {
+                        float candidate = colHeights[c] + (colCounts[c] > 0 ? gap : 0f) + heights[i];
+                        if (candidate < bestHeight - 0.01f)
+                        {
+                            bestHeight = candidate;
+                            bestCol = c;
+                        }
+                    }
+                    assignment[i] = bestCol;
+                    colHeights[bestCol] = bestHeight;
+                    colCounts[bestCol]++;
+                }
+            }
+
+            float[] nextY = new float[columns];
+            result.Capacity = Mathf.Max(result.Capacity, count);
+            for (int i = 0; i < count; i++)
+            {
+                result.Add(Rect.zero);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                int col = Mathf.Clamp(assignment[i], 0, columns - 1);
+                float height = heights[i];
+                result[i] = new Rect(
+                    Mathf.Round(slotX[col]),
+                    Mathf.Round(nextY[col]),
+                    Mathf.Max(1f, slotWidths[col]),
+                    height);
+                nextY[col] += height + gap;
+            }
+            float maxHeight = 0f;
+            for (int c = 0; c < columns; c++)
+            {
+                float colBottom = nextY[c] > 0f ? nextY[c] - gap : 0f;
+                maxHeight = Mathf.Max(maxHeight, colBottom);
+            }
+            totalHeight = maxHeight;
+        }
+
         /// <summary>换行流式布局（宽度不足自动换行）：用于标签芯片等宽度不一的小块。</summary>
         public static void ArrangeWrap(
             float maxWidth,
