@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与统一「创意工坊发布工作台」、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页（含 QoL 智能睡眠与单格紧凑 Gizmo / 临睡防拖堂）与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.15
+- 模组版本：0.7.16
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -174,6 +174,11 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
   - 界面状态变化均带动画（统一走 `UiAnim`，按未缩放时间推进，游戏暂停时仍流畅；通用状态 API 首次访问自动吸附目标，帧号戳周期回收过期状态）：各页推容布局统一由零业务依赖的 `UiKit/Core/UiFlowLayout.cs` 驱动（`ComputeColumns` / `ArrangeFlow` / `ArrangeWrap` / `UpdateTargets`：单 / 多列与列数阈值变化平滑插值、整数像素坐标对齐、按离散最终目标宽排版并在动画外框内裁切，普通连续拖拽宽度变化即时贴合；侧栏宽度与页面布局宽度按最终侧栏宽度稳定计算，消除最大化 / 还原、窗口缩放与重排时文字高频闪烁及亚像素抖动）；侧栏宽度 / 标签淡入淡出、导航选中指示条垂直滑动、ManyCats 页签下划线水平滑动、窗口几何动画期间按稳定布局宽度绘制并裁切、页面与页签切换淡入 + 微位移、条目选中 / 悬停 / 按下、标题栏三按钮（含 Win10 关闭红渐变）与系统菜单条目 hover / press、风格切换与 `?` 信息徽章、MD3 ↔ Win10 切换脉冲、ManyCats 行卡片 hover / press、搜索框边框 / 搜索清空按钮 / 命中数 / 空状态过渡、ManyCats 搜索与列数阈值内容切换、按钮启用 / 禁用底色与文字过渡（禁用期间同步衰减 hover，避免重新启用时重放旧高亮）、Policies 指标数字直接显示真实统计值（仅保留变更脉冲，推容重排时不再数字乱跳）/ 卡片刷新与全选清空反馈 / 条目按下态 / 底部操作栏紧凑展开过渡 / 状态文字 Reveal、Storage 开关状态文字交叉淡入 / 指令预览卡悬停 / 卡片高度过渡、通知页子分组与通用卡子行淡暗 / 测试结果提示条 Reveal、滚动条 hover / 拖动宽度与透明度平滑展开、全部可滚动页面统一平滑滚轮阻尼滚动（拖动手动滑块即时直跟并严格钳制范围）、Tooltip / 系统菜单淡入、二次确认弹窗开关淡入淡出、开关轨道与滑块、滑块点击 / 档位切换平滑滑动（直接拖拽直跟）、输入框 hover / focus / error 边框过渡、窗口打开 / 关闭 / 几何变化；「功能开关」页提供全局动画开关（`enableUiAnimations`，默认开启，实时绑定 `UiAnim.Enabled`）、3 档动画速度预设（`uiAnimationSpeedPreset`：Slow 0.65x 默认 / Standard 0.85x / Fast 1.0x，实时绑定 `UiAnim.SpeedScale`；窗口几何动画时长按 `1 / SpeedScale` 缩放，不改动 Alt+F4 确认的 2 秒放行窗）与 Alt+F4 退出游戏二次确认开关（`confirmAltF4Quit`，默认开启）。
 - **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
+
+### 0.7.16 更新摘要
+
+- **剩余 P1 边界**：工坊工作台在 `CurStage` 归 `None` 后增加 2 秒宽限期等待稍后到达的 `OnItemSubmitted` 成功回调，宽限内成功照常完成、超时才判失败并清理待提交状态；`Workshop.BakeAndUpload` / `Upload` 反射方法均缺失时立即通知失败，不再等待烘焙静默超时。输入框点击框外退焦延迟改为校验 `pendingFocusBlurControlName` 且仅 1 帧内有效，避免控件关闭 / 切页后误清下一个输入框焦点。
+- **高价值 P2 收口**：保存追踪忽略空文件名；Alt+F4 待处理退出请求与 `pendingApplication` 在同一锁内读取清空，确认 / 取消回调解锁清空 `activeDialog`；待提交新游戏捕获在 `Scribe` 忙期延后到下一帧且空基线不抹除已有数据；NBO 健康效果名缓存并让快照同步失败也进入节流窗口；WinRT 通知异常释放后保留 30 秒重试退避（`ForceReinitialize` 跳过节流）；SleepQoL 工作优先级补齐病床 / 强制卧床豁免；NBO 禁用项开关与 YAOPT 开关动画基址迁出跨页重叠区间。
 
 ### 0.7.15 更新摘要
 

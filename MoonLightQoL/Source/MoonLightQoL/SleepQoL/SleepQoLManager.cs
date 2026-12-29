@@ -771,7 +771,7 @@ namespace MoonLightQoL.SleepQoL
             }
             if (SleepQoLSchedule.CurrentAssignment(pawn) == TimeAssignmentDefOf.Sleep)
             {
-                if (g.IsFree || g.Cooldown)
+                if ((g.IsFree || g.Cooldown) && !IsMedicalOrForcedRest(pawn))
                 {
                     priority = 5.5f;
                     return true;

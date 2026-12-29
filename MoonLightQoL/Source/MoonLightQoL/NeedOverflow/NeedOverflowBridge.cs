@@ -314,6 +314,7 @@ namespace MoonLightQoL.NeedOverflow
         }
 
         private static float lastSnapshotSyncTime = -10f;
+        private static string[] healthEffectNamesCache;
 
         public static void EnsureSnapshot()
         {
@@ -385,6 +386,7 @@ namespace MoonLightQoL.NeedOverflow
             }
             catch (Exception ex)
             {
+                lastSnapshotSyncTime = Time.unscaledTime;
                 if (!snapshotWarningLogged)
                 {
                     snapshotWarningLogged = true;
@@ -787,8 +789,17 @@ namespace MoonLightQoL.NeedOverflow
         public static string[] GetHealthEffectNames()
         {
             EnsureLoaded();
-            Type healthNameEnum = healthStatsType?.GetNestedType("HealthName", BindingFlags.Public | BindingFlags.NonPublic);
-            return healthNameEnum != null ? Enum.GetNames(healthNameEnum) : Array.Empty<string>();
+            if (healthEffectNamesCache != null)
+            {
+                return healthEffectNamesCache;
+            }
+            if (healthStatsType == null)
+            {
+                return Array.Empty<string>();
+            }
+            Type healthNameEnum = healthStatsType.GetNestedType("HealthName", BindingFlags.Public | BindingFlags.NonPublic);
+            healthEffectNamesCache = healthNameEnum != null ? Enum.GetNames(healthNameEnum) : Array.Empty<string>();
+            return healthEffectNamesCache;
         }
 
         private static void MarkDirty(DirtyMask group)

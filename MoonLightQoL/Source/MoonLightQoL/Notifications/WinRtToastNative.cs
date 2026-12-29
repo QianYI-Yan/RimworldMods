@@ -122,7 +122,6 @@ namespace MoonLightQoL.Notifications
                 {
                     long now = Environment.TickCount64;
                     bool shouldAttempt = item.ForceReinitialize
-                        || string.IsNullOrEmpty(initializationError)
                         || now - lastInitializeAttemptMs >= InitializeRetryIntervalMilliseconds;
                     if (shouldAttempt)
                     {
@@ -148,7 +147,7 @@ namespace MoonLightQoL.Notifications
                     {
                         SafeReleaseCom(ref toastNotifier);
                         initializationError = null;
-                        lastInitializeAttemptMs = 0;
+                        lastInitializeAttemptMs = Environment.TickCount64;
                         result = ToastSendResult.Failed(exception.Message);
                     }
                 }

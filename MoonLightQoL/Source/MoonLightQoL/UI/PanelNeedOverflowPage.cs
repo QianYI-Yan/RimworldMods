@@ -793,7 +793,7 @@ namespace MoonLightQoL.UI
                 bool newEnabled = UiWidgets.ToggleSwitch(
                     new Rect(row.xMax - 12f - toggleWidth, row.y + 7f, toggleWidth, 30f),
                     enabled,
-                    782700 + i * 8,
+                    781400 + i * 8,
                     UiTheme.SurfaceContainerHigh,
                     "MLQ.ToggleOn".Translate(),
                     "MLQ.ToggleOff".Translate());

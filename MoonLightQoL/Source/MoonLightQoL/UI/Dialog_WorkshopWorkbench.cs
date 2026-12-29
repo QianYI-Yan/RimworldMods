@@ -34,6 +34,7 @@ namespace MoonLightQoL.UI
         private const float FooterResultHeight = 68f;
         private const float LegalDelaySeconds = 6f;
         private const float BakeStallTimeoutSeconds = 60f;
+        private const float UploadCompleteGraceSeconds = 2f;
         private const float UploadTimeoutSeconds = 300f;
         private const int LogFieldId = 79210;
         private const int DescriptionFieldId = 79220;
@@ -59,6 +60,7 @@ namespace MoonLightQoL.UI
         private bool uploadSucceeded;
         private WorkbenchPhase phase = WorkbenchPhase.Compose;
         private float uploadStartedRealtime;
+        private float uploadNoneObservedRealtime = -1f;
         private bool sawWorkshopActivity;
         private float uploadProgress;
         private EItemUpdateStatus lastUpdateStatus = EItemUpdateStatus.k_EItemUpdateStatusInvalid;
@@ -224,6 +226,7 @@ namespace MoonLightQoL.UI
             phase = WorkbenchPhase.Uploading;
             uploadSucceeded = false;
             uploadStartedRealtime = Time.realtimeSinceStartup;
+            uploadNoneObservedRealtime = -1f;
             sawWorkshopActivity = false;
             uploadProgress = 0f;
             lastUpdateStatus = EItemUpdateStatus.k_EItemUpdateStatusInvalid;
@@ -262,7 +265,17 @@ namespace MoonLightQoL.UI
                 }
                 if (sawWorkshopActivity)
                 {
-                    // CurStage 归 None 但未收到 OnItemSubmitted 成功回调：判定为上传失败，避免误报成功。
+                    float now = Time.realtimeSinceStartup;
+                    if (uploadNoneObservedRealtime < 0f)
+                    {
+                        uploadNoneObservedRealtime = now;
+                        return;
+                    }
+                    if (now - uploadNoneObservedRealtime < UploadCompleteGraceSeconds)
+                    {
+                        return;
+                    }
+                    // CurStage 归 None 且宽限期后仍未收到 OnItemSubmitted 成功回调：判定为上传失败，避免误报成功。
                     NotifyUploadFailure("MLQ.WorkshopWorkbenchFailedUnknown".Translate());
                     return;
                 }
@@ -288,6 +301,7 @@ namespace MoonLightQoL.UI
             {
                 progress = 0f;
             }
+            uploadNoneObservedRealtime = -1f;
             sawWorkshopActivity = true;
             lastStage = stage;
             lastUpdateStatus = status;

@@ -103,6 +103,11 @@ namespace MoonLightQoL.Patches
         [HarmonyPrefix]
         private static void Prefix(string fileName, out SaveFileProbe __state)
         {
+            if (string.IsNullOrEmpty(fileName))
+            {
+                __state = null;
+                return;
+            }
             if (IsAutosave(fileName))
             {
                 __state = null;
@@ -114,6 +119,10 @@ namespace MoonLightQoL.Patches
         [HarmonyPostfix]
         private static void Postfix(string fileName, SaveFileProbe __state)
         {
+            if (string.IsNullOrEmpty(fileName))
+            {
+                return;
+            }
             if (IsAutosave(fileName))
             {
                 return;

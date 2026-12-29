@@ -271,6 +271,10 @@ namespace MoonLightQoL.Policies
 
         public static void ProcessPendingNewGameCaptureOnMainThread()
         {
+            if (Scribe.mode != LoadSaveMode.Inactive)
+            {
+                return;
+            }
             Dictionary<PolicyCategory, List<PolicyTemplateSource>> captured;
             bool hasBaseline;
             string error;
@@ -294,21 +298,20 @@ namespace MoonLightQoL.Policies
                 PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(false, error);
                 return;
             }
+            if (!hasBaseline || captured == null)
+            {
+                Log.Warning("[MoonLightQoL] New-game policy capture produced an empty baseline; keeping existing data untouched.");
+                PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(false, null);
+                return;
+            }
             baselineFromImportedSnapshot = false;
             baselineOriginLegacy = false;
             baselineTemplates.Clear();
-            if (hasBaseline && captured != null)
+            foreach (KeyValuePair<PolicyCategory, List<PolicyTemplateSource>> pair in captured)
             {
-                foreach (KeyValuePair<PolicyCategory, List<PolicyTemplateSource>> pair in captured)
-                {
-                    baselineTemplates[pair.Key] = pair.Value;
-                }
-                hasPolicyBaseline = true;
+                baselineTemplates[pair.Key] = pair.Value;
             }
-            else
-            {
-                hasPolicyBaseline = false;
-            }
+            hasPolicyBaseline = true;
             bool snapshotSaved = true;
             string snapshotError = null;
             if (hasPolicyBaseline && PolicySnapshotWorkflow.ShouldSaveNewGameSnapshot())

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Verse;
@@ -163,6 +164,7 @@ namespace MoonLightQoL.UiKit.Core
         private static readonly Dictionary<int, MultilineScrollState> MultilineScrollStates = new Dictionary<int, MultilineScrollState>();
 
         private static int pendingFocusBlurFrame = -1;
+        private static string pendingFocusBlurControlName;
 
         private static void HandleFocusInteractions(Rect rect, string controlName, ref bool focused)
         {
@@ -175,6 +177,7 @@ namespace MoonLightQoL.UiKit.Core
                 if (Mouse.IsOver(rect))
                 {
                     pendingFocusBlurFrame = -1;
+                    pendingFocusBlurControlName = null;
                     GUI.FocusControl(controlName);
                     focused = true;
                 }
@@ -182,17 +185,23 @@ namespace MoonLightQoL.UiKit.Core
                 {
                     // 延迟到本帧所有输入框都检查完后再退焦，避免点击另一个输入框时被前一个框提前清掉。
                     pendingFocusBlurFrame = Time.frameCount;
+                    pendingFocusBlurControlName = controlName;
                 }
                 return;
             }
-            if (pendingFocusBlurFrame >= 0 && Time.frameCount >= pendingFocusBlurFrame)
+            if (pendingFocusBlurFrame >= 0)
             {
-                if (GUI.GetNameOfFocusedControl() == controlName)
+                bool fresh = Time.frameCount - pendingFocusBlurFrame <= 1;
+                string expectedControlName = pendingFocusBlurControlName;
+                pendingFocusBlurFrame = -1;
+                pendingFocusBlurControlName = null;
+                if (fresh
+                    && !string.IsNullOrEmpty(expectedControlName)
+                    && string.Equals(GUI.GetNameOfFocusedControl(), expectedControlName, StringComparison.Ordinal))
                 {
                     GUI.FocusControl(string.Empty);
+                    focused = false;
                 }
-                pendingFocusBlurFrame = -1;
-                focused = false;
             }
             if (focused && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
             {

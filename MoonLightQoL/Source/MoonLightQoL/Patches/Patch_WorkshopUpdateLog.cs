@@ -221,6 +221,7 @@ namespace MoonLightQoL.Patches
                     {
                         Log.Warning("[MoonLightQoL] Workshop.Upload(WorkshopUploadable) not found; upload aborted.");
                         ResetPending();
+                        activeWorkbench?.NotifyUploadFailure("MLQ.WorkshopWorkbenchFailedUnknown".Translate());
                         return;
                     }
                     upload.Invoke(null, new object[] { mod });

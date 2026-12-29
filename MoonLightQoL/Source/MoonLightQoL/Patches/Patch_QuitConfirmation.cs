@@ -165,6 +165,7 @@ namespace MoonLightQoL.Patches
             {
                 return;
             }
+            EngineApplication application;
             lock (Sync)
             {
                 if (!pendingDialog)
@@ -172,20 +173,18 @@ namespace MoonLightQoL.Patches
                     return;
                 }
                 pendingDialog = false;
+                application = pendingApplication;
+                pendingApplication = null;
             }
             if (Find.WindowStack == null)
             {
-                pendingApplication = null;
                 return;
             }
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             if (settings == null || !settings.confirmAltF4Quit)
             {
-                pendingApplication = null;
                 return;
             }
-            EngineApplication application = pendingApplication;
-            pendingApplication = null;
             string textKey = Current.ProgramState == ProgramState.Playing
                 ? "MLQ.QuitConfirmText"
                 : "MLQ.QuitConfirmTextMenu";
@@ -196,7 +195,10 @@ namespace MoonLightQoL.Patches
                 "MLQ.DialogCancel".Translate(),
                 () =>
                 {
-                    activeDialog = null;
+                    lock (Sync)
+                    {
+                        activeDialog = null;
+                    }
                     BypassNextQuit();
                     try
                     {
@@ -217,7 +219,10 @@ namespace MoonLightQoL.Patches
                 },
                 () =>
                 {
-                    activeDialog = null;
+                    lock (Sync)
+                    {
+                        activeDialog = null;
+                    }
                 });
             lock (Sync)
             {
