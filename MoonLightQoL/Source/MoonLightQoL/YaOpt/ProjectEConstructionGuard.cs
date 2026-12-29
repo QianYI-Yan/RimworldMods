@@ -85,8 +85,8 @@ namespace MoonLightQoL.YaOpt
                 Patch(harmony, canSupplyBlueprintMethod, prefix: nameof(CanSupplyBlueprintPrefix));
                 Patch(harmony, canSupplyFrameMethod, prefix: nameof(CanSupplyFramePrefix));
                 Patch(harmony, trySpawnMissingMethod, prefix: nameof(TrySpawnMissingPrefix));
-                Patch(harmony, blueprintHasJob, prefix: nameof(ScanPrefix), finalizer: nameof(ScanFinalizer));
-                Patch(harmony, frameHasJob, prefix: nameof(ScanPrefix), finalizer: nameof(ScanFinalizer));
+                Patch(harmony, blueprintHasJob, prefix: nameof(ScanPrefix), finalizer: nameof(ScanFinalizer), prefixPriority: Priority.First);
+                Patch(harmony, frameHasJob, prefix: nameof(ScanPrefix), finalizer: nameof(ScanFinalizer), prefixPriority: Priority.First);
                 Patch(harmony, resourceDeliver, postfix: nameof(ResourceDeliverPostfix), postfixPriority: Priority.Last);
 
                 patchesApplied = true;
@@ -172,7 +172,7 @@ namespace MoonLightQoL.YaOpt
             return typeof(ProjectEConstructionGuard).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic);
         }
 
-        private static void Patch(Harmony harmony, MethodInfo target, string prefix = null, string postfix = null, string finalizer = null, int? postfixPriority = null)
+        private static void Patch(Harmony harmony, MethodInfo target, string prefix = null, string postfix = null, string finalizer = null, int? postfixPriority = null, int? prefixPriority = null)
         {
             if (target == null)
             {
@@ -185,6 +185,10 @@ namespace MoonLightQoL.YaOpt
                 if (method != null)
                 {
                     prefixMethod = new HarmonyMethod(method);
+                    if (prefixPriority.HasValue)
+                    {
+                        prefixMethod.priority = prefixPriority.Value;
+                    }
                 }
             }
             HarmonyMethod postfixMethod = null;
@@ -212,14 +216,15 @@ namespace MoonLightQoL.YaOpt
             harmony.Patch(target, prefixMethod, postfixMethod, null, finalizerMethod);
         }
 
-        private static void ScanPrefix()
+        private static void ScanPrefix(ref int __state)
         {
             scanDepth++;
+            __state = 1;
         }
 
-        private static Exception ScanFinalizer(Exception __exception)
+        private static Exception ScanFinalizer(Exception __exception, int __state)
         {
-            if (scanDepth > 0)
+            if (__state > 0 && scanDepth > 0)
             {
                 scanDepth--;
             }
@@ -297,6 +302,17 @@ namespace MoonLightQoL.YaOpt
             }
             try
             {
+                foreach (IntVec3 self in target.OccupiedRect())
+                {
+                    if (!self.InBounds(map) || !self.WalkableBy(map, pawn))
+                    {
+                        continue;
+                    }
+                    if (pawn.CanReach(self, PathEndMode.OnCell, Danger.Deadly))
+                    {
+                        return true;
+                    }
+                }
                 foreach (IntVec3 cell in GenAdj.CellsAdjacent8Way(target))
                 {
                     if (!cell.InBounds(map))

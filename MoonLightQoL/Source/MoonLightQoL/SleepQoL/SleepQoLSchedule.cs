@@ -74,7 +74,7 @@ namespace MoonLightQoL.SleepQoL
             if (IsSleepHour(pawn, currentHour))
             {
                 startHour = currentHour;
-                while (back < 24 && IsSleepHour(pawn, startHour - 1))
+                while (back < 23 && IsSleepHour(pawn, startHour - 1))
                 {
                     startHour = ((startHour - 1) % 24 + 24) % 24;
                     back++;
@@ -86,7 +86,16 @@ namespace MoonLightQoL.SleepQoL
                     count++;
                     cursor = ((cursor + 1) % 24 + 24) % 24;
                 }
-                result.StartTick = nowTick - intoHour - back * HourTicks;
+                if (count >= 24)
+                {
+                    // 24h 全睡表：以当日 0 点对齐窗口并锁定日级 Key，避免窗口 EndTick <= now 与每整点重置。
+                    startHour = 0;
+                    result.StartTick = nowTick - dayTick;
+                }
+                else
+                {
+                    result.StartTick = nowTick - intoHour - back * HourTicks;
+                }
             }
             else
             {
@@ -136,6 +145,10 @@ namespace MoonLightQoL.SleepQoL
             for (int i = 0; i < 24; i++)
             {
                 int hour = ((result.EndHour + i) % 24 + 24) % 24;
+                if (IsSleepHour(pawn, hour))
+                {
+                    break;
+                }
                 if (IsWorkHour(pawn, hour))
                 {
                     result.WorkStartTick = result.EndTick + i * HourTicks;
@@ -162,7 +175,6 @@ namespace MoonLightQoL.SleepQoL
             {
                 return 0f;
             }
-            float effectiveness = RestEffectiveness(pawn, bed);
             float rateMultiplier = 1f;
             try
             {
@@ -172,8 +184,12 @@ namespace MoonLightQoL.SleepQoL
             {
                 rateMultiplier = 1f;
             }
-            float gain = BaseRestGainPerInterval * effectiveness * rateMultiplier;
-            float slow = NeedOverflowBridge.GetRestSlowGainMultiplier();
+            return GainPerInterval(rest, level, BaseRestGainPerInterval * RestEffectiveness(pawn, bed) * rateMultiplier, NeedOverflowBridge.GetRestSlowGainMultiplier());
+        }
+
+        private static float GainPerInterval(Need_Rest rest, float level, float baseGain, float slow)
+        {
+            float gain = baseGain;
             if (slow > 0f)
             {
                 float pct = level / Mathf.Max(0.0001f, rest.MaxLevel);
@@ -188,6 +204,23 @@ namespace MoonLightQoL.SleepQoL
             {
                 return 0f;
             }
+            return FallPerInterval(rest, level, pawn.health?.hediffSet?.RestFallFactor ?? 1f, GetRestFallRateFactor(pawn), NeedOverflowBridge.GetRestFastDrainMultiplier());
+        }
+
+        private static float GetRestFallRateFactor(Pawn pawn)
+        {
+            try
+            {
+                return pawn.GetStatValue(StatDefOf.RestFallRateFactor);
+            }
+            catch
+            {
+                return 1f;
+            }
+        }
+
+        private static float FallPerInterval(Need_Rest rest, float level, float restFallFactor, float rateFactor, float fast)
+        {
             float categoryFactor;
             if (level < 0.01f)
             {
@@ -205,18 +238,7 @@ namespace MoonLightQoL.SleepQoL
             {
                 categoryFactor = 1f;
             }
-            float restFallFactor = pawn.health?.hediffSet?.RestFallFactor ?? 1f;
-            float rateFactor = 1f;
-            try
-            {
-                rateFactor = pawn.GetStatValue(StatDefOf.RestFallRateFactor);
-            }
-            catch
-            {
-                rateFactor = 1f;
-            }
             float amount = BaseRestFallPerTick * restFallFactor * categoryFactor * NeedIntervalTicks * rateFactor;
-            float fast = NeedOverflowBridge.GetRestFastDrainMultiplier();
             if (fast > 0f)
             {
                 float pct = level / Mathf.Max(0.0001f, rest.MaxLevel);
@@ -234,10 +256,13 @@ namespace MoonLightQoL.SleepQoL
             float level = startLevel;
             int remaining = ticks;
             int guard = 0;
+            float restFallFactor = pawn.health?.hediffSet?.RestFallFactor ?? 1f;
+            float rateFactor = GetRestFallRateFactor(pawn);
+            float fast = NeedOverflowBridge.GetRestFastDrainMultiplier();
             while (remaining > 0 && level > 0f && guard++ < 100000)
             {
                 int step = Mathf.Min(NeedIntervalTicks, remaining);
-                float perInterval = FallPerInterval(pawn, rest, level);
+                float perInterval = FallPerInterval(rest, level, restFallFactor, rateFactor, fast);
                 level -= perInterval * ((float)step / NeedIntervalTicks);
                 remaining -= step;
             }
@@ -254,11 +279,22 @@ namespace MoonLightQoL.SleepQoL
             {
                 return 0;
             }
+            float rateMultiplier = 1f;
+            try
+            {
+                rateMultiplier = pawn.GetStatValue(StatDefOf.RestRateMultiplier);
+            }
+            catch
+            {
+                rateMultiplier = 1f;
+            }
+            float baseGain = BaseRestGainPerInterval * RestEffectiveness(pawn, bed) * rateMultiplier;
+            float slow = NeedOverflowBridge.GetRestSlowGainMultiplier();
             float level = startLevel;
             int ticks = 0;
             while (level < target - 0.0005f && ticks < maxTicks)
             {
-                float gain = GainPerInterval(pawn, rest, level, bed);
+                float gain = GainPerInterval(rest, level, baseGain, slow);
                 if (gain <= 0.00001f)
                 {
                     return maxTicks + 1;

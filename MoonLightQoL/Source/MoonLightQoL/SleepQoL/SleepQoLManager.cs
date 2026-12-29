@@ -25,6 +25,8 @@ namespace MoonLightQoL.SleepQoL
             public int cooldownUntilTick;
             public int cachedRequiredTick = -1;
             public int cachedRequiredWindowKey;
+            public int cachedRequiredEndTick;
+            public int cachedRequiredWorkStartTick;
             public float cachedRequiredValue;
             public float cachedRequiredSleepTarget;
             public bool cachedRequiredSmart;
@@ -49,14 +51,14 @@ namespace MoonLightQoL.SleepQoL
 
         private static MoonLightQoLGameComponent boundComponent;
         private static readonly Dictionary<int, PawnRuntime> runtimes = new Dictionary<int, PawnRuntime>();
-        private static bool orphanCleanupDone;
+        private static int lastOrphanCleanupDay = -1;
 
         public static void BindComponent(MoonLightQoLGameComponent component)
         {
             if (!ReferenceEquals(boundComponent, component))
             {
                 runtimes.Clear();
-                orphanCleanupDone = false;
+                lastOrphanCleanupDay = -1;
             }
             boundComponent = component;
         }
@@ -65,7 +67,7 @@ namespace MoonLightQoL.SleepQoL
         {
             runtimes.Clear();
             boundComponent = null;
-            orphanCleanupDone = false;
+            lastOrphanCleanupDay = -1;
         }
 
         public static void OnGameLoaded(MoonLightQoLGameComponent component)
@@ -87,7 +89,7 @@ namespace MoonLightQoL.SleepQoL
 
         public static void GameComponentUpdate()
         {
-            if (orphanCleanupDone || Current.ProgramState != ProgramState.Playing)
+            if (Current.ProgramState != ProgramState.Playing)
             {
                 return;
             }
@@ -95,9 +97,23 @@ namespace MoonLightQoL.SleepQoL
             {
                 return;
             }
-            orphanCleanupDone = true;
-            MoonLightQoLGameComponent component = Component;
-            if (component == null || component.sleepQoLRecords == null)
+            int day = Find.TickManager.TicksGame / SleepQoLSchedule.TicksPerDay;
+            if (lastOrphanCleanupDay == day)
+            {
+                return;
+            }
+            lastOrphanCleanupDay = day;
+            CleanupOrphans(Component, pruneRecords: true);
+        }
+
+        public static void CleanupOrphansOnSaving(MoonLightQoLGameComponent component)
+        {
+            CleanupOrphans(component, pruneRecords: false);
+        }
+
+        private static void CleanupOrphans(MoonLightQoLGameComponent component, bool pruneRecords)
+        {
+            if (Find.Maps == null || Find.Maps.Count == 0)
             {
                 return;
             }
@@ -115,7 +131,7 @@ namespace MoonLightQoL.SleepQoL
                     for (int j = 0; j < pawns.Count; j++)
                     {
                         Pawn pawn = pawns[j];
-                        if (pawn != null)
+                        if (pawn != null && !pawn.Dead)
                         {
                             valid.Add(pawn.thingIDNumber);
                         }
@@ -127,16 +143,25 @@ namespace MoonLightQoL.SleepQoL
                     for (int i = 0; i < worldPawns.Count; i++)
                     {
                         Pawn pawn = worldPawns[i];
-                        if (pawn != null)
+                        if (pawn != null && !pawn.Dead)
                         {
                             valid.Add(pawn.thingIDNumber);
                         }
                     }
                 }
-                component.sleepQoLRecords.RemoveAll(r => r == null || !valid.Contains(r.pawnId));
+                if (pruneRecords && component != null && component.sleepQoLRecords != null)
+                {
+                    component.sleepQoLRecords.RemoveAll(r => r == null || !valid.Contains(r.pawnId));
+                }
                 List<int> removeRuntime = null;
                 foreach (KeyValuePair<int, PawnRuntime> pair in runtimes)
                 {
+                    PawnRuntime runtime = pair.Value;
+                    if (runtime != null && runtime.bedCache != null
+                        && (runtime.bedCache.Destroyed || !runtime.bedCache.Spawned))
+                    {
+                        runtime.bedCache = null;
+                    }
                     if (!valid.Contains(pair.Key))
                     {
                         if (removeRuntime == null)
@@ -162,7 +187,11 @@ namespace MoonLightQoL.SleepQoL
 
         public static bool IsEligiblePawn(Pawn pawn)
         {
-            if (pawn == null || pawn.Dead || pawn.needs?.rest == null)
+            if (pawn == null || pawn.Dead || pawn.Drafted || pawn.needs?.rest == null)
+            {
+                return false;
+            }
+            if (pawn.DevelopmentalStage.Baby())
             {
                 return false;
             }
@@ -291,8 +320,12 @@ namespace MoonLightQoL.SleepQoL
         {
             int now = Find.TickManager.TicksGame;
             if (runtime != null
-                && runtime.cachedRequiredTick == now
+                && runtime.cachedRequiredTick >= 0
+                && now >= runtime.cachedRequiredTick
+                && now - runtime.cachedRequiredTick < 45
                 && runtime.cachedRequiredWindowKey == window.Key
+                && runtime.cachedRequiredEndTick == window.EndTick
+                && runtime.cachedRequiredWorkStartTick == window.WorkStartTick
                 && Mathf.Abs(runtime.cachedRequiredSleepTarget - sleepTarget) < 0.0005f
                 && runtime.cachedRequiredSmart == smart
                 && Mathf.Abs(runtime.cachedRequiredRest - rest.CurLevel) < 0.0005f)
@@ -301,25 +334,33 @@ namespace MoonLightQoL.SleepQoL
             }
             float required = 0f;
             int toEnd = Mathf.Max(0, window.EndTick - now);
-            float lossToEnd = SleepQoLSchedule.PredictLoss(pawn, rest, rest.CurLevel, toEnd);
             if (sleepTarget > 0f)
             {
+                float lossToEnd = SleepQoLSchedule.PredictLoss(pawn, rest, sleepTarget, toEnd);
                 required = Mathf.Max(required, sleepTarget + lossToEnd);
             }
             if (smart)
             {
-                required = Mathf.Max(required, 1f + lossToEnd);
+                float lossToEndSmart = SleepQoLSchedule.PredictLoss(pawn, rest, 1f, toEnd);
+                required = Mathf.Max(required, 1f + lossToEndSmart);
                 if (window.HasWork && window.WorkStartTick > now)
                 {
                     int toWork = window.WorkStartTick - now;
-                    float lossToWork = SleepQoLSchedule.PredictLoss(pawn, rest, rest.CurLevel, toWork);
+                    float lossToWork = SleepQoLSchedule.PredictLoss(pawn, rest, 0.75f, toWork);
                     required = Mathf.Max(required, 0.75f + lossToWork);
                 }
+            }
+            float maxRest = GetEffectiveMaxRest(rest);
+            if (float.IsFinite(maxRest) && maxRest > 0f)
+            {
+                required = Mathf.Min(required, maxRest);
             }
             if (runtime != null)
             {
                 runtime.cachedRequiredTick = now;
                 runtime.cachedRequiredWindowKey = window.Key;
+                runtime.cachedRequiredEndTick = window.EndTick;
+                runtime.cachedRequiredWorkStartTick = window.WorkStartTick;
                 runtime.cachedRequiredValue = required;
                 runtime.cachedRequiredSleepTarget = sleepTarget;
                 runtime.cachedRequiredSmart = smart;
@@ -518,6 +559,26 @@ namespace MoonLightQoL.SleepQoL
             return g;
         }
 
+        private static bool IsMedicalOrForcedRest(Pawn pawn)
+        {
+            if (pawn == null)
+            {
+                return false;
+            }
+            if (pawn.Downed || pawn.Deathresting)
+            {
+                return true;
+            }
+            try
+            {
+                return pawn.InBed() && pawn.CurrentBed() != null && pawn.CurrentBed().Medical;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         // ── RestUtility 阈值 / 决策补丁入口 ──
         public static void ModifyWakeThreshold(Pawn pawn, ref float threshold)
         {
@@ -530,7 +591,7 @@ namespace MoonLightQoL.SleepQoL
             {
                 return;
             }
-            if (g.Cooldown || g.IsFree)
+            if ((g.Cooldown || g.IsFree) && !IsMedicalOrForcedRest(pawn))
             {
                 threshold = 0f;
                 return;
@@ -552,7 +613,7 @@ namespace MoonLightQoL.SleepQoL
             {
                 return;
             }
-            if (g.Cooldown || g.IsFree)
+            if ((g.Cooldown || g.IsFree) && !IsMedicalOrForcedRest(pawn))
             {
                 threshold = 0f;
                 return;
@@ -580,12 +641,13 @@ namespace MoonLightQoL.SleepQoL
                 shouldWake = true;
                 return true;
             }
-            if (g.Cooldown || g.IsFree)
+            bool forcedRest = IsMedicalOrForcedRest(pawn);
+            if ((g.Cooldown || g.IsFree) && !forcedRest)
             {
                 shouldWake = true;
                 return true;
             }
-            if (g.WantsSleep)
+            if (g.WantsSleep && !forcedRest)
             {
                 shouldWake = pawn.needs.rest.CurLevel >= g.Threshold;
                 return true;
@@ -622,10 +684,15 @@ namespace MoonLightQoL.SleepQoL
             {
                 return false;
             }
-            if (g.Cooldown || g.IsFree)
+            bool forcedRest = IsMedicalOrForcedRest(pawn);
+            if ((g.Cooldown || g.IsFree) && !forcedRest)
             {
                 canSleep = false;
                 return true;
+            }
+            if (forcedRest)
+            {
+                return false;
             }
             if (g.WantsSleep)
             {
@@ -677,7 +744,7 @@ namespace MoonLightQoL.SleepQoL
                 }
                 return false;
             }
-            if (g.IsFree || g.Cooldown)
+            if ((g.IsFree || g.Cooldown) && !IsMedicalOrForcedRest(pawn))
             {
                 priority = 0f;
                 return true;
@@ -716,7 +783,7 @@ namespace MoonLightQoL.SleepQoL
         public static bool TryGiveQoLSleepJob(Pawn pawn, out Job job)
         {
             job = null;
-            if (!IsEligiblePawn(pawn) || RestUtility.DisturbancePreventsLyingDown(pawn))
+            if (!IsEligiblePawn(pawn) || !pawn.Spawned || pawn.Map == null || RestUtility.DisturbancePreventsLyingDown(pawn))
             {
                 return false;
             }
@@ -742,7 +809,7 @@ namespace MoonLightQoL.SleepQoL
                 job = JobMaker.MakeJob(JobDefOf.LayDown, bed);
                 return true;
             }
-            if (TryFindGroundSleepSpotFor(pawn, out IntVec3 cell))
+            if (TryFindGroundSleepSpotFor(pawn, out IntVec3 cell) && cell.IsValid)
             {
                 job = JobMaker.MakeJob(JobDefOf.LayDown, cell);
                 return true;
@@ -752,6 +819,11 @@ namespace MoonLightQoL.SleepQoL
 
         private static bool TryFindGroundSleepSpotFor(Pawn pawn, out IntVec3 cell)
         {
+            cell = IntVec3.Invalid;
+            if (pawn == null || !pawn.Spawned || pawn.Map == null)
+            {
+                return false;
+            }
             Map map = pawn.Map;
             IntVec3 position = pawn.Position;
             if (pawn.RaceProps.Dryad && pawn.connections != null)
@@ -773,18 +845,23 @@ namespace MoonLightQoL.SleepQoL
             for (int i = 0; i < 2; i++)
             {
                 int radius = i == 0 ? 4 : 12;
-                if (CellFinder.TryRandomClosewalkCellNear(position, map, radius, out IntVec3 result, c => IsValidGroundSleepCell(pawn, c)))
+                if (CellFinder.TryRandomClosewalkCellNear(position, map, radius, out IntVec3 result, c => IsValidGroundSleepCell(pawn, c))
+                    && result.IsValid)
                 {
                     cell = result;
                     return true;
                 }
             }
             cell = CellFinder.RandomClosewalkCellNearNotForbidden(pawn, 4, c => IsValidGroundSleepCell(pawn, c));
-            return IsValidGroundSleepCell(pawn, cell);
+            return cell.IsValid && IsValidGroundSleepCell(pawn, cell);
         }
 
         private static bool IsValidGroundSleepCell(Pawn pawn, IntVec3 cell)
         {
+            if (pawn == null || pawn.Map == null || !cell.IsValid || !cell.InBounds(pawn.Map))
+            {
+                return false;
+            }
             return !cell.IsForbidden(pawn)
                 && !cell.GetTerrain(pawn.Map).avoidWander
                 && pawn.CanReserve(cell);
@@ -813,6 +890,10 @@ namespace MoonLightQoL.SleepQoL
             {
                 return false;
             }
+            if (workTicks < SleepQoLSchedule.HourTicks || !IsKnownDiscardableWorkJob(job))
+            {
+                return false;
+            }
             int travel = EstimateTicksToTarget(pawn, job);
             if (!JobWouldEndangerSleep(pawn, travel + workTicks, superProject))
             {
@@ -821,6 +902,22 @@ namespace MoonLightQoL.SleepQoL
             runtime.lastRejectKey = key;
             runtime.rejectCooldownUntil = now + JobRejectCooldownTicks;
             return true;
+        }
+
+        private static bool IsKnownDiscardableWorkJob(Job job)
+        {
+            if (job == null || job.def == null)
+            {
+                return false;
+            }
+            JobDef def = job.def;
+            return def == JobDefOf.DoBill
+                || def == JobDefOf.Mine
+                || def == JobDefOf.Harvest
+                || def == JobDefOf.Sow
+                || def == JobDefOf.CutPlant
+                || def == JobDefOf.CutPlantDesignated
+                || def == JobDefOf.HarvestDesignated;
         }
 
         private static int EstimateTicksToTarget(Pawn pawn, Job job)
@@ -948,17 +1045,17 @@ namespace MoonLightQoL.SleepQoL
 
         public static void OnJobTrackerTick(Pawn pawn)
         {
-            if (!IsEligiblePawn(pawn))
-            {
-                return;
-            }
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-            if (settings == null || !settings.sleepQolAntiProcrastination)
+            if (pawn == null || settings == null || !settings.sleepQolAntiProcrastination)
             {
                 return;
             }
             int now = Find.TickManager.TicksGame;
-            if (pawn.thingIDNumber % 60 != now % 60)
+            if (((now % 60) + (pawn.thingIDNumber % 60)) % 60 != 0)
+            {
+                return;
+            }
+            if (!IsEligiblePawn(pawn))
             {
                 return;
             }
@@ -974,7 +1071,7 @@ namespace MoonLightQoL.SleepQoL
                 return;
             }
             SleepQoLSchedule.SleepWindow nearWindow = SleepQoLSchedule.FindSleepWindow(pawn, now);
-            if (nearWindow.Valid && now < nearWindow.StartTick - 2 * SleepQoLSchedule.HourTicks)
+            if (!nearWindow.Valid || now < nearWindow.StartTick - 2 * SleepQoLSchedule.HourTicks)
             {
                 return;
             }

@@ -13,10 +13,11 @@ namespace MoonLightQoL.Patches
     public static class QuitConfirmationGuard
     {
         private const string WindowCloseReason = "WindowClose";
-        private static bool initialized;
-        private static bool pendingDialog;
-        private static Dialog_UiConfirm activeDialog;
-        private static EngineApplication pendingApplication;
+        private static readonly object Sync = new object();
+        private static volatile bool initialized;
+        private static volatile bool pendingDialog;
+        private static volatile Dialog_UiConfirm activeDialog;
+        private static volatile EngineApplication pendingApplication;
         private static float bypassUntilRealtime = -1f;
 
         public static void Initialize()
@@ -32,14 +33,36 @@ namespace MoonLightQoL.Patches
 
         public static void BypassNextQuit()
         {
-            bypassUntilRealtime = UnityEngine.Time.realtimeSinceStartup + 2f;
+            lock (Sync)
+            {
+                bypassUntilRealtime = UnityEngine.Time.realtimeSinceStartup + 2f;
+            }
         }
 
         public static void Reset()
         {
-            pendingDialog = false;
-            activeDialog = null;
-            pendingApplication = null;
+            Dialog_UiConfirm dialog;
+            lock (Sync)
+            {
+                dialog = activeDialog;
+                pendingDialog = false;
+                activeDialog = null;
+                pendingApplication = null;
+            }
+            if (dialog != null)
+            {
+                try
+                {
+                    if (Find.WindowStack != null && Find.WindowStack.IsOpen(dialog))
+                    {
+                        Find.WindowStack.TryRemove(dialog, false);
+                    }
+                }
+                catch
+                {
+                    // teardown best effort
+                }
+            }
         }
 
         public static bool InterceptShutdownRequest(EngineApplication application, string reason)
@@ -48,9 +71,16 @@ namespace MoonLightQoL.Patches
             {
                 return true;
             }
-            if (UnityEngine.Time.realtimeSinceStartup <= bypassUntilRealtime)
+            if (LongEventHandler.AnyEventNowOrWaiting)
             {
                 return true;
+            }
+            lock (Sync)
+            {
+                if (UnityEngine.Time.realtimeSinceStartup <= bypassUntilRealtime)
+                {
+                    return true;
+                }
             }
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             if (settings == null || !settings.confirmAltF4Quit)
@@ -61,20 +91,30 @@ namespace MoonLightQoL.Patches
             {
                 return true;
             }
-            if (pendingDialog || activeDialog != null)
+            lock (Sync)
             {
-                return false;
+                if (pendingDialog || activeDialog != null)
+                {
+                    return false;
+                }
+                pendingDialog = true;
+                pendingApplication = application;
             }
-            pendingDialog = true;
-            pendingApplication = application;
             return false;
         }
 
         private static bool OnWantsToQuit()
         {
-            if (UnityEngine.Time.realtimeSinceStartup <= bypassUntilRealtime)
+            if (LongEventHandler.AnyEventNowOrWaiting)
             {
                 return true;
+            }
+            lock (Sync)
+            {
+                if (UnityEngine.Time.realtimeSinceStartup <= bypassUntilRealtime)
+                {
+                    return true;
+                }
             }
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             if (settings == null || !settings.confirmAltF4Quit)
@@ -85,22 +125,36 @@ namespace MoonLightQoL.Patches
             {
                 return true;
             }
-            if (pendingDialog || activeDialog != null)
+            lock (Sync)
             {
-                return false;
+                if (pendingDialog || activeDialog != null)
+                {
+                    return false;
+                }
+                pendingDialog = true;
+                pendingApplication = null;
             }
-            pendingDialog = true;
-            pendingApplication = null;
             return false;
         }
 
         public static void OnRootUpdate()
         {
-            if (activeDialog != null)
+            if (LongEventHandler.AnyEventNowOrWaiting)
             {
-                if (Find.WindowStack == null || !Find.WindowStack.IsOpen(activeDialog))
+                return;
+            }
+            Dialog_UiConfirm currentDialog = activeDialog;
+            if (currentDialog != null)
+            {
+                if (Find.WindowStack == null || !Find.WindowStack.IsOpen(currentDialog))
                 {
-                    activeDialog = null;
+                    lock (Sync)
+                    {
+                        if (ReferenceEquals(activeDialog, currentDialog))
+                        {
+                            activeDialog = null;
+                        }
+                    }
                 }
                 else
                 {
@@ -111,7 +165,14 @@ namespace MoonLightQoL.Patches
             {
                 return;
             }
-            pendingDialog = false;
+            lock (Sync)
+            {
+                if (!pendingDialog)
+                {
+                    return;
+                }
+                pendingDialog = false;
+            }
             if (Find.WindowStack == null)
             {
                 pendingApplication = null;
@@ -158,7 +219,10 @@ namespace MoonLightQoL.Patches
                 {
                     activeDialog = null;
                 });
-            activeDialog = dialog;
+            lock (Sync)
+            {
+                activeDialog = dialog;
+            }
             Find.WindowStack.Add(dialog);
         }
     }

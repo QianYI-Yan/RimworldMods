@@ -8,6 +8,7 @@ using Verse.AI;
 namespace MoonLightQoL.Patches
 {
     [HarmonyPatch(typeof(RestUtility), "WakeThreshold")]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_RestUtility_WakeThreshold_SleepQoL
     {
         [HarmonyPostfix]
@@ -18,6 +19,7 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(RestUtility), "FallAsleepMaxLevel")]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_RestUtility_FallAsleepMaxLevel_SleepQoL
     {
         [HarmonyPostfix]
@@ -28,6 +30,7 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(RestUtility), nameof(RestUtility.ShouldWakeUp))]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_RestUtility_ShouldWakeUp_SleepQoL
     {
         [HarmonyPostfix]
@@ -41,11 +44,16 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(RestUtility), nameof(RestUtility.CanFallAsleep))]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_RestUtility_CanFallAsleep_SleepQoL
     {
         [HarmonyPostfix]
         private static void Postfix(Pawn pawn, ref bool __result)
         {
+            if (!__result)
+            {
+                return;
+            }
             if (SleepQoLManager.TryGetCanFallAsleepOverride(pawn, out bool canSleep))
             {
                 __result = canSleep;
@@ -54,6 +62,7 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(JobGiver_GetRest), nameof(JobGiver_GetRest.GetPriority))]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_JobGiver_GetRest_GetPriority_SleepQoL
     {
         [HarmonyPostfix]
@@ -67,6 +76,7 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(JobGiver_GetRest), "TryGiveJob")]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_JobGiver_GetRest_TryGiveJob_SleepQoL
     {
         [HarmonyPostfix]
@@ -84,6 +94,7 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(JobGiver_Work), nameof(JobGiver_Work.GetPriority))]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_JobGiver_Work_GetPriority_SleepQoL
     {
         [HarmonyPostfix]
@@ -101,6 +112,7 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(JobGiver_Work), nameof(JobGiver_Work.TryIssueJobPackage))]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_JobGiver_Work_TryIssueJobPackage_SleepQoL
     {
         [HarmonyPostfix]
@@ -127,12 +139,12 @@ namespace MoonLightQoL.Patches
             {
                 return;
             }
-            JobMaker.ReturnToPool(job);
             __result = ThinkResult.NoJob;
         }
     }
 
     [HarmonyPatch(typeof(Pawn_JobTracker), nameof(Pawn_JobTracker.JobTrackerTick))]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_Pawn_JobTracker_JobTrackerTick_SleepQoL
     {
         private static readonly AccessTools.FieldRef<Pawn_JobTracker, Pawn> PawnField =
@@ -158,6 +170,7 @@ namespace MoonLightQoL.Patches
     }
 
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.GetGizmos))]
+    [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_Pawn_GetGizmos_SleepQoL
     {
         [HarmonyPostfix]

@@ -38,35 +38,72 @@ namespace MoonLightQoL.Patches
                     || (MoonLightQoLMod.Settings != null && MoonLightQoLMod.Settings.forceWorkshopUpload);
             }
 
+            private static bool transpilerWarnedZero;
+
             private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 FieldInfo forceDevModeField = typeof(Patch_ForceWorkshopUpload).GetField(
                     nameof(forceDevMode), BindingFlags.Static | BindingFlags.NonPublic);
+                List<CodeInstruction> list = new List<CodeInstruction>(instructions);
                 if (forceDevModeField == null)
                 {
-                    foreach (CodeInstruction instruction in instructions)
+                    for (int i = 0; i < list.Count; i++)
                     {
-                        yield return instruction;
+                        yield return list[i];
                     }
                     yield break;
                 }
-                foreach (CodeInstruction instruction in instructions)
+                int replaced = 0;
+                for (int i = 0; i < list.Count; i++)
                 {
+                    CodeInstruction instruction = list[i];
                     if (instruction.opcode == OpCodes.Call
                         && instruction.operand is MethodInfo method
                         && method.Name == "get_DevMode"
-                        && method.DeclaringType == typeof(Prefs))
+                        && method.DeclaringType == typeof(Prefs)
+                        && NextIsSteamManagerInitialized(list, i))
                     {
                         var replacement = new CodeInstruction(OpCodes.Ldsfld, forceDevModeField);
                         replacement.labels.AddRange(instruction.labels);
                         replacement.blocks.AddRange(instruction.blocks);
                         yield return replacement;
+                        replaced++;
                     }
                     else
                     {
                         yield return instruction;
                     }
                 }
+                if (replaced == 0 && !transpilerWarnedZero)
+                {
+                    transpilerWarnedZero = true;
+                    Verse.Log.Warning("[MoonLightQoL] Patch_ForceWorkshopUpload: no Prefs.DevMode upload-button branch matched in Page_ModsConfig.DoModInfo.");
+                }
+            }
+
+            private static bool NextIsSteamManagerInitialized(List<CodeInstruction> list, int index)
+            {
+                int inspected = 0;
+                for (int i = index + 1; i < list.Count && inspected < 6; i++, inspected++)
+                {
+                    CodeInstruction instruction = list[i];
+                    if (instruction.opcode == OpCodes.Nop)
+                    {
+                        continue;
+                    }
+                    if (instruction.opcode == OpCodes.Call
+                        && instruction.operand is MethodInfo next
+                        && next.Name == "get_Initialized"
+                        && next.DeclaringType?.FullName == "Verse.Steam.SteamManager")
+                    {
+                        return true;
+                    }
+                    if (instruction.opcode == OpCodes.Call || instruction.opcode == OpCodes.Callvirt)
+                    {
+                        return false;
+                    }
+                }
+                return false;
             }
         }
     }

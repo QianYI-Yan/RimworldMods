@@ -24,7 +24,7 @@ namespace MoonLightQoL.Patches
             }
 
             List<Gizmo> gizmos = __result == null ? new List<Gizmo>() : __result.ToList();
-            gizmos.Add(StorageResetUtility.CreateResetCommand());
+            gizmos.Add(StorageResetUtility.CreateResetCommand(s));
             __result = gizmos;
         }
     }

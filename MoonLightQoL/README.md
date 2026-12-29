@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与统一「创意工坊发布工作台」、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页（含 QoL 智能睡眠与单格紧凑 Gizmo / 临睡防拖堂）与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.14
+- 模组版本：0.7.15
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -175,6 +175,12 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
 
+### 0.7.15 更新摘要
+
+- **Core / Policies / Storage**：新游戏方案捕获在异步长事件线程仅写加锁待提交缓冲，基线替换与快照写盘统一延后到 `Root.Update` 主线程；快照合并异常直接中止且不抹除基线，活体方案仅参与去重签名不污染写回基线；自动捕获销毁原游戏后失败优先重载目标存档或回退主菜单；`Patch_RenamePolicy` 限定原方案类型、`Patch_SkipUploadDelay` 仅作用于上传确认框；储物重置命令携带 `StorageSettings` 点击时回退补全目标，`StorageGroup` 优先匹配当前选中成员，优先级只在来源等于默认模板时取默认值；策略只读扫描仅遍历实例字段并支持清除旧版错误缓存；Alt+F4 确认长事件期间直接放行并清理遗留弹窗；`SaveSettings` 避开 Scribe 忙期保持脏标记重试，所有反射 `TargetMethod` 补 `Prepare` 判空；设置数值先判 NaN / Infinity 回退默认。
+- **SleepQoL / NBO / YAOPT**：修复 24 小时全睡表窗口对齐与日级键、`WorkStartTick` 遇睡眠段中止、`PredictLoss` 以目标值起算、`ComputeRequiredNow` 按 NBO 有效上限封顶；病床 / 强制卧床豁免冷却与重睡阈值；防拖堂仅拒绝已知长时自动工作且不再无条件回收未知任务；睡眠性能热点前置早退，每日与保存时清理孤儿运行时，排除 Baby / Drafted；NBO 桥接延迟锁定不缓存空类型、面板与关键倍率按需同步最新状态、`Membership` 克隆替换并按字段缓存委托、`setOverflowMethod == null` 判失败；ReplaceStuff 护栏改强类型委托防地图泄漏并随 YaOpt 选项短路，ProjectE 护栏优先检查目标自身格并配对扫描深度，YaOpt 桥接缓存 Mod 检测、无 Mod 时锁定且写回目标缺失时失败返回。
+- **加载顺序**：`About.xml` 补充软 `<loadAfter>`（官方内容与 NBO / YaOpt / ManyCats / ReplaceStuff / ProjectE / 拼音搜索），不增加硬依赖或冲突声明。
+
 ### 0.7.14 更新摘要
 
 - **UiKit / UI P0 修复**：修复 Features 子页签与 `UiSubPageHost` 动画 ID 撞号（宿主迁至无冲突区间）、`WindowUpdate` 非 OnGUI 阶段查询焦点异常、`UiAccordionCard` 帧缓存死锁、`MultilineTextField` 超长滚动后失焦与 IME 丢失、多窗口并发绘制时 Tooltip 通道互相覆盖、`Dialog_UiConfirm` 与 `UiDialogBase` 动画 ID 撞车导致的半透明闪烁、`GetRingTexture` 原生纹理显存泄漏（缓存扩至 64 并先 Destroy）；`UiAnim` 改为按 `Time.frameCount` 幂等推进与清理，输入框退焦改帧末统一处理，滚轮消费延后至 `EndScrollView` 保证内层优先。
@@ -216,7 +222,7 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 
 - 基本信息：`name`、`author`、`packageId`、`url`、`modVersion`、`supportedVersions`（仅 1.7）、`description`
 - 前置依赖：`modDependencies` 声明 Harmony（`brrainz.harmony`，含 `displayName` 与 `steamWorkshopUrl`）
-- 加载顺序：`loadAfter` 声明 `brrainz.harmony`，确保依赖先加载再挂载 Harmony 补丁
+- 加载顺序：`loadAfter` 声明 `brrainz.harmony` 及官方内容与桥接模组（全部为软规则，不声明硬依赖或冲突）
 
 无需声明 DLC、ManyCats Toolbox、Need Bar Overflow、YaOpt、ProjectE 或 ReplaceStuff 硬依赖：方案生成与储物重置只使用本体公共类型与接口，并在运行时读取当前已启用 DLC / 模组的数据；ManyCats / Need Bar Overflow / YaOpt 适配在运行时通过反射按需探测，未安装时静默跳过；系统通知仅在 Windows 启用且为纯进程内原生 WinRT COM 实现，不依赖外部 exe / SDK DLL / 命名管道。
 

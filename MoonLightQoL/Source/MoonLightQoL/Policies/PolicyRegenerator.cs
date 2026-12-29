@@ -949,20 +949,7 @@ namespace MoonLightQoL.Policies
         private static object GetMemberValue(MemberInfo member, object target)
         {
             FieldInfo field = member as FieldInfo;
-            if (field != null)
-            {
-                return field.GetValue(target);
-            }
-            PropertyInfo property = member as PropertyInfo;
-            if (property != null && property.GetIndexParameters().Length == 0)
-            {
-                MethodInfo getter = property.GetGetMethod(true);
-                if (getter != null)
-                {
-                    return getter.Invoke(target, null);
-                }
-            }
-            return null;
+            return field != null ? field.GetValue(target) : null;
         }
 
         private static List<MemberInfo> GetPolicyCarrierMembers(Type type)
@@ -980,23 +967,13 @@ namespace MoonLightQoL.Policies
             {
                 for (Type current = type; current != null && current != typeof(object); current = current.BaseType)
                 {
-                    FieldInfo[] fields = current.GetFields(BindingFlags.Instance | BindingFlags.Static
+                    FieldInfo[] fields = current.GetFields(BindingFlags.Instance
                         | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
                     for (int i = 0; i < fields.Length; i++)
                     {
                         if (MayContainPolicy(fields[i].FieldType))
                         {
                             result.Add(fields[i]);
-                        }
-                    }
-                    PropertyInfo[] properties = current.GetProperties(BindingFlags.Instance | BindingFlags.Static
-                        | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-                    for (int i = 0; i < properties.Length; i++)
-                    {
-                        PropertyInfo property = properties[i];
-                        if (property.GetIndexParameters().Length == 0 && MayContainPolicy(property.PropertyType))
-                        {
-                            result.Add(property);
                         }
                     }
                 }

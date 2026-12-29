@@ -53,9 +53,18 @@ namespace MoonLightQoL.Patches
             return AccessTools.PropertyGetter(typeof(Dialog_Rename<Policy>), "MaxNameLength");
         }
 
-        [HarmonyPostfix]
-        private static void Postfix(ref int __result)
+        private static bool Prepare()
         {
+            return TargetMethod() != null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(object __instance, ref int __result)
+        {
+            if (!(__instance is Dialog_RenamePolicy))
+            {
+                return;
+            }
             if (__result < PolicyRegenerator.MaxPolicyNameLength)
             {
                 __result = PolicyRegenerator.MaxPolicyNameLength;

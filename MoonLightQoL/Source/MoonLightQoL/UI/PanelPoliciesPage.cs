@@ -24,6 +24,7 @@ namespace MoonLightQoL.UI
             float bx = rect.xMax - toolbarTotalWidth;
             if (DrawButton(new Rect(bx, y, 108f, PageTitleHeight), "MLQ.Refresh".Translate(), false, true, 6001))
             {
+                PolicyRegenerator.ClearLegacyFreshErrors();
                 RescanPolicies();
             }
             bx += 116f;

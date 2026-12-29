@@ -385,6 +385,11 @@ namespace MoonLightQoL.Patches
             return AccessTools.Method(typeof(Workshop), "Upload", new[] { typeof(WorkshopUploadable) });
         }
 
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
+        }
+
         private static bool Prefix(WorkshopUploadable item)
         {
             return !WorkshopUpdateLogGuard.ShouldIntercept(item);
@@ -406,6 +411,11 @@ namespace MoonLightQoL.Patches
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(typeof(Workshop), "SetWorkshopItemDataFrom");
+        }
+
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
         }
 
         private static void Postfix(UGCUpdateHandle_t updateHandle, WorkshopItemHook hook, bool creating)
@@ -458,6 +468,11 @@ namespace MoonLightQoL.Patches
             return AccessTools.Method(typeof(Workshop), "OnItemSubmitted", new[] { typeof(SubmitItemUpdateResult_t), typeof(bool) });
         }
 
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
+        }
+
         private static void Postfix(SubmitItemUpdateResult_t result, bool IOFailure)
         {
             Dialog_WorkshopWorkbench workbench = WorkshopUpdateLogGuard.ActiveWorkbench;
@@ -484,6 +499,11 @@ namespace MoonLightQoL.Patches
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(typeof(Workshop), "OnItemCreated", new[] { typeof(CreateItemResult_t), typeof(bool) });
+        }
+
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
         }
 
         private static void Postfix(CreateItemResult_t result, bool IOFailure)

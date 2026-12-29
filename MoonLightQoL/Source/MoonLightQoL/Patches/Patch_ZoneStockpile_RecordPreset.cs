@@ -14,6 +14,11 @@ namespace MoonLightQoL.Patches
             return AccessTools.Constructor(typeof(Zone_Stockpile), new[] { typeof(StorageSettingsPreset), typeof(ZoneManager) });
         }
 
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
+        }
+
         [HarmonyPostfix]
         private static void Postfix(Zone_Stockpile __instance, StorageSettingsPreset preset)
         {

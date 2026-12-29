@@ -40,6 +40,7 @@ namespace MoonLightQoL
             {
                 PolicyRegenerator.ExportBaseline(this);
                 StorageResetUtility.ExportZonePresets(trackedZoneIds, trackedZonePresets);
+                SleepQoLManager.CleanupOrphansOnSaving(this);
             }
 
             Scribe_Collections.Look(ref baselineOutfits, "mlqBaselineOutfits", LookMode.Deep);

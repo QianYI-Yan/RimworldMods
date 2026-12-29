@@ -27,6 +27,12 @@ namespace MoonLightQoL.Patches
             return targetMethod;
         }
 
+        private static bool Prepare()
+        {
+            TargetMethod();
+            return targetMethod != null;
+        }
+
         [HarmonyPriority(Priority.Last)]
         [HarmonyPostfix]
         private static void Postfix(ITab_Storage __instance)

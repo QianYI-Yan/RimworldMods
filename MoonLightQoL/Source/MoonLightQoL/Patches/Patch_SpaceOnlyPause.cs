@@ -12,6 +12,11 @@ namespace MoonLightQoL.Patches
             return AccessTools.Method(typeof(TickManager), "TogglePaused");
         }
 
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
+        }
+
         private static bool Prefix(TickManager __instance)
         {
             if (MoonLightQoLMod.Settings == null || !MoonLightQoLMod.Settings.spaceOnlyPauses)

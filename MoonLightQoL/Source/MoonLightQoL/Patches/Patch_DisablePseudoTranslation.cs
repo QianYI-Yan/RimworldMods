@@ -11,6 +11,11 @@ namespace MoonLightQoL.Patches
             return AccessTools.Method(typeof(Translator), "PseudoTranslated");
         }
 
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
+        }
+
         private static bool Prefix(ref string __result, string original)
         {
             if (MoonLightQoLMod.Settings == null || !MoonLightQoLMod.Settings.disableDevPseudoTranslation)

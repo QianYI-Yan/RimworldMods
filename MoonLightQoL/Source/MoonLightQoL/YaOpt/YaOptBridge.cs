@@ -68,10 +68,15 @@ namespace MoonLightQoL.YaOpt
             }
         }
 
-        public static bool IsProjectEPresent => IsModPresent("natsuki.projecte");
-        public static bool IsReplaceStuffPresent => IsModPresent("memegoddess.replacestuff");
-        public static bool IsNeedBarOverflowPresent => IsModPresent("amch.needbaroverflow");
-        public static bool IsAccelerationTorchPresent => IsAnyRunningModMatching("accelerationtorch", "acceleration torch", "acceleration_torch");
+        private static bool? projectEPresent;
+        private static bool? replaceStuffPresent;
+        private static bool? needBarOverflowPresent;
+        private static bool? accelerationTorchPresent;
+
+        public static bool IsProjectEPresent => projectEPresent ??= IsModPresent("natsuki.projecte");
+        public static bool IsReplaceStuffPresent => replaceStuffPresent ??= IsModPresent("memegoddess.replacestuff");
+        public static bool IsNeedBarOverflowPresent => needBarOverflowPresent ??= IsModPresent("amch.needbaroverflow");
+        public static bool IsAccelerationTorchPresent => accelerationTorchPresent ??= IsAnyRunningModMatching("accelerationtorch", "acceleration torch", "acceleration_torch");
 
         public static bool IsAnyRunningModMatching(params string[] keywords)
         {
@@ -131,6 +136,7 @@ namespace MoonLightQoL.YaOpt
             {
                 if (!IsModPresent(PackageId, true))
                 {
+                    lookupDone = true;
                     return;
                 }
                 modType ??= FindType("YaOpt.YaOptMod");
@@ -359,6 +365,14 @@ namespace MoonLightQoL.YaOpt
             requiresRestart = false;
             EnsureOptionIndex();
             if (!available || string.IsNullOrEmpty(settingId) || !optionsById.TryGetValue(settingId, out OptionInfo info))
+            {
+                return false;
+            }
+            if (writeSettingsMethod == null && modInstance != null)
+            {
+                writeSettingsMethod = modInstance.GetType().GetMethod("WriteSettings", InstanceAny, null, Type.EmptyTypes, null);
+            }
+            if (writeSettingsMethod == null || modInstance == null)
             {
                 return false;
             }

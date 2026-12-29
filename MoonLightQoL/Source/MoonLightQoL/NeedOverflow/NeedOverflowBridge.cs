@@ -115,6 +115,8 @@ namespace MoonLightQoL.NeedOverflow
             private static readonly MethodInfo ReplaceViaRefMethod = typeof(StaticArraySlot).GetMethod(
                 nameof(ReplaceViaRef), BindingFlags.NonPublic | BindingFlags.Static);
 
+            private static readonly Dictionary<FieldInfo, Delegate> GetterCache = new Dictionary<FieldInfo, Delegate>();
+
             public static bool TryReplace(FieldInfo field, Array value)
             {
                 if (field == null || value == null || field.FieldType != value.GetType())
@@ -128,18 +130,22 @@ namespace MoonLightQoL.NeedOverflow
                         field.SetValue(null, value);
                         return true;
                     }
-                    Type getterType = typeof(RefGetter<>).MakeGenericType(field.FieldType);
-                    Module module = field.DeclaringType != null ? field.DeclaringType.Module : typeof(StaticArraySlot).Module;
-                    DynamicMethod getter = new DynamicMethod(
-                        "MLQ_GetStaticFieldRef_" + field.Name,
-                        field.FieldType.MakeByRefType(),
-                        Type.EmptyTypes,
-                        module,
-                        true);
-                    ILGenerator il = getter.GetILGenerator();
-                    il.Emit(OpCodes.Ldsflda, field);
-                    il.Emit(OpCodes.Ret);
-                    Delegate getterDelegate = getter.CreateDelegate(getterType);
+                    if (!GetterCache.TryGetValue(field, out Delegate getterDelegate))
+                    {
+                        Type getterType = typeof(RefGetter<>).MakeGenericType(field.FieldType);
+                        Module module = field.DeclaringType != null ? field.DeclaringType.Module : typeof(StaticArraySlot).Module;
+                        DynamicMethod getter = new DynamicMethod(
+                            "MLQ_GetStaticFieldRef_" + field.Name,
+                            field.FieldType.MakeByRefType(),
+                            Type.EmptyTypes,
+                            module,
+                            true);
+                        ILGenerator il = getter.GetILGenerator();
+                        il.Emit(OpCodes.Ldsflda, field);
+                        il.Emit(OpCodes.Ret);
+                        getterDelegate = getter.CreateDelegate(getterType);
+                        GetterCache[field] = getterDelegate;
+                    }
                     MethodInfo setter = ReplaceViaRefMethod.MakeGenericMethod(field.FieldType);
                     setter.Invoke(null, new object[] { getterDelegate, value });
                     return true;
@@ -174,15 +180,15 @@ namespace MoonLightQoL.NeedOverflow
 
         private static void EnsureLoaded()
         {
-            if (lookupDone)
+            if (lookupDone || available)
             {
                 return;
             }
-            lookupDone = true;
             try
             {
                 if (ModLister.GetActiveModWithIdentifier(PackageId, true) == null)
                 {
+                    lookupDone = true;
                     return;
                 }
                 modType = FindType("NeedBarOverflow.NeedBarOverflow");
@@ -253,6 +259,7 @@ namespace MoonLightQoL.NeedOverflow
                     }
                 }
                 available = overflowField != null || foodStatsField != null || membershipField != null;
+                lookupDone = available;
             }
             catch (Exception ex)
             {
@@ -291,7 +298,10 @@ namespace MoonLightQoL.NeedOverflow
             {
                 found = null;
             }
-            typeCache[fullName] = found;
+            if (found != null)
+            {
+                typeCache[fullName] = found;
+            }
             return found;
         }
 
@@ -303,12 +313,36 @@ namespace MoonLightQoL.NeedOverflow
             }
         }
 
+        private static float lastSnapshotSyncTime = -10f;
+
         public static void EnsureSnapshot()
         {
             if (!IsAvailable || snapshotLoaded)
             {
                 return;
             }
+            ReloadSnapshotFromSource();
+        }
+
+        public static void SyncLatestFromSource(bool force = false)
+        {
+            if (!IsAvailable)
+            {
+                return;
+            }
+            if (snapshotLoaded && dirtyMask != DirtyMask.None)
+            {
+                return;
+            }
+            if (!force && snapshotLoaded && Time.unscaledTime - lastSnapshotSyncTime < 0.5f)
+            {
+                return;
+            }
+            ReloadSnapshotFromSource();
+        }
+
+        private static void ReloadSnapshotFromSource()
+        {
             try
             {
                 workingOverflow.Clear();
@@ -347,6 +381,7 @@ namespace MoonLightQoL.NeedOverflow
                 membershipNames = memberEnumType != null ? Enum.GetNames(memberEnumType) : Array.Empty<string>();
                 disablingTypeNames = disableTypeEnum != null ? Enum.GetNames(disableTypeEnum) : new[] { "Race", "Apparel", "Hediff", "Gene" };
                 snapshotLoaded = true;
+                lastSnapshotSyncTime = Time.unscaledTime;
             }
             catch (Exception ex)
             {
@@ -442,6 +477,10 @@ namespace MoonLightQoL.NeedOverflow
 
         public static float EncodeBoolValue(bool enabled, float level)
         {
+            if (float.IsNaN(level) || float.IsInfinity(level))
+            {
+                level = 0f;
+            }
             level = Mathf.Max(0f, level);
             return enabled ? level : -level - 1f;
         }
@@ -653,6 +692,7 @@ namespace MoonLightQoL.NeedOverflow
             {
                 return need.MaxLevel;
             }
+            SyncLatestFromSource();
             if (adjustedMaxLevelMethod != null)
             {
                 try
@@ -694,6 +734,7 @@ namespace MoonLightQoL.NeedOverflow
 
         private static float GetRestDrainGainMultiplier(int statIndex)
         {
+            SyncLatestFromSource();
             EnsureSnapshot();
             if (workingDrainStats[0] == null || statIndex < 0 || statIndex >= workingDrainStats[0].Length)
             {
@@ -775,18 +816,25 @@ namespace MoonLightQoL.NeedOverflow
             bool ok = true;
             try
             {
-                if ((dirtyMask & DirtyMask.Overflow) != 0 && setOverflowMethod != null)
+                if ((dirtyMask & DirtyMask.Overflow) != 0)
                 {
-                    foreach (KeyValuePair<Type, float> pair in workingOverflow)
+                    if (setOverflowMethod == null)
                     {
-                        try
+                        ok = false;
+                    }
+                    else
+                    {
+                        foreach (KeyValuePair<Type, float> pair in workingOverflow)
                         {
-                            setOverflowMethod.Invoke(null, new object[] { pair.Key, pair.Value });
-                        }
-                        catch (Exception ex)
-                        {
-                            ok = false;
-                            WarnOnce("set-overflow", "Could not set NeedBarOverflow overflow value for " + pair.Key?.Name + ": " + ex.Message);
+                            try
+                            {
+                                setOverflowMethod.Invoke(null, new object[] { pair.Key, pair.Value });
+                            }
+                            catch (Exception ex)
+                            {
+                                ok = false;
+                                WarnOnce("set-overflow", "Could not set NeedBarOverflow overflow value for " + pair.Key?.Name + ": " + ex.Message);
+                            }
                         }
                     }
                 }
@@ -818,11 +866,8 @@ namespace MoonLightQoL.NeedOverflow
 
                 if ((dirtyMask & DirtyMask.Membership) != 0 && membershipField != null && workingMembership != null)
                 {
-                    if (membershipField.GetValue(null) is bool[] target && target.Length == workingMembership.Length)
-                    {
-                        Array.Copy(workingMembership, target, workingMembership.Length);
-                    }
-                    else
+                    bool[] clone = (bool[])workingMembership.Clone();
+                    if (!StaticArraySlot.TryReplace(membershipField, clone))
                     {
                         ok = false;
                     }

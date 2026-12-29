@@ -442,17 +442,17 @@ namespace MoonLightQoL.Storage
             }
 
             StoragePriority priority = StoragePriority.Normal;
-            if (defaults != null)
+            if (defaults != null && ReferenceEquals(source, defaults))
             {
                 priority = defaults.Priority;
             }
-            else if (parentSettings != null)
-            {
-                priority = parentSettings.Priority;
-            }
-            else if (fixedSettings != null)
+            else if (fixedSettings != null && ReferenceEquals(source, fixedSettings))
             {
                 priority = fixedSettings.Priority;
+            }
+            else if (parentSettings != null && ReferenceEquals(source, parentSettings))
+            {
+                priority = parentSettings.Priority;
             }
             if (priority == StoragePriority.Unstored)
             {
@@ -565,7 +565,7 @@ namespace MoonLightQoL.Storage
             return applied > 0 && skipped == 0 && !rollbackFailed;
         }
 
-        public static Command_Action CreateResetCommand()
+        public static Command_Action CreateResetCommand(StorageSettings sourceSettings = null)
         {
             return new Command_Action
             {
@@ -576,7 +576,21 @@ namespace MoonLightQoL.Storage
                 alsoClickIfOtherInGroupClicked = false,
                 action = () =>
                 {
-                    List<StorageResetTarget> currentTargets = GetSelectedTargets();
+                    List<StorageResetTarget> currentTargets = null;
+                    if (sourceSettings != null
+                        && (!TryGetSelectedTargetsForSettings(sourceSettings, out currentTargets)
+                            || currentTargets == null
+                            || currentTargets.Count == 0))
+                    {
+                        StorageResetTarget fallback = CreateOwnerTarget(sourceSettings.owner, sourceSettings);
+                        currentTargets = fallback != null
+                            ? new List<StorageResetTarget> { fallback }
+                            : GetSelectedTargets();
+                    }
+                    if (currentTargets == null)
+                    {
+                        currentTargets = GetSelectedTargets();
+                    }
                     int count = ResetTargets(currentTargets, out int skipped, out int rollbackFailures);
                     if (count > 0)
                     {
@@ -853,6 +867,38 @@ namespace MoonLightQoL.Storage
             }
             if (owner is StorageGroup group)
             {
+                if (group.members != null)
+                {
+                    for (int i = 0; i < group.members.Count; i++)
+                    {
+                        object memberObj = group.members[i] as object;
+                        if (memberObj == null || !IsObjectSelected(memberObj))
+                        {
+                            continue;
+                        }
+                        if (memberObj is Thing selectedThing)
+                        {
+                            ThingDef selectedDef = GetBuildDef(selectedThing);
+                            return new StorageResetTarget
+                            {
+                                Thing = selectedThing,
+                                Parent = owner,
+                                Settings = settings,
+                                BuildDef = selectedDef,
+                                SettingsDef = selectedDef
+                            };
+                        }
+                        if (memberObj is Zone selectedZone)
+                        {
+                            return new StorageResetTarget
+                            {
+                                Zone = selectedZone,
+                                Parent = owner,
+                                Settings = settings
+                            };
+                        }
+                    }
+                }
                 Thing memberThing = FindGroupMemberThing(group);
                 if (memberThing != null)
                 {

@@ -24,8 +24,8 @@ namespace MoonLightQoL.YaOpt
         private static MethodInfo tryGetMethod;
         private static MethodInfo storeMethod;
         private static MethodInfo invalidateMethod;
-        private static MethodInfo isNewThingReplacementMethod;
-        private static readonly object[] newThingArgs = new object[2];
+        private delegate bool IsNewThingReplacementDelegate(Frame frame, out Thing thing);
+        private static IsNewThingReplacementDelegate isNewThingReplacement;
         private static bool reflectionWarned;
 
         public static CompatGuardState State { get; private set; } = CompatGuardState.Inactive;
@@ -56,10 +56,28 @@ namespace MoonLightQoL.YaOpt
                 storeMethod = FindMethod(yaOptFrameCacheType, "Store", 3);
                 invalidateMethod = FindMethod(yaOptFrameCacheType, "Invalidate", 0);
                 Type replacementType = FindType("Replace_Stuff.NewThing.NewThingReplacement");
-                isNewThingReplacementMethod = FindMethod(replacementType, "IsNewThingReplacement", 2);
+                MethodInfo replacementMethod = replacementType?.GetMethod(
+                    "IsNewThingReplacement",
+                    StaticAny,
+                    null,
+                    new[] { typeof(Frame), typeof(Thing).MakeByRefType() },
+                    null);
+                if (replacementMethod != null)
+                {
+                    try
+                    {
+                        isNewThingReplacement = (IsNewThingReplacementDelegate)Delegate.CreateDelegate(
+                            typeof(IsNewThingReplacementDelegate),
+                            replacementMethod);
+                    }
+                    catch (Exception)
+                    {
+                        isNewThingReplacement = null;
+                    }
+                }
                 MethodInfo workToBuildGetter = FindPropertyGetter(typeof(Frame), "WorkToBuild");
                 if (yaOptFrameCacheType == null || tryGetMethod == null || storeMethod == null
-                    || invalidateMethod == null || isNewThingReplacementMethod == null || workToBuildGetter == null)
+                    || invalidateMethod == null || isNewThingReplacement == null || workToBuildGetter == null)
                 {
                     Degrade("ReplaceStuff/YaOpt frame cache hook signatures not found");
                     return;
@@ -280,20 +298,22 @@ namespace MoonLightQoL.YaOpt
             {
                 return false;
             }
+            if (!YaOptBridge.IsOptionEnabled("OptFrameWorkToBuildCache"))
+            {
+                return false;
+            }
             // ReplaceFrame 以及其他模组自定义 Frame 子类都不应复用仅按 def+stuff 索引的缓存。
             if (frame.GetType() != typeof(Frame))
             {
                 return true;
             }
-            if (!frame.Spawned || isNewThingReplacementMethod == null)
+            if (!frame.Spawned || isNewThingReplacement == null)
             {
                 return false;
             }
             try
             {
-                newThingArgs[0] = frame;
-                newThingArgs[1] = null;
-                return (bool)isNewThingReplacementMethod.Invoke(null, newThingArgs);
+                return isNewThingReplacement(frame, out _);
             }
             catch (Exception ex)
             {

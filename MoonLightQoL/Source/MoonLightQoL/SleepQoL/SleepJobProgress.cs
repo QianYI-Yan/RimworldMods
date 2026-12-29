@@ -103,7 +103,7 @@ namespace MoonLightQoL.SleepQoL
             {
                 speed = 1f;
             }
-            int damagePerHit = target.def?.building != null && target.def.building.isNaturalRock ? 80 : 40;
+            int damagePerHit = 80;
             int hits = Mathf.Max(1, Mathf.CeilToInt((float)hp / damagePerHit));
             float ticksPerHit = 100f / speed;
             remainingTicks = Mathf.CeilToInt(hits * ticksPerHit);
@@ -171,10 +171,13 @@ namespace MoonLightQoL.SleepQoL
                 return false;
             }
             float total = 0f;
+            Thing ingredient = null;
+            Thing giver = null;
             try
             {
-                Thing giver = job.GetTarget(TargetIndex.A).Thing;
-                total = job.bill.GetWorkAmount(giver);
+                giver = job.GetTarget(TargetIndex.A).Thing;
+                ingredient = job.GetTarget(TargetIndex.B).Thing;
+                total = job.bill.GetWorkAmount(ingredient);
             }
             catch
             {
@@ -186,8 +189,24 @@ namespace MoonLightQoL.SleepQoL
             }
             float left = hasWorkLeft ? Mathf.Clamp(workLeft, 0f, total) : total;
             progress = 1f - left / total;
-            float speed = WorkSpeed(pawn);
-            remainingTicks = Mathf.CeilToInt(left / speed);
+            float speed = 1f;
+            try
+            {
+                RecipeDef recipe = job.bill.recipe;
+                StatDef workSpeedStat = recipe?.workSpeedStat;
+                speed = workSpeedStat != null
+                    ? Mathf.Max(0.05f, pawn.GetStatValue(workSpeedStat))
+                    : WorkSpeed(pawn);
+                if (giver is Building_WorkTable workTable)
+                {
+                    speed *= Mathf.Max(0.05f, workTable.GetStatValue(StatDefOf.WorkTableWorkSpeedFactor));
+                }
+            }
+            catch
+            {
+                speed = Mathf.Max(0.05f, WorkSpeed(pawn));
+            }
+            remainingTicks = Mathf.CeilToInt(left / Mathf.Max(0.05f, speed));
             return true;
         }
 

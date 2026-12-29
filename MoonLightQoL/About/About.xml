@@ -5,7 +5,7 @@
   <packageId>yintx.deepseek.moonlightqol</packageId>
   <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
   <modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>
-  <modVersion>0.7.14</modVersion>
+  <modVersion>0.7.15</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -32,6 +32,9 @@
 [b]7. YAOPT 兼容（可选）[/b]
 安装并启用 sz.yaopt 后动态显示「YAOPT Compatibility」页（零硬依赖，绝不静默修改 YaOpt 配置）。提供两项低侵入兼容补丁（各自独立开关、签名探测与失败自动降级，不写额外 Tick / IL 改写）：ProjectEConstructionGuard（检测 Natsuki.ProjectE 时收紧 EnergyCondenser 供料可达性并确保单一供料所有权）与 ReplaceStuffFrameCacheGuard（检测 ReplaceStuff 时让特殊 Frame 同时旁路 OptFrameWorkToBuildCache 的读写，找不到稳定挂点时降级并提示手动关闭该选项）。页面下方提供只读冲突诊断与一键复制诊断信息，并对 ProjectE TimeWatch、AccelerationTorch、NeedBarOverflow 的已知冲突给出保守规避项；关闭 YaOpt 选项必须由用户点击并二次确认后写入，并提示 Harmony 项读档生效 / Prepatcher 项需重启游戏。
 
+[b]0.7.15 更新[/b]
+Core / Policies / Storage / SleepQoL / NBO / YAOPT 全量加固：新游戏方案捕获的基线替换与快照写盘统一延后到主线程执行，异步线程仅提交加锁缓冲；快照合并异常中止且绝不抹除基线，活体方案只参与去重不污染存档基线；自动捕获失败时优先重载目标存档或回退主菜单。重命名弹窗补丁限定原版方案类型，上传倒计时跳过仅作用于上传确认框；储物重置点击时兜底补全目标并支持混合储物组；策略只读扫描仅遍历实例字段并支持清除旧版错误缓存；Alt+F4 确认在长事件期间直接放行并清理遗留弹窗；设置保存避开 Scribe 忙期并补空值防护。SleepQoL 修复 24 小时全睡表窗口、按 NBO 有效上限封顶休息目标、病床 / 强制卧床豁免与双相工作起止计算；防拖堂仅拒绝已知长时自动工作、不再无条件回收未知任务；性能热点前置早退并每日 / 保存时清理孤儿运行时。NBO 桥接延迟锁定、按需同步最新设置、数组克隆替换防污染；YAOPT 护栏改强类型委托防地图泄漏、ProjectE 可达性优先检查目标自身格并修正扫描深度、YaOpt 桥接缓存 Mod 检测与只读回退。About 加载顺序补充软 loadAfter（官方内容与桥接模组），不新增硬依赖或冲突声明。
+
 [b]0.7.14 更新[/b]
 集中修复 UiKit 与界面层审计问题：修复 Features 子页签与内容宿主动画 ID 撞号导致切页卡死、手风琴展开动画帧缓存死锁、多行输入框超长滚动后失焦与失去输入法、多窗口同时绘制时 Tooltip 不显示、确认弹窗按钮与开合动画撞号导致的半透明闪烁、圆角描边缓存纹理的显存泄漏；`UiAnim` 改为按 `Time.frameCount` 幂等推进，输入框跨框点击退焦与嵌套滚轮改为延后消费，弹窗动画 ID 步进扩至 64。创意工坊发布工作台仅由成功回调判定完成、烘焙静默超时缩短并可退出、上传失败 / 取消回滚高级选项、静态待提交状态按目标 Mod 校验并统一清理、关闭动画期不再吞点击。修复多个页面动画 ID 撞号、NBO 健康只读区本地化与缓存、多项动态行高与滚动钳制、QoL 滑条落盘节流、ManyCats 删颜色与校验细节、系统通知 WinRT COM 释放 / 队列上限 / 手动同步锁外构建与测试状态代次、AUMID 属性释放与共享 RCW、拼音搜索异常取消永久熔断，并清理 16 个无引用本地化死键。
 
@@ -55,6 +58,18 @@
 [url=https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL]github.com/QianYI-Yan/RimworldMods[/url]</description>
   <loadAfter>
     <li>brrainz.harmony</li>
+    <li>ludeon.rimworld</li>
+    <li>ludeon.rimworld.royalty</li>
+    <li>ludeon.rimworld.ideology</li>
+    <li>ludeon.rimworld.biotech</li>
+    <li>ludeon.rimworld.anomaly</li>
+    <li>ludeon.rimworld.odyssey</li>
+    <li>amch.needbaroverflow</li>
+    <li>sz.yaopt</li>
+    <li>gimmecat.manycats.toolbox.continued</li>
+    <li>memegoddess.replacestuff</li>
+    <li>natsuki.projecte</li>
+    <li>assssssqwww.pinyinsearchfast</li>
   </loadAfter>
   <modDependencies>
     <li>

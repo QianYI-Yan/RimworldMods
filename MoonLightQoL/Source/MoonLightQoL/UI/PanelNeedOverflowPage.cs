@@ -72,7 +72,7 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
-            NeedOverflowBridge.EnsureSnapshot();
+            NeedOverflowBridge.SyncLatestFromSource();
 
             float y = rect.y;
             DrawPageTitleWithInfo(new Rect(rect.x, y, rect.width, PageTitleHeight), "MLQ.NboTitle", "MLQ.NboDetailTip");

@@ -95,6 +95,11 @@ namespace MoonLightQoL.Policies
         private static bool hasPolicyBaseline;
         private static bool baselineFromImportedSnapshot;
         private static bool baselineOriginLegacy;
+        private static readonly object captureLock = new object();
+        private static Dictionary<PolicyCategory, List<PolicyTemplateSource>> pendingCapturedBaseline;
+        private static bool pendingCaptureReady;
+        private static bool pendingCaptureHasBaseline;
+        private static string pendingCaptureError;
 
         private sealed class ReferenceComparer : IEqualityComparer<object>
         {
@@ -122,8 +127,15 @@ namespace MoonLightQoL.Policies
             baselineTemplates.Clear();
             legacyFreshTemplates.Clear();
             legacyFreshErrors.Clear();
-            captureOriginSources.Clear();
-            capturePreExistingRefs.Clear();
+            lock (captureLock)
+            {
+                captureOriginSources.Clear();
+                capturePreExistingRefs.Clear();
+                pendingCapturedBaseline = null;
+                pendingCaptureReady = false;
+                pendingCaptureHasBaseline = false;
+                pendingCaptureError = null;
+            }
             legacyCacheGame = null;
         }
 
@@ -143,7 +155,10 @@ namespace MoonLightQoL.Policies
                 {
                     if (live[i] != null)
                     {
-                        capturePreExistingRefs.Add(live[i]);
+                        lock (captureLock)
+                        {
+                            capturePreExistingRefs.Add(live[i]);
+                        }
                     }
                 }
             }
@@ -151,18 +166,32 @@ namespace MoonLightQoL.Policies
 
         public static void NotifyPolicyCreated(Policy policy)
         {
-            if (!policyCaptureActive || policy == null || captureOriginSources.ContainsKey(policy))
+            if (!policyCaptureActive || policy == null)
             {
                 return;
             }
-            captureOriginSources[policy] = ResolveCallStackModSource() ?? string.Empty;
+            lock (captureLock)
+            {
+                if (!policyCaptureActive || captureOriginSources.ContainsKey(policy))
+                {
+                    return;
+                }
+                captureOriginSources[policy] = ResolveCallStackModSource() ?? string.Empty;
+            }
         }
 
         public static void AbortNewGameCapture()
         {
             policyCaptureActive = false;
-            captureOriginSources.Clear();
-            capturePreExistingRefs.Clear();
+            lock (captureLock)
+            {
+                captureOriginSources.Clear();
+                capturePreExistingRefs.Clear();
+                pendingCapturedBaseline = null;
+                pendingCaptureReady = false;
+                pendingCaptureHasBaseline = false;
+                pendingCaptureError = null;
+            }
         }
 
         public static void CompleteNewGameCapture()
@@ -172,13 +201,22 @@ namespace MoonLightQoL.Policies
                 return;
             }
             policyCaptureActive = false;
-            baselineFromImportedSnapshot = false;
-            baselineOriginLegacy = false;
+            Dictionary<Policy, string> originSnapshot;
+            HashSet<Policy> preExistingSnapshot;
+            lock (captureLock)
+            {
+                originSnapshot = new Dictionary<Policy, string>(captureOriginSources);
+                preExistingSnapshot = new HashSet<Policy>(capturePreExistingRefs);
+                captureOriginSources.Clear();
+                capturePreExistingRefs.Clear();
+            }
+            Dictionary<PolicyCategory, List<PolicyTemplateSource>> captured = null;
+            bool capturedHasBaseline = false;
+            string captureError = null;
             try
             {
+                captured = new Dictionary<PolicyCategory, List<PolicyTemplateSource>>();
                 List<CustomPolicyDefInfo> customDefs = CollectCustomPolicyDefs();
-                Dictionary<PolicyCategory, List<PolicyTemplateSource>> captured =
-                    new Dictionary<PolicyCategory, List<PolicyTemplateSource>>();
                 int total = 0;
                 foreach (PolicyCategory category in OrderedCategories)
                 {
@@ -191,11 +229,11 @@ namespace MoonLightQoL.Policies
                         {
                             continue;
                         }
-                        bool isNew = !capturePreExistingRefs.Contains(policy);
+                        bool isNew = !preExistingSnapshot.Contains(policy);
                         string originSource = null;
                         if (isNew)
                         {
-                            captureOriginSources.TryGetValue(policy, out originSource);
+                            originSnapshot.TryGetValue(policy, out originSource);
                         }
                         string source = ResolveBaselineSource(category, policy, isNew, originSource, customDefs);
                         Policy copy = TryCloneTemplate(category, policy);
@@ -213,30 +251,63 @@ namespace MoonLightQoL.Policies
                     }
                     captured[category] = entries;
                 }
-                baselineTemplates.Clear();
-                if (total > 0)
-                {
-                    foreach (KeyValuePair<PolicyCategory, List<PolicyTemplateSource>> pair in captured)
-                    {
-                        baselineTemplates[pair.Key] = pair.Value;
-                    }
-                    hasPolicyBaseline = true;
-                }
-                else
-                {
-                    hasPolicyBaseline = false;
-                }
+                capturedHasBaseline = total > 0;
             }
             catch (Exception ex)
             {
-                baselineTemplates.Clear();
-                hasPolicyBaseline = false;
-                Log.Warning("[MoonLightQoL] Failed to capture new-game policy baseline; keeping existing data untouched: " + ex.Message);
+                captureError = ex.Message;
+                captured = null;
+                capturedHasBaseline = false;
             }
-            finally
+            // 异步长事件线程只提交结果；baselineTemplates 替换与 Scribe 快照保存统一延后到主线程 Root.Update。
+            lock (captureLock)
             {
-                captureOriginSources.Clear();
-                capturePreExistingRefs.Clear();
+                pendingCapturedBaseline = captured;
+                pendingCaptureHasBaseline = capturedHasBaseline;
+                pendingCaptureError = captureError;
+                pendingCaptureReady = true;
+            }
+        }
+
+        public static void ProcessPendingNewGameCaptureOnMainThread()
+        {
+            Dictionary<PolicyCategory, List<PolicyTemplateSource>> captured;
+            bool hasBaseline;
+            string error;
+            lock (captureLock)
+            {
+                if (!pendingCaptureReady)
+                {
+                    return;
+                }
+                captured = pendingCapturedBaseline;
+                hasBaseline = pendingCaptureHasBaseline;
+                error = pendingCaptureError;
+                pendingCapturedBaseline = null;
+                pendingCaptureHasBaseline = false;
+                pendingCaptureError = null;
+                pendingCaptureReady = false;
+            }
+            if (!string.IsNullOrEmpty(error))
+            {
+                Log.Warning("[MoonLightQoL] Failed to capture new-game policy baseline; keeping existing data untouched: " + error);
+                PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(false, error);
+                return;
+            }
+            baselineFromImportedSnapshot = false;
+            baselineOriginLegacy = false;
+            baselineTemplates.Clear();
+            if (hasBaseline && captured != null)
+            {
+                foreach (KeyValuePair<PolicyCategory, List<PolicyTemplateSource>> pair in captured)
+                {
+                    baselineTemplates[pair.Key] = pair.Value;
+                }
+                hasPolicyBaseline = true;
+            }
+            else
+            {
+                hasPolicyBaseline = false;
             }
             bool snapshotSaved = true;
             string snapshotError = null;
@@ -636,9 +707,13 @@ namespace MoonLightQoL.Policies
                     continue;
                 }
                 Policy copy = TryCloneTemplate(category, entry.Template);
+                if (copy == null)
+                {
+                    throw new InvalidOperationException("Failed to clone baseline template for " + category);
+                }
                 result.Add(new PolicyTemplateSource
                 {
-                    Template = copy ?? entry.Template,
+                    Template = copy,
                     SourceLabel = entry.SourceLabel,
                     Origin = entry.Origin
                 });
@@ -745,6 +820,7 @@ namespace MoonLightQoL.Policies
         private sealed class SnapshotMergePlan
         {
             public PolicySnapshotMergeResult Result;
+            public string Error;
             public readonly Dictionary<PolicyCategory, List<PolicyTemplateSource>> CurrentTemplates =
                 new Dictionary<PolicyCategory, List<PolicyTemplateSource>>();
             public readonly Dictionary<PolicyCategory, List<PolicyTemplateSource>> AddedTemplates =
@@ -758,7 +834,11 @@ namespace MoonLightQoL.Policies
             {
                 return false;
             }
-            result = BuildSnapshotMergePlan(snapshot).Result;
+            if (!TryBuildSnapshotMergePlan(snapshot, out SnapshotMergePlan plan))
+            {
+                return false;
+            }
+            result = plan.Result;
             return true;
         }
 
@@ -769,7 +849,11 @@ namespace MoonLightQoL.Policies
             {
                 return false;
             }
-            SnapshotMergePlan plan = BuildSnapshotMergePlan(snapshot);
+            if (!TryBuildSnapshotMergePlan(snapshot, out SnapshotMergePlan plan))
+            {
+                Log.Warning("[MoonLightQoL] Aborted policy snapshot merge without modifying baseline: " + (plan?.Error ?? "unknown error"));
+                return false;
+            }
             result = plan.Result;
             if (result.AddedCount <= 0)
             {
@@ -828,9 +912,9 @@ namespace MoonLightQoL.Policies
             return true;
         }
 
-        private static SnapshotMergePlan BuildSnapshotMergePlan(PolicyNewGameSnapshot snapshot)
+        private static bool TryBuildSnapshotMergePlan(PolicyNewGameSnapshot snapshot, out SnapshotMergePlan plan)
         {
-            SnapshotMergePlan plan = new SnapshotMergePlan
+            plan = new SnapshotMergePlan
             {
                 Result = new PolicySnapshotMergeResult
                 {
@@ -842,32 +926,25 @@ namespace MoonLightQoL.Policies
             bool useBaseline = HasPolicyBaseline();
             foreach (PolicyCategory category in OrderedCategories)
             {
-                List<PolicyTemplateSource> current = new List<PolicyTemplateSource>();
+                List<PolicyTemplateSource> current;
                 try
                 {
-                    if (useBaseline)
-                    {
-                        current = GetBaselineTemplates(category);
-                        try
-                        {
-                            AppendDiscoveredLiveTemplates(category, customPolicyDefs, componentPolicies, current);
-                        }
-                        catch (Exception ex)
-                        {
-                            Log.Warning("[MoonLightQoL] Failed to discover extra live policies while comparing snapshot for " + category + ": " + ex.Message);
-                        }
-                    }
-                    else
-                    {
-                        current = GenerateLegacyTemplates(category, customPolicyDefs, componentPolicies);
-                    }
+                    current = useBaseline
+                        ? GetBaselineTemplates(category)
+                        : GenerateLegacyTemplates(category, customPolicyDefs, componentPolicies);
                 }
                 catch (Exception ex)
                 {
-                    Log.Warning("[MoonLightQoL] Failed to enumerate current policy templates while comparing snapshot for " + category + ": " + ex.Message);
-                    current = new List<PolicyTemplateSource>();
+                    plan.Error = "Failed to enumerate current policy templates for " + category + ": " + ex.Message;
+                    Log.Warning("[MoonLightQoL] " + plan.Error);
+                    return false;
                 }
-                List<PolicyTemplateSource> currentClones = CloneTemplateSources(category, current);
+                if (!TryCloneTemplateSourcesStrict(category, current, out List<PolicyTemplateSource> currentClones, out string cloneError))
+                {
+                    plan.Error = "Failed to clone current policy templates for " + category + ": " + cloneError;
+                    Log.Warning("[MoonLightQoL] " + plan.Error);
+                    return false;
+                }
                 plan.CurrentTemplates[category] = currentClones;
                 HashSet<string> signatures = new HashSet<string>(StringComparer.Ordinal);
                 for (int i = 0; i < currentClones.Count; i++)
@@ -876,6 +953,32 @@ namespace MoonLightQoL.Policies
                     if (!string.IsNullOrEmpty(signature))
                     {
                         signatures.Add(signature);
+                    }
+                }
+                if (useBaseline)
+                {
+                    List<PolicyTemplateSource> discovered = new List<PolicyTemplateSource>();
+                    try
+                    {
+                        AppendDiscoveredLiveTemplates(category, customPolicyDefs, componentPolicies, discovered);
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warning("[MoonLightQoL] Failed to discover extra live policies while comparing snapshot for " + category + ": " + ex.Message);
+                    }
+                    // SaveExisting 仅参与去重签名，不并入写回存档基线的 mergedBaseline。
+                    for (int i = 0; i < discovered.Count; i++)
+                    {
+                        PolicyTemplateSource entry = discovered[i];
+                        if (entry == null || entry.Template == null)
+                        {
+                            continue;
+                        }
+                        string signature = ComputePolicySignature(category, entry.Template);
+                        if (!string.IsNullOrEmpty(signature))
+                        {
+                            signatures.Add(signature);
+                        }
                     }
                 }
                 List<PolicyTemplateSource> snapshotEntries = BuildSnapshotEntries(category, snapshot);
@@ -899,15 +1002,20 @@ namespace MoonLightQoL.Policies
                 }
                 plan.AddedTemplates[category] = additions;
             }
-            return plan;
+            return true;
         }
 
-        private static List<PolicyTemplateSource> CloneTemplateSources(PolicyCategory category, List<PolicyTemplateSource> sources)
+        private static bool TryCloneTemplateSourcesStrict(
+            PolicyCategory category,
+            List<PolicyTemplateSource> sources,
+            out List<PolicyTemplateSource> result,
+            out string error)
         {
-            List<PolicyTemplateSource> result = new List<PolicyTemplateSource>();
+            result = new List<PolicyTemplateSource>();
+            error = null;
             if (sources == null)
             {
-                return result;
+                return true;
             }
             for (int i = 0; i < sources.Count; i++)
             {
@@ -919,7 +1027,8 @@ namespace MoonLightQoL.Policies
                 Policy copy = TryCloneTemplate(category, entry.Template);
                 if (copy == null)
                 {
-                    continue;
+                    error = "clone failed for entry " + i;
+                    return false;
                 }
                 result.Add(new PolicyTemplateSource
                 {
@@ -928,7 +1037,7 @@ namespace MoonLightQoL.Policies
                     Origin = entry.Origin
                 });
             }
-            return result;
+            return true;
         }
 
         private static List<PolicyTemplateSource> BuildSnapshotEntries(PolicyCategory category, PolicyNewGameSnapshot snapshot)
@@ -1289,6 +1398,11 @@ namespace MoonLightQoL.Policies
         private static string GetNewGameSnapshotFilePath(string environmentHash)
         {
             return Path.Combine(GenFilePaths.ConfigFolderPath, "MoonLightQoL_NewGameSnapshot_" + environmentHash + ".xml");
+        }
+
+        public static void ClearLegacyFreshErrors()
+        {
+            legacyFreshErrors.Clear();
         }
 
         private static void ClearLegacyCacheIfGameChanged()

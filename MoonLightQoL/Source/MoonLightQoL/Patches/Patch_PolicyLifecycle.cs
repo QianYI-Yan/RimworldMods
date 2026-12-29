@@ -103,13 +103,18 @@ namespace MoonLightQoL.Patches
         [HarmonyPrefix]
         private static void Prefix(string fileName, out SaveFileProbe __state)
         {
+            if (IsAutosave(fileName))
+            {
+                __state = null;
+                return;
+            }
             __state = Capture(fileName);
         }
 
         [HarmonyPostfix]
         private static void Postfix(string fileName, SaveFileProbe __state)
         {
-            if (string.IsNullOrEmpty(fileName))
+            if (IsAutosave(fileName))
             {
                 return;
             }
@@ -121,6 +126,12 @@ namespace MoonLightQoL.Patches
                 return;
             }
             PolicySnapshotWorkflow.NotifySaveWritten(fileName);
+        }
+
+        private static bool IsAutosave(string fileName)
+        {
+            return !string.IsNullOrEmpty(fileName)
+                && fileName.StartsWith("Autosave-", StringComparison.OrdinalIgnoreCase);
         }
 
         private static SaveFileProbe Capture(string fileName)

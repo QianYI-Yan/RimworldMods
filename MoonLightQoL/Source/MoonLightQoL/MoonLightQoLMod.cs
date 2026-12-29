@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using MoonLightQoL.ManyCats;
@@ -110,8 +111,21 @@ namespace MoonLightQoL
 
         public void SaveSettings()
         {
-            WriteSettings();
-            settingsDirty = false;
+            if (Scribe.mode != LoadSaveMode.Inactive)
+            {
+                settingsDirty = true;
+                return;
+            }
+            try
+            {
+                WriteSettings();
+                settingsDirty = false;
+            }
+            catch (Exception ex)
+            {
+                settingsDirty = true;
+                Log.Warning("[MoonLightQoL] Failed to save mod settings; will retry later: " + ex.Message);
+            }
         }
 
         public void SaveSettingsIfDirty()
@@ -207,9 +221,10 @@ namespace MoonLightQoL
             {
                 return;
             }
-            foreach (Window window in Find.WindowStack.Windows)
+            List<Window> windows = new List<Window>(Find.WindowStack.Windows);
+            for (int i = 0; i < windows.Count; i++)
             {
-                window?.Notify_ResolutionChanged();
+                windows[i]?.Notify_ResolutionChanged();
             }
         }
     }

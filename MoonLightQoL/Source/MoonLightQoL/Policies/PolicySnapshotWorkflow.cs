@@ -35,6 +35,9 @@ namespace MoonLightQoL.Policies
         private static volatile string activeCaptureId = string.Empty;
         private static volatile bool captureIdeoDegraded;
         private static volatile string captureIdeoDegradeReason;
+        private static volatile bool disposedOriginalGame;
+        private static volatile bool pendingOriginalGameRecovery;
+        private static volatile string pendingRecoveryTarget = string.Empty;
 
         public static string LastKnownSaveFileName => lastKnownSaveFileName ?? string.Empty;
 
@@ -146,6 +149,9 @@ namespace MoonLightQoL.Policies
             activeCaptureId = Guid.NewGuid().ToString("N");
             captureIdeoDegraded = false;
             captureIdeoDegradeReason = null;
+            disposedOriginalGame = false;
+            pendingOriginalGameRecovery = false;
+            pendingRecoveryTarget = string.Empty;
             state = WorkflowState.WaitingForCapture;
             Log.Message("[MoonLightQoL] Auto new-game policy capture started; target save=" + targetSaveFileName);
             // 同步长事件在主线程执行（LongEventsUpdate），避免在 OnGUI 中销毁旧游戏或从后台线程调用 Unity API。
@@ -179,6 +185,7 @@ namespace MoonLightQoL.Policies
                     {
                         Current.Game.Dispose();
                     }
+                    disposedOriginalGame = true;
                 }
                 catch (Exception ex)
                 {
@@ -453,11 +460,23 @@ namespace MoonLightQoL.Policies
 
         public static void OnRootUpdate()
         {
+            PolicyRegenerator.ProcessPendingNewGameCaptureOnMainThread();
             Tick();
         }
 
         public static void Tick()
         {
+            if (pendingOriginalGameRecovery)
+            {
+                if (!LongEventHandler.AnyEventNowOrWaiting)
+                {
+                    pendingOriginalGameRecovery = false;
+                    string target = pendingRecoveryTarget;
+                    pendingRecoveryTarget = string.Empty;
+                    RecoverOriginalGame(target);
+                }
+                return;
+            }
             if (state == WorkflowState.Idle)
             {
                 return;
@@ -524,6 +543,7 @@ namespace MoonLightQoL.Policies
                 catch (Exception ex)
                 {
                     Fail("Failed to load target save after policy capture: " + ex);
+                    return;
                 }
                 return;
             }
@@ -539,6 +559,30 @@ namespace MoonLightQoL.Policies
                 {
                     Fail("Timed out returning to target save after policy capture; staying in the new game.");
                 }
+            }
+        }
+
+        private static void RecoverOriginalGame(string targetSave)
+        {
+            if (!string.IsNullOrEmpty(targetSave) && HasSavedGame(targetSave))
+            {
+                try
+                {
+                    GameDataSaveLoader.LoadGame(targetSave);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning("[MoonLightQoL] Failed to reload original save during capture recovery: " + ex.Message);
+                }
+            }
+            try
+            {
+                GenScene.GoToMainMenu();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MoonLightQoL] Failed to return to main menu during capture recovery: " + ex.Message);
             }
         }
 
@@ -677,8 +721,22 @@ namespace MoonLightQoL.Policies
         private static void Fail(string message)
         {
             bool shouldNotify = state != WorkflowState.Idle;
+            bool needRecovery = disposedOriginalGame;
+            string recoveryTarget = targetSaveFileName;
             Reset();
             Log.Warning("[MoonLightQoL] " + message);
+            if (needRecovery)
+            {
+                if (LongEventHandler.AnyEventNowOrWaiting)
+                {
+                    pendingOriginalGameRecovery = true;
+                    pendingRecoveryTarget = recoveryTarget ?? string.Empty;
+                }
+                else
+                {
+                    RecoverOriginalGame(recoveryTarget);
+                }
+            }
             if (shouldNotify)
             {
                 try
@@ -709,6 +767,9 @@ namespace MoonLightQoL.Policies
             activeCaptureId = string.Empty;
             captureIdeoDegraded = false;
             captureIdeoDegradeReason = null;
+            disposedOriginalGame = false;
+            pendingOriginalGameRecovery = false;
+            pendingRecoveryTarget = string.Empty;
         }
     }
 }

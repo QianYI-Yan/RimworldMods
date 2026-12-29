@@ -11,6 +11,7 @@ namespace MoonLightQoL.Patches
     {
         private const string PanelIconPath = "UI/Commands/MLQ_OpenPanelIcon";
         private static Texture2D panelIcon;
+        private static bool panelIconLoaded;
 
         [HarmonyPriority(Priority.Last)]
         [HarmonyPostfix]
@@ -34,8 +35,9 @@ namespace MoonLightQoL.Patches
 
         private static Texture2D ResolvePanelIcon()
         {
-            if (panelIcon == null)
+            if (!panelIconLoaded)
             {
+                panelIconLoaded = true;
                 panelIcon = ContentFinder<Texture2D>.Get(PanelIconPath, false);
             }
             return panelIcon;

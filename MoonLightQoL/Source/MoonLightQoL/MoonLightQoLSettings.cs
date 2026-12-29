@@ -184,6 +184,15 @@ namespace MoonLightQoL
             }
         }
 
+        private static float SafeClampSetting(float value, float min, float max, float fallback)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value))
+            {
+                return fallback;
+            }
+            return Mathf.Clamp(value, min, max);
+        }
+
         public override void ExposeData()
         {
             Scribe_Values.Look(ref enableStorageResetGizmo, "enableStorageResetGizmo", true);
@@ -206,9 +215,9 @@ namespace MoonLightQoL
             Scribe_Values.Look(ref sleepQolShowCompactGizmo, "sleepQolShowCompactGizmo", true);
             Scribe_Values.Look(ref sleepQolAntiProcrastination, "sleepQolAntiProcrastination", false);
             Scribe_Values.Look(ref sleepQolMaxOvertimeHours, "sleepQolMaxOvertimeHours", 0f);
-            sleepQolDefaultSleepTarget = Mathf.Clamp(sleepQolDefaultSleepTarget, 0f, 2f);
-            sleepQolHysteresis = Mathf.Clamp(sleepQolHysteresis, 0.05f, 0.35f);
-            sleepQolMaxOvertimeHours = Mathf.Clamp(sleepQolMaxOvertimeHours, 0f, 8f);
+            sleepQolDefaultSleepTarget = SafeClampSetting(sleepQolDefaultSleepTarget, 0f, 2f, 1f);
+            sleepQolHysteresis = SafeClampSetting(sleepQolHysteresis, 0.05f, 0.35f, 0.15f);
+            sleepQolMaxOvertimeHours = SafeClampSetting(sleepQolMaxOvertimeHours, 0f, 8f, 0f);
             Scribe_Values.Look(ref enableWindowsNotifications, "enableWindowsNotifications", false);
             Scribe_Values.Look(ref notifyOnlyWhenUnfocused, "notifyOnlyWhenUnfocused", true);
             Scribe_Values.Look(ref enableLetterPush, "enableLetterPush", true);
