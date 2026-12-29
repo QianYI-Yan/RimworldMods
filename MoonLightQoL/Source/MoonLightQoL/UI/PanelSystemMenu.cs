@@ -227,20 +227,7 @@ namespace MoonLightQoL.UI
             UiTheme.GlobalAlpha = previousGlobalAlpha * eased;
             try
             {
-                Color shadow = T.MenuShadow;
-                UiDrawPrimitives.DrawRoundedRect(
-                    new Rect(panelRect.x, panelRect.y + 3f, panelRect.width, panelRect.height),
-                    shadow,
-                    T.MenuCornerRadius);
-                if (T.MenuBorderThickness > 0.01f && T.MenuBorder.a > 0.004f)
-                {
-                    UiDrawPrimitives.DrawRoundedRectOutline(panelRect, T.MenuBorder, T.MenuCornerRadius, T.MenuBorderThickness, T.MenuBackground);
-                }
-                else
-                {
-                    UiDrawPrimitives.DrawRoundedRect(panelRect, T.MenuBackground, T.MenuCornerRadius);
-                }
-
+                UiMenuVisuals.DrawPanelSurface(panelRect);
                 float y = panelRect.y + T.MenuPaddingY;
                 if (DrawMenuItem(
                     panelRect,
@@ -298,14 +285,7 @@ namespace MoonLightQoL.UI
                     return;
                 }
 
-                float sepHeight = T.MenuSeparatorHeight;
-                Rect separator = new Rect(
-                    Mathf.Round(panelRect.x + 12f),
-                    Mathf.Round(y + sepHeight * 0.5f),
-                    Mathf.Max(1f, Mathf.Round(panelRect.width - 24f)),
-                    1f);
-                UiDrawPrimitives.DrawRoundedRect(separator, T.MenuSeparator, 0f);
-                y += sepHeight;
+                UiMenuVisuals.DrawSeparator(panelRect, ref y);
 
                 if (DrawMenuItem(
                     panelRect,
@@ -341,43 +321,18 @@ namespace MoonLightQoL.UI
             bool hovered = enabled && interactive && Mouse.IsOver(itemRect);
             float hover = UiAnim.State(930000 + (int)action, hovered, 24f);
             float pressed = UiAnim.State(931000 + (int)action, hovered && Input.GetMouseButton(0), 32f);
-            if (hover > 0.005f || pressed > 0.005f)
+            UiMenuItem item = new UiMenuItem
             {
-                Color hoverFill = T.MenuHoverFill;
-                if (pressed > 0.005f)
-                {
-                    hoverFill = Color.Lerp(hoverFill, Color.black, pressed * 0.18f);
-                }
-                hoverFill.a *= Mathf.Max(hover, pressed);
-                float itemRadius = Mathf.Max(0f, T.MenuCornerRadius - 2f);
-                UiDrawPrimitives.DrawRoundedRect(itemRect, hoverFill, itemRadius);
-            }
-            Color textColor = enabled ? Color.Lerp(T.MenuText, T.MenuHoverText, hover) : T.MenuDisabledText;
-            if (glyph != null)
-            {
-                Rect iconRect = new Rect(
-                    Mathf.Round(itemRect.x + 10f),
-                    Mathf.Round(itemRect.center.y - 8f),
-                    16f,
-                    16f);
-                UiDrawPrimitives.DrawGlyph(iconRect, glyph, textColor);
-            }
-            float shortcutReserve = string.IsNullOrEmpty(shortcut) ? 44f : 90f;
-            UiText.DrawLabel(
-                new Rect(itemRect.x + 36f, itemRect.y, Mathf.Max(20f, itemRect.width - shortcutReserve), itemRect.height),
-                label,
-                textColor,
-                TextAnchor.MiddleLeft,
-                GameFont.Small);
-            if (!string.IsNullOrEmpty(shortcut))
-            {
-                UiText.DrawLabel(
-                    new Rect(itemRect.xMax - 78f, itemRect.y, 68f, itemRect.height),
-                    shortcut,
-                    UiAnim.WithAlphaMul(textColor, 0.72f),
-                    TextAnchor.MiddleRight,
-                    GameFont.Small);
-            }
+                Label = label,
+                Icon = glyph,
+                Enabled = enabled,
+                ReserveIconSpace = true,
+                RightText = shortcut,
+                RightFont = GameFont.Small,
+                RightReserve = 90f,
+                RightTextWidth = 68f
+            };
+            UiMenuVisuals.DrawMenuItem(itemRect, item, hover, pressed);
             y += itemHeight;
             if (enabled && interactive && Widgets.ButtonInvisible(itemRect))
             {

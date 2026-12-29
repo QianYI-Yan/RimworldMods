@@ -73,23 +73,27 @@ namespace MoonLightQoL.SleepQoL
             float cellRadius = Mathf.Max(0f, tokens.ButtonCornerRadiusSmall);
             bool interacted = false;
             bool anyHover = false;
-            int animBase = 820000 + (Mathf.Abs(pawn.thingIDNumber) % 4000) * 8;
+            int animBase = 820000 + (Mathf.Abs(pawn.thingIDNumber) % 2000) * 16;
             for (int i = 0; i < cells.Length; i++)
             {
                 Rect cell = cells[i];
                 bool hovered = Mouse.IsOver(cell);
                 anyHover |= hovered;
-                float hover = UiAnim.State(animBase + i * 2, hovered, 22f);
-                Color fill = active[i] ? tokens.SecondaryContainer : tokens.ControlFill;
-                Color border = active[i] ? tokens.Primary : tokens.OutlineVariant;
+                float hover = UiAnim.State(animBase + i * 3, hovered, 22f);
+                float activeT = UiAnim.State(animBase + i * 3 + 1, active[i], 18f);
+                float pressed = UiAnim.State(animBase + i * 3 + 2, hovered && Input.GetMouseButton(0), 32f);
+                Color fill = Color.Lerp(tokens.ControlFill, tokens.SecondaryContainer, activeT);
+                Color border = Color.Lerp(tokens.OutlineVariant, tokens.Primary, activeT);
                 UiWidgets.DrawRoundedRectOutline(cell, border, cellRadius, 1f, fill);
-                if (hover > 0.005f)
+                float stateStrength = Mathf.Max(hover, pressed);
+                if (stateStrength > 0.005f)
                 {
-                    Color hoverFill = tokens.HoverStateLayer;
-                    hoverFill.a *= hover;
-                    UiWidgets.DrawRoundedRect(cell.ContractedBy(1f), hoverFill, Mathf.Max(0f, cellRadius - 1f));
+                    Color stateFill = Color.Lerp(tokens.HoverStateLayer, tokens.PressedStateLayer, pressed);
+                    stateFill.a *= stateStrength;
+                    UiWidgets.DrawRoundedRect(cell.ContractedBy(1f), stateFill, Mathf.Max(0f, cellRadius - 1f));
                 }
-                Color textColor = active[i] ? tokens.OnSecondaryContainer : tokens.OnSurfaceVariant;
+                Color textColor = Color.Lerp(tokens.OnSurfaceVariant, tokens.OnSecondaryContainer, activeT);
+                Color valueColor = Color.Lerp(tokens.OnSurfaceVariant, tokens.Primary, activeT);
                 UiText.DrawLabel(
                     new Rect(cell.x + 1f, cell.y + 2f, cell.width - 2f, 16f),
                     labels[i],
@@ -99,10 +103,10 @@ namespace MoonLightQoL.SleepQoL
                 UiText.DrawLabel(
                     new Rect(cell.x + 1f, cell.yMax - 18f, cell.width - 2f, 16f),
                     values[i],
-                    active[i] ? tokens.Primary : tokens.OnSurfaceVariant,
+                    valueColor,
                     TextAnchor.LowerCenter,
                     GameFont.Tiny);
-                TooltipHandler.TipRegion(cell, tips[i]);
+                UiTooltip.RegisterOverlay(cell, tips[i]);
 
                 bool rightClicked = Event.current != null
                     && Event.current.type == EventType.MouseDown

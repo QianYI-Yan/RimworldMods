@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using MoonLightQoL.UiKit.Core;
 using UnityEngine;
@@ -12,25 +14,233 @@ namespace MoonLightQoL.UI
         private const float QolRowGap = 8f;
         private const float QolSectionGap = 12f;
 
+        private const int QolRowHeader = 0;
+        private const int QolRowSmart = 1;
+        private const int QolRowDefaultTarget = 2;
+        private const int QolRowHysteresis = 3;
+        private const int QolRowShowGizmo = 4;
+        private const int QolRowAntiProcrastination = 5;
+        private const int QolRowMaxOvertime = 6;
+        private const int QolRowNote = 7;
+
         private Vector2 nboQolScrollPosition;
+        private readonly UiFlowLayout nboQolFlow = new UiFlowLayout(78470, 15f);
+        private readonly List<UiFlowItem> nboQolFlowItems = new List<UiFlowItem>();
+        private readonly List<int> nboQolRowIds = new List<int>();
+        private readonly float[] nboQolSlotWidths = new float[2];
 
         private void DrawNboQolPage(Rect body)
         {
-            UiWidgets.DrawCard(body, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(body, UiTheme.SurfaceContainer);
             Rect viewRect = body.ContractedBy(14f);
             if (viewRect.width <= 40f || viewRect.height <= 20f)
             {
                 return;
             }
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            bool antiProcrastination = settings != null && settings.sleepQolAntiProcrastination;
+            float overtimeReveal = UiAnim.Reveal(78465, antiProcrastination, 18f, 22f);
+            float overtimeEased = UiAnim.EaseOutCubic(overtimeReveal);
+
             float contentWidth = Mathf.Max(100f, viewRect.width - ScrollbarReserve);
-            float contentHeight = MeasureNboQolContent(contentWidth);
+            int columns = contentWidth >= 860f ? 2 : 1;
+            UiFlowLayout.ComputeColumns(contentWidth, columns, QolRowGap, null, null, nboQolSlotWidths);
+            float cardWidth = nboQolSlotWidths[0];
+
+            string headerDesc = "MLQ.NboQolDesc".Translate();
+            float headerHeight = 28f + UiText.CalcCaptionHeight(headerDesc, contentWidth) + QolSectionGap;
+            float overtimeFullHeight = MeasureQolSliderRow("MLQ.NboQolMaxOvertime", "MLQ.NboQolMaxOvertimeDesc", cardWidth);
+            float noteHeight = MeasureQolNoteRow("MLQ.NboQolGizmoNote", contentWidth);
+
+            nboQolFlowItems.Clear();
+            nboQolRowIds.Clear();
+            AddQolFlowItem(QolRowHeader, headerHeight, fullWidth: true);
+            AddQolFlowItem(QolRowSmart, MeasureQolToggleRow("MLQ.NboQolSmartSchedule", "MLQ.NboQolSmartScheduleDesc", cardWidth));
+            AddQolFlowItem(QolRowDefaultTarget, MeasureQolSliderRow("MLQ.NboQolDefaultSleepTarget", "MLQ.NboQolDefaultSleepTargetDesc", cardWidth));
+            AddQolFlowItem(QolRowHysteresis, MeasureQolSliderRow("MLQ.NboQolHysteresis", "MLQ.NboQolHysteresisDesc", cardWidth));
+            AddQolFlowItem(QolRowShowGizmo, MeasureQolToggleRow("MLQ.NboQolShowGizmo", "MLQ.NboQolShowGizmoDesc", cardWidth));
+            AddQolFlowItem(QolRowAntiProcrastination, MeasureQolToggleRow("MLQ.NboQolAntiProcrastination", "MLQ.NboQolAntiProcrastinationDesc", cardWidth));
+            if (overtimeReveal > 0.002f)
+            {
+                AddQolFlowItem(QolRowMaxOvertime, Mathf.Max(0f, overtimeFullHeight * overtimeEased));
+            }
+            AddQolFlowItem(QolRowNote, noteHeight, fullWidth: true);
+
+            nboQolFlow.Update(contentWidth, columns, nboQolFlowItems, QolRowGap);
+            float contentHeight = Mathf.Max(1f, nboQolFlow.EffectiveHeight) + 4f;
+            float maxScroll = Mathf.Max(0f, contentHeight - viewRect.height);
             nboQolScrollPosition.x = 0f;
-            nboQolScrollPosition.y = Mathf.Clamp(nboQolScrollPosition.y, 0f, Mathf.Max(0f, contentHeight - viewRect.height));
-            Rect contentRect = new Rect(0f, 0f, contentWidth, Mathf.Max(contentHeight, viewRect.height));
+            nboQolScrollPosition.y = Mathf.Clamp(nboQolScrollPosition.y, 0f, maxScroll);
+
+            Rect contentRect = new Rect(0f, 0f, contentWidth, contentHeight);
             UiWidgets.BeginScrollView(viewRect, ref nboQolScrollPosition, contentRect, 78400);
             try
             {
-                DrawNboQolContent(new Rect(0f, 0f, contentWidth, contentHeight));
+                for (int i = 0; i < nboQolRowIds.Count; i++)
+                {
+                    int rowId = nboQolRowIds[i];
+                    Rect drawRect = nboQolFlow.DrawRect(i);
+                    Rect targetRect = nboQolFlow.TargetRect(i);
+                    Rect local = UiFlowLayout.LocalContentRect(targetRect);
+                    bool newToggle = false;
+                    float newSlider = 0f;
+                    bool changedToggle = false;
+                    bool changedSlider = false;
+                    GUI.BeginGroup(drawRect);
+                    try
+                    {
+                        switch (rowId)
+                        {
+                            case QolRowHeader:
+                                DrawQolHeaderContent(local, headerDesc);
+                                break;
+                            case QolRowSmart:
+                                changedToggle = true;
+                                DrawQolToggleRowContent(
+                                    local,
+                                    "MLQ.NboQolSmartSchedule",
+                                    "MLQ.NboQolSmartScheduleDesc",
+                                    settings == null || settings.sleepQolSmartSchedule,
+                                    78410,
+                                    out newToggle);
+                                break;
+                            case QolRowDefaultTarget:
+                                changedSlider = true;
+                                DrawQolSliderRowContent(
+                                    local,
+                                    "MLQ.NboQolDefaultSleepTarget",
+                                    "MLQ.NboQolDefaultSleepTargetDesc",
+                                    Mathf.Clamp(settings != null ? settings.sleepQolDefaultSleepTarget : 1f, 0f, 2f),
+                                    0f,
+                                    2f,
+                                    0.05f,
+                                    true,
+                                    78420,
+                                    out newSlider);
+                                break;
+                            case QolRowHysteresis:
+                                changedSlider = true;
+                                DrawQolSliderRowContent(
+                                    local,
+                                    "MLQ.NboQolHysteresis",
+                                    "MLQ.NboQolHysteresisDesc",
+                                    Mathf.Clamp(settings != null ? settings.sleepQolHysteresis : 0.15f, 0.05f, 0.35f),
+                                    0.05f,
+                                    0.35f,
+                                    0.01f,
+                                    true,
+                                    78430,
+                                    out newSlider);
+                                break;
+                            case QolRowShowGizmo:
+                                changedToggle = true;
+                                DrawQolToggleRowContent(
+                                    local,
+                                    "MLQ.NboQolShowGizmo",
+                                    "MLQ.NboQolShowGizmoDesc",
+                                    settings == null || settings.sleepQolShowCompactGizmo,
+                                    78440,
+                                    out newToggle);
+                                break;
+                            case QolRowAntiProcrastination:
+                                changedToggle = true;
+                                DrawQolToggleRowContent(
+                                    local,
+                                    "MLQ.NboQolAntiProcrastination",
+                                    "MLQ.NboQolAntiProcrastinationDesc",
+                                    settings != null && settings.sleepQolAntiProcrastination,
+                                    78450,
+                                    out newToggle);
+                                break;
+                            case QolRowMaxOvertime:
+                                changedSlider = true;
+                                DrawQolSliderRowContent(
+                                    new Rect(0f, 0f, targetRect.width, overtimeFullHeight),
+                                    "MLQ.NboQolMaxOvertime",
+                                    "MLQ.NboQolMaxOvertimeDesc",
+                                    Mathf.Clamp(settings != null ? settings.sleepQolMaxOvertimeHours : 0f, 0f, 8f),
+                                    0f,
+                                    8f,
+                                    0.5f,
+                                    false,
+                                    78460,
+                                    out newSlider);
+                                break;
+                            case QolRowNote:
+                                DrawQolNoteContent(local, "MLQ.NboQolGizmoNote");
+                                break;
+                        }
+                    }
+                    finally
+                    {
+                        GUI.EndGroup();
+                    }
+
+                    if (rowId == QolRowHeader)
+                    {
+                        UiTooltip.Register(drawRect, headerDesc);
+                    }
+                    else if (rowId == QolRowNote)
+                    {
+                        UiTooltip.Register(drawRect, "MLQ.NboQolGizmoNote".Translate());
+                    }
+                    else
+                    {
+                        string tip = rowId == QolRowMaxOvertime
+                            ? "MLQ.NboQolMaxOvertimeDesc".Translate()
+                            : rowId == QolRowAntiProcrastination
+                                ? "MLQ.NboQolAntiProcrastinationDesc".Translate()
+                                : rowId == QolRowShowGizmo
+                                    ? "MLQ.NboQolShowGizmoDesc".Translate()
+                                    : rowId == QolRowHysteresis
+                                        ? "MLQ.NboQolHysteresisDesc".Translate()
+                                        : rowId == QolRowDefaultTarget
+                                            ? "MLQ.NboQolDefaultSleepTargetDesc".Translate()
+                                            : "MLQ.NboQolSmartScheduleDesc".Translate();
+                        UiTooltip.Register(drawRect, tip);
+                    }
+
+                    if (settings == null)
+                    {
+                        continue;
+                    }
+                    if (changedToggle)
+                    {
+                        if (rowId == QolRowSmart && newToggle != settings.sleepQolSmartSchedule)
+                        {
+                            settings.sleepQolSmartSchedule = newToggle;
+                            SaveQolSettings();
+                        }
+                        else if (rowId == QolRowShowGizmo && newToggle != settings.sleepQolShowCompactGizmo)
+                        {
+                            settings.sleepQolShowCompactGizmo = newToggle;
+                            SaveQolSettings();
+                        }
+                        else if (rowId == QolRowAntiProcrastination && newToggle != settings.sleepQolAntiProcrastination)
+                        {
+                            settings.sleepQolAntiProcrastination = newToggle;
+                            SaveQolSettings();
+                        }
+                    }
+                    else if (changedSlider)
+                    {
+                        if (rowId == QolRowDefaultTarget && Mathf.Abs(newSlider - settings.sleepQolDefaultSleepTarget) > 0.0001f)
+                        {
+                            settings.sleepQolDefaultSleepTarget = Mathf.Round(newSlider * 20f) / 20f;
+                            SaveQolSettings();
+                        }
+                        else if (rowId == QolRowHysteresis && Mathf.Abs(newSlider - settings.sleepQolHysteresis) > 0.0001f)
+                        {
+                            settings.sleepQolHysteresis = Mathf.Round(newSlider * 100f) / 100f;
+                            SaveQolSettings();
+                        }
+                        else if (rowId == QolRowMaxOvertime && Mathf.Abs(newSlider - settings.sleepQolMaxOvertimeHours) > 0.0001f)
+                        {
+                            settings.sleepQolMaxOvertimeHours = Mathf.Round(newSlider * 2f) / 2f;
+                            SaveQolSettings();
+                        }
+                    }
+                }
             }
             finally
             {
@@ -38,141 +248,29 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private float MeasureNboQolContent(float width)
+        private void AddQolFlowItem(int rowId, float height, bool fullWidth = false)
         {
-            float y = 0f;
-            y += 28f + UiText.CalcCaptionHeight("MLQ.NboQolDesc".Translate(), width) + QolSectionGap;
-            y += MeasureQolToggleRow("MLQ.NboQolSmartSchedule", "MLQ.NboQolSmartScheduleDesc", width) + QolRowGap;
-            y += MeasureQolSliderRow("MLQ.NboQolDefaultSleepTarget", "MLQ.NboQolDefaultSleepTargetDesc", width) + QolRowGap;
-            y += MeasureQolSliderRow("MLQ.NboQolHysteresis", "MLQ.NboQolHysteresisDesc", width) + QolRowGap;
-            y += MeasureQolToggleRow("MLQ.NboQolShowGizmo", "MLQ.NboQolShowGizmoDesc", width) + QolRowGap;
-            y += MeasureQolToggleRow("MLQ.NboQolAntiProcrastination", "MLQ.NboQolAntiProcrastinationDesc", width) + QolRowGap;
-            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-            if (settings != null && settings.sleepQolAntiProcrastination)
-            {
-                y += MeasureQolSliderRow("MLQ.NboQolMaxOvertime", "MLQ.NboQolMaxOvertimeDesc", width) + QolRowGap;
-            }
-            y += MeasureQolNoteRow("MLQ.NboQolGizmoNote", width);
-            return y + 4f;
+            nboQolRowIds.Add(rowId);
+            nboQolFlowItems.Add(new UiFlowItem(Mathf.Max(0f, height), fullWidth));
         }
 
-        private void DrawNboQolContent(Rect content)
+        private void DrawQolHeaderContent(Rect local, string desc)
         {
-            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-            if (settings == null)
-            {
-                return;
-            }
-            float x = content.x;
-            float y = content.y;
-            float width = content.width;
+            UiText.DrawSectionTitle(new Rect(local.x, local.y, local.width, 26f), "MLQ.NboQolTitle".Translate());
+            float descHeight = UiText.CalcCaptionHeight(desc, local.width);
+            UiText.DrawWrappedCaption(new Rect(local.x, local.y + 28f, local.width, descHeight), desc);
+        }
 
-            UiText.DrawSectionTitle(new Rect(x, y, width, 26f), "MLQ.NboQolTitle".Translate());
-            y += 28f;
-            string desc = "MLQ.NboQolDesc".Translate();
-            float descHeight = UiText.CalcCaptionHeight(desc, width);
-            UiText.DrawWrappedCaption(new Rect(x, y, width, descHeight), desc);
-            y += descHeight + QolSectionGap;
-
-            bool smart = settings.sleepQolSmartSchedule;
-            bool smartNew;
-            DrawQolToggleRow(x, y, width, "MLQ.NboQolSmartSchedule", "MLQ.NboQolSmartScheduleDesc", smart, 78410, out smartNew);
-            if (smartNew != smart)
-            {
-                settings.sleepQolSmartSchedule = smartNew;
-                SaveQolSettings();
-            }
-            y += MeasureQolToggleRow("MLQ.NboQolSmartSchedule", "MLQ.NboQolSmartScheduleDesc", width) + QolRowGap;
-
-            float target = Mathf.Clamp(settings.sleepQolDefaultSleepTarget, 0f, 2f);
-            float newTarget = DrawQolSliderRow(
-                x,
-                y,
-                width,
-                "MLQ.NboQolDefaultSleepTarget",
-                "MLQ.NboQolDefaultSleepTargetDesc",
-                target,
-                0f,
-                2f,
-                0.05f,
-                true,
-                78420);
-            if (Mathf.Abs(newTarget - target) > 0.0001f)
-            {
-                settings.sleepQolDefaultSleepTarget = Mathf.Round(newTarget * 20f) / 20f;
-                SaveQolSettings();
-            }
-            y += MeasureQolSliderRow("MLQ.NboQolDefaultSleepTarget", "MLQ.NboQolDefaultSleepTargetDesc", width) + QolRowGap;
-
-            float hysteresis = Mathf.Clamp(settings.sleepQolHysteresis, 0.05f, 0.35f);
-            float newHysteresis = DrawQolSliderRow(
-                x,
-                y,
-                width,
-                "MLQ.NboQolHysteresis",
-                "MLQ.NboQolHysteresisDesc",
-                hysteresis,
-                0.05f,
-                0.35f,
-                0.01f,
-                true,
-                78430);
-            if (Mathf.Abs(newHysteresis - hysteresis) > 0.0001f)
-            {
-                settings.sleepQolHysteresis = Mathf.Round(newHysteresis * 100f) / 100f;
-                SaveQolSettings();
-            }
-            y += MeasureQolSliderRow("MLQ.NboQolHysteresis", "MLQ.NboQolHysteresisDesc", width) + QolRowGap;
-
-            bool showGizmo = settings.sleepQolShowCompactGizmo;
-            bool showNew;
-            DrawQolToggleRow(x, y, width, "MLQ.NboQolShowGizmo", "MLQ.NboQolShowGizmoDesc", showGizmo, 78440, out showNew);
-            if (showNew != showGizmo)
-            {
-                settings.sleepQolShowCompactGizmo = showNew;
-                SaveQolSettings();
-            }
-            y += MeasureQolToggleRow("MLQ.NboQolShowGizmo", "MLQ.NboQolShowGizmoDesc", width) + QolRowGap;
-
-            bool anti = settings.sleepQolAntiProcrastination;
-            bool antiNew;
-            DrawQolToggleRow(x, y, width, "MLQ.NboQolAntiProcrastination", "MLQ.NboQolAntiProcrastinationDesc", anti, 78450, out antiNew);
-            if (antiNew != anti)
-            {
-                settings.sleepQolAntiProcrastination = antiNew;
-                SaveQolSettings();
-            }
-            y += MeasureQolToggleRow("MLQ.NboQolAntiProcrastination", "MLQ.NboQolAntiProcrastinationDesc", width) + QolRowGap;
-
-            if (settings.sleepQolAntiProcrastination)
-            {
-                float overtime = Mathf.Clamp(settings.sleepQolMaxOvertimeHours, 0f, 8f);
-                float newOvertime = DrawQolSliderRow(
-                    x,
-                    y,
-                    width,
-                    "MLQ.NboQolMaxOvertime",
-                    "MLQ.NboQolMaxOvertimeDesc",
-                    overtime,
-                    0f,
-                    8f,
-                    0.5f,
-                    false,
-                    78460);
-                if (Mathf.Abs(newOvertime - overtime) > 0.0001f)
-                {
-                    settings.sleepQolMaxOvertimeHours = Mathf.Round(newOvertime * 2f) / 2f;
-                    SaveQolSettings();
-                }
-                y += MeasureQolSliderRow("MLQ.NboQolMaxOvertime", "MLQ.NboQolMaxOvertimeDesc", width) + QolRowGap;
-            }
-
-            float noteHeight = MeasureQolNoteRow("MLQ.NboQolGizmoNote", width);
-            Rect note = new Rect(x, y, width, noteHeight);
-            UiWidgets.DrawSurfaceTile(note, UiTheme.SurfaceContainerHigh, 10f);
-            string noteText = "MLQ.NboQolGizmoNote".Translate();
+        private void DrawQolNoteContent(Rect row, string key)
+        {
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
+            string noteText = key.Translate();
             UiText.DrawWrappedCaption(
-                new Rect(note.x + QolRowPadX, note.y + QolRowPadY, Mathf.Max(20f, note.width - QolRowPadX * 2f), Mathf.Max(1f, note.height - QolRowPadY * 2f)),
+                new Rect(
+                    row.x + QolRowPadX,
+                    row.y + QolRowPadY,
+                    Mathf.Max(20f, row.width - QolRowPadX * 2f),
+                    Mathf.Max(1f, row.height - QolRowPadY * 2f)),
                 noteText);
         }
 
@@ -192,11 +290,9 @@ namespace MoonLightQoL.UI
             return QolRowPadY * 2f + Mathf.Max(30f, labelHeight) + 4f + descHeight;
         }
 
-        private void DrawQolToggleRow(float x, float y, float width, string labelKey, string descKey, bool value, int controlId, out bool newValueOut)
+        private void DrawQolToggleRowContent(Rect row, string labelKey, string descKey, bool value, int controlId, out bool newValueOut)
         {
-            float height = MeasureQolToggleRow(labelKey, descKey, width);
-            Rect row = new Rect(x, y, width, height);
-            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             float innerX = row.x + QolRowPadX;
             float innerWidth = Mathf.Max(60f, row.width - QolRowPadX * 2f);
             float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
@@ -223,14 +319,22 @@ namespace MoonLightQoL.UI
         {
             float innerWidth = Mathf.Max(60f, width - QolRowPadX * 2f);
             float descHeight = UiText.CalcCaptionHeight(descKey.Translate(), innerWidth);
-            return QolRowPadY * 2f + 18f + 4f + 24f + 6f + descHeight;
+            return QolRowPadY * 2f + 18f + 4f + 28f + 6f + descHeight;
         }
 
-        private float DrawQolSliderRow(float x, float y, float width, string labelKey, string descKey, float value, float min, float max, float step, bool percentDisplay, int controlId)
+        private void DrawQolSliderRowContent(
+            Rect row,
+            string labelKey,
+            string descKey,
+            float value,
+            float min,
+            float max,
+            float step,
+            bool percentDisplay,
+            int controlId,
+            out float newValueOut)
         {
-            float height = MeasureQolSliderRow(labelKey, descKey, width);
-            Rect row = new Rect(x, y, width, height);
-            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             float innerX = row.x + QolRowPadX;
             float innerWidth = Mathf.Max(60f, row.width - QolRowPadX * 2f);
             string label = labelKey.Translate();
@@ -242,7 +346,7 @@ namespace MoonLightQoL.UI
                 GameFont.Small);
             float sliderY = row.y + QolRowPadY + 18f + 4f;
             float newValue = UiWidgets.SliderWithInput(
-                new Rect(innerX, sliderY, innerWidth, 24f),
+                new Rect(innerX, sliderY, innerWidth, 28f),
                 Mathf.Clamp(value, min, max),
                 min,
                 max,
@@ -253,8 +357,8 @@ namespace MoonLightQoL.UI
                 step);
             string desc = descKey.Translate();
             float descHeight = UiText.CalcCaptionHeight(desc, innerWidth);
-            UiText.DrawWrappedCaption(new Rect(innerX, sliderY + 24f + 6f, innerWidth, descHeight), desc);
-            return newValue;
+            UiText.DrawWrappedCaption(new Rect(innerX, sliderY + 28f + 6f, innerWidth, descHeight), desc);
+            newValueOut = newValue;
         }
 
         private static string FormatQolPercentInput(float value)

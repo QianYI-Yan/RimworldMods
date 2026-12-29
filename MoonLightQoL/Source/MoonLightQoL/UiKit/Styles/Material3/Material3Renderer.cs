@@ -26,7 +26,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         public void DrawNavigationBackdrop(Rect navRect)
         {
             // MD3 Navigation Drawer/Rail：SurfaceContainerLow 柔和 Tonal 容器（无白高光线）。
-            UiDrawPrimitives.DrawRoundedRect(navRect, T.NavigationSurface, 16f);
+            UiDrawPrimitives.DrawRoundedRect(navRect, T.NavigationSurface, T.NavigationCornerRadius);
         }
 
         public void DrawTitleBarBackground(Rect titleBar, float radius, bool titleOnly)
@@ -87,8 +87,8 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         // ── 导航 / 页签 ───────────────────────────────────────
         private static float NavIndicatorRadius(Rect itemRect, float expandT)
         {
-            // 折叠 Rail 保持 56×32 完整胶囊（16f）；展开 Drawer 使用 Material 3 新版柔和圆角矩形（13f）。
-            return Mathf.Lerp(16f, T.NavItemCornerRadius, expandT);
+            // 折叠 Rail 保持 56×32 完整胶囊；展开 Drawer 使用 Material 3 新版柔和圆角矩形。
+            return Mathf.Lerp(T.NavPillCornerRadius, T.NavItemCornerRadius, expandT);
         }
 
         public void DrawNavIndicator(Rect navRect, Rect itemRect, float expandT, float alpha)
@@ -196,7 +196,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             float active = UiAnim.State(animId, selected, 18f);
             bool hovered = Mouse.IsOver(rect);
             float hover = UiAnim.State(animId + 500, hovered && !selected, 22f);
-            const float radius = 8f;
+            float radius = T.ControlCornerRadius;
             if (hover > 0.005f && active < 0.995f)
             {
                 Rect hoverRect = new Rect(rect.x + 2f, rect.y + 2f, Mathf.Max(1f, rect.width - 4f), Mathf.Max(1f, rect.height - 6f));
@@ -216,14 +216,14 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         public void DrawTabIndicator(Rect tabRow, float centerX, float width, float alpha)
         {
             Rect bar = new Rect(centerX - width * 0.5f, tabRow.yMax - 4f, Mathf.Max(1f, width), 3f);
-            UiDrawPrimitives.DrawRoundedRect(bar, UiThemeTokens.WithAlpha(T.Primary, T.Primary.a * alpha), 1.5f);
+            UiDrawPrimitives.DrawRoundedRect(bar, UiThemeTokens.WithAlpha(T.Primary, T.Primary.a * alpha), bar.height * 0.5f);
         }
 
         // ── 指标卡 ────────────────────────────────────────────
         public void DrawMetricCard(Rect card, bool isTotal)
         {
             Color bg = isTotal ? T.SecondaryContainer : T.SurfaceContainer;
-            UiDrawPrimitives.DrawRoundedRect(card, bg, 10f);
+            UiDrawPrimitives.DrawRoundedRect(card, bg, T.MetricCardCornerRadius);
         }
 
         public Color MetricLabelColor(bool isTotal)
@@ -504,19 +504,21 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             float animated = Mathf.Clamp(UiAnim.Float(animId, value, 20f), 0f, count - 1);
 
             // 绘制：轨道（已选区段主色填充）+ 分段圆点（选中手柄平滑滑动）
-            UiDrawPrimitives.DrawRoundedRect(trackRect, T.SurfaceContainerHighest, 1f);
+            float trackRadius = trackRect.height * 0.5f;
+            UiDrawPrimitives.DrawRoundedRect(trackRect, T.SurfaceContainerHighest, trackRadius);
             if (animated > 0.0001f)
             {
-                UiDrawPrimitives.DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * animated, trackRect.height), T.Primary, 1f);
+                UiDrawPrimitives.DrawRoundedRect(new Rect(trackRect.x, trackRect.y, step * animated, trackRect.height), T.Primary, trackRadius);
             }
             for (int i = 0; i < count; i++)
             {
                 var dot = new Rect(trackRect.x + step * i - 5f, centerY - 5f, 10f, 10f);
-                UiDrawPrimitives.DrawRoundedRect(dot, T.SurfaceContainerHighest, 5f);
+                UiDrawPrimitives.DrawRoundedRect(dot, T.SurfaceContainerHighest, dot.width * 0.5f);
             }
             var selectedDot = new Rect(trackRect.x + step * animated - 5f, centerY - 5f, 10f, 10f);
-            UiDrawPrimitives.DrawRoundedRect(selectedDot, T.Primary, 5f);
-            UiDrawPrimitives.DrawRoundedRect(selectedDot.ContractedBy(2f), T.Surface, 3f);
+            UiDrawPrimitives.DrawRoundedRect(selectedDot, T.Primary, selectedDot.width * 0.5f);
+            Rect selectedInner = selectedDot.ContractedBy(2f);
+            UiDrawPrimitives.DrawRoundedRect(selectedInner, T.Surface, selectedInner.width * 0.5f);
             return value;
         }
 
@@ -524,7 +526,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         public void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId)
         {
             // MD3 Outlined TextField —— 4px 柔和圆角，微凹 SurfaceContainerLow 底 + 全周描边；hover 亮至 OnSurfaceVariant，focus 2px Primary。
-            float radius = Mathf.Min(T.InputCornerRadius, 4f);
+            float radius = T.InputCornerRadius;
             Color background = Color.Lerp(T.SurfaceContainerLowest, T.SurfaceContainerLow, 0.72f);
             int animId = 1500000 + fieldId * 4;
             bool hovered = !focused && Mouse.IsOver(rect);

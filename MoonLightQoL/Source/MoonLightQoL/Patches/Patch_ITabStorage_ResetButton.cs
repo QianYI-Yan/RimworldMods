@@ -96,7 +96,7 @@ namespace MoonLightQoL.Patches
                     Messages.Message("MLQ.StorageResetSkipped".Translate(1).ToString(), MessageTypeDefOf.RejectInput, false);
                 }
             }
-            TooltipHandler.TipRegion(buttonRect, "MLQ.StorageResetCommandDesc".Translate());
+            UiTooltip.RegisterOverlay(buttonRect, "MLQ.StorageResetCommandDesc".Translate());
         }
     }
 }

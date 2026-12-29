@@ -3,7 +3,7 @@
 MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新生成、储物筛选初始化、ModernExpandMenu 低耦合功能开关与统一「创意工坊发布工作台」、好多猫工具箱自动适配设置、进程内原生 WinRT Windows 系统通知推送、Need Bar Overflow 反射设置页（含 QoL 智能睡眠与单格紧凑 Gizmo / 临睡防拖堂）与 YaOpt 兼容诊断页，并使用仿 Windows 桌面窗口外观 + Material Design 3 / Windows 10 Dark 双风格的独立游戏内面板。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 模组版本：0.7.12
+- 模组版本：0.7.13
 - 支持版本：RimWorld 1.7
 - 前置依赖：Harmony（`brrainz.harmony`，Steam Workshop 2009463077）
 - 界面语言：简体中文 / English
@@ -175,6 +175,14 @@ MoonLight QoL 是 RimWorld 1.7 的轻量功能模组，提供默认方案重新�
 - **内容样式**：全部使用 `UiKit/Core/UiTheme` Token 与 `UiWidgets` 自绘控件（卡片、按钮、复选框、开关、滑条、输入框、细滚动条），由 `IUiStyleRenderer` 按当前风格（MD3 / Win10）切换色板、圆角与控件形态，无硬编码界面配色；各页卡片统一 16f 内边距、右侧控件 16f 右边距、8f / 12f 列间距；左上角月亮图标与「功能导航」标题、导航项图标共用 16f 左基准线；Win10 下 1px 线条与图标坐标执行整数像素对齐。
 - 注册原版 `Options → Mod Settings → MoonLight QoL` 页面（`SettingsCategory()` / `DoSettingsWindowContents()`），页面内使用 MD3 卡片与按钮提供「打开 MoonLight QoL 面板」入口，卡片标题左侧绘制 `UI/Commands/MLQ_OpenPanelIcon` 主图标（与独立面板标题栏一致，图标缺失时安全回退为无图标）；所有详细设置与功能仍集中在自由面板中。
 
+### 0.7.13 更新摘要
+
+- **UiKit 子页切换宿主**：新增 `UiSubPageHost`（旧页淡出 + 新页微位移滑入，跟随 `UiAnim` 3 档速度），接入 Features / NBO 子页签、NBO 主从分类详情与 ManyCats 四页签。
+- **全局 HUD Tooltip 通道**：`UiTooltip` 增加独立 `BeginOverlayFrame / RegisterOverlay / EndOverlayFrame` 通道，`Patch_UIRoot_UiTooltipOverlay` 在 `UIRoot_Play` / `UIRoot_Entry` 绘制末端叠加；面板 / 模态弹窗 / 浮动菜单打开时自动抑制。`Gizmo_SleepQoLCompact` 与储物 ITab 初始化按钮全面迁移到风格化 Tooltip，全仓不再残留 `TooltipHandler.TipRegion`。
+- **主从导航与弹窗底盘**：`UiMasterDetailNav` 修复 Win10 全宽热区对齐与滚动内容宽度，新增连续滑动选中指示器与条目 Tooltip；`Dialog_UiConfirm` 迁移到 `UiDialogBase`；卡片 / 浮层圆角统一主题 Token，Win10 严格直角。
+- **页面动画、推容与 Tooltip**：NBO 分类说明与设置项补齐 Tooltip、HealthStats 使用 `UiAccordionCard` 平滑展开、成员范围按宽窄屏 `UiFlowLayout` 排布；QoL 页接入 `UiFlowLayout` 均衡两列与 `MaxOvertime` 高度动画；YAOPT 守卫行移除固定高度，改为动态测高 + `UiFlowLayout` 推容 + Tooltip。
+- **业务层收口**：ManyCats 页签复用 `UiSubTabs` + `UiSubPageHost`，常规滑条与 RGB 滑条升级为 `SliderWithInput`；系统菜单复用 `UiMenuVisuals` 共享面板 / 条目视觉并保留图标与快捷键列；Gizmo 激活 / 按下态补齐 `UiAnim` 平滑过渡。
+
 ### 0.7.12 更新摘要
 
 - **UiKit 输入控件重做**：单行 / 多行输入框从原生 `Text.textFieldStyles[1]` / `Text.textAreaStyles[1]` 克隆透明 Small 样式，单行只做水平内缩（常规 10px / 紧凑 6px）、保留完整绘制高度，多行超长时内部平滑滚动；`SliderWithInput` 输入框固定语义宽度、与轨道垂直居中对齐并接入真实校验态；删除未使用的 `NumberField`。
@@ -251,6 +259,8 @@ MoonLightQoL/
   │     │  │  ├─ UiMasterDetailNav.cs      通用 Master-Detail 分类导航列表 / 网格
   │     │  │  ├─ UiSliderWithInput.cs      可输入数值滑条（滑条 + 紧凑数字输入框，回车 / 失焦钳制回写）
   │  │  │  ├─ UiMenuWindow.cs           主题化浮动 / 下拉选单（MD3 / Win10 双风格，超高内部滚动）
+  │  │  │  ├─ UiMenuVisuals.cs          UiKit 菜单共享视觉原语（面板 / 分割线 / 菜单项）
+  │  │  │  ├─ UiSubPageHost.cs          子页签 / 分类详情平滑切换宿主（旧页淡出 + 新页滑入）
   │  │  │  ├─ UiDialogBase.cs           通用模态弹窗底盘（动画 / 双风格外壳 / 标题栏 / Header-Body-Footer 槽位）
   │  │  │  ├─ UiAccordionCard.cs        全宽手风琴折叠卡片（点击或开关驱动 + 平滑高度过渡）
   │  │  │  ├─ UiSettingsRows.cs         标准化设置行组合（开关 / 滑条 / 开关+滑条 / 操作行）
@@ -311,7 +321,7 @@ MoonLightQoL/
   │     │  ├─ YaOptBridge.cs               sz.yaopt 反射桥（只读诊断 / 确认后写设置）
   │     │  ├─ ProjectEConstructionGuard.cs ProjectE 凝聚器供料兼容护栏
   │     │  └─ ReplaceStuffFrameCacheGuard.cs ReplaceStuff × FrameWorkToBuildCache 旁路护栏
-  │     └─ Patches/                        14 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、功能开关、更新日志、Alt+F4 退出确认与 QoL 智能睡眠等）
+  │     └─ Patches/                        15 个 Harmony 补丁文件（生命周期捕获、区域预设记录、储物入口、功能开关、更新日志、HUD Tooltip 叠加层、Alt+F4 退出确认与 QoL 智能睡眠等）
   ├─ build.bat                             构建 + 部署到游戏 Mods/MoonLightQoL
   ├─ README.md
   └─ _AIcoding/

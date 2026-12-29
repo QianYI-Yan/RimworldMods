@@ -13,6 +13,10 @@ namespace MoonLightQoL.UiKit.Core
         public Texture2D Icon;
         public bool Selected;
         public bool Enabled = true;
+        public bool ReserveIconSpace;
+        public GameFont RightFont = GameFont.Tiny;
+        public float RightReserve = 70f;
+        public float RightTextWidth = 56f;
         public Action OnSelected;
     }
 
@@ -23,10 +27,6 @@ namespace MoonLightQoL.UiKit.Core
     public sealed class UiMenuWindow : Window
     {
         private const float ShadowInset = 5f;
-        private const float ItemHorizontalPad = 10f;
-        private const float ItemIconSize = 16f;
-        private const float ItemTextLeftWithoutIcon = 12f;
-        private const float ItemTextLeftWithIcon = 34f;
 
         private readonly List<UiMenuItem> items;
         private readonly float menuWidth;
@@ -78,17 +78,7 @@ namespace MoonLightQoL.UiKit.Core
             {
                 UiThemeTokens tokens = UiTheme.Tokens;
                 float itemHeight = tokens != null ? tokens.MenuItemHeight : 30f;
-                float paddingY = tokens != null ? tokens.MenuPaddingY : 4f;
-                float contentHeight = paddingY * 2f;
-                for (int i = 0; i < items.Count; i++)
-                {
-                    contentHeight += itemHeight;
-                    if (i < items.Count - 1)
-                    {
-                        contentHeight += 1f;
-                    }
-                }
-                contentHeight = Mathf.Max(itemHeight + paddingY * 2f, contentHeight);
+                float contentHeight = UiMenuVisuals.ComputeContentHeight(items.Count);
                 float maxHeight = Mathf.Max(120f, Verse.UI.screenHeight * 0.78f);
                 needsScroll = contentHeight > maxHeight + 0.5f;
                 menuHeight = Mathf.Min(contentHeight, maxHeight);
@@ -144,24 +134,7 @@ namespace MoonLightQoL.UiKit.Core
                     inRect.y + ShadowInset + offsetY,
                     Mathf.Max(1f, inRect.width - ShadowInset * 2f),
                     Mathf.Max(1f, inRect.height - ShadowInset * 2f));
-                Color shadow = tokens.MenuShadow;
-                UiDrawPrimitives.DrawRoundedRect(
-                    new Rect(panel.x, panel.y + 3f, panel.width, panel.height),
-                    shadow,
-                    tokens.MenuCornerRadius);
-                if (tokens.MenuBorderThickness > 0.01f && tokens.MenuBorder.a > 0.004f)
-                {
-                    UiDrawPrimitives.DrawRoundedRectOutline(
-                        panel,
-                        tokens.MenuBorder,
-                        tokens.MenuCornerRadius,
-                        tokens.MenuBorderThickness,
-                        tokens.MenuBackground);
-                }
-                else
-                {
-                    UiDrawPrimitives.DrawRoundedRect(panel, tokens.MenuBackground, tokens.MenuCornerRadius);
-                }
+                UiMenuVisuals.DrawPanelSurface(panel);
 
                 float itemHeight = tokens.MenuItemHeight;
                 float paddingY = tokens.MenuPaddingY;
@@ -228,60 +201,8 @@ namespace MoonLightQoL.UiKit.Core
             }
             bool hovered = item.Enabled && !closing && Mouse.IsOver(itemRect);
             float hover = UiAnim.State(animId + 2 + index * 2, hovered, 24f);
-            if (item.Selected && item.Enabled)
-            {
-                Color selectedFill = tokens.SecondaryContainer;
-                selectedFill.a = Mathf.Max(selectedFill.a, 0.72f);
-                float radius = Mathf.Max(0f, tokens.MenuCornerRadius - 2f);
-                UiDrawPrimitives.DrawRoundedRect(itemRect, selectedFill, radius);
-            }
-            if (hover > 0.005f)
-            {
-                Color hoverFill = tokens.MenuHoverFill;
-                hoverFill.a *= hover;
-                float radius = Mathf.Max(0f, tokens.MenuCornerRadius - 2f);
-                UiDrawPrimitives.DrawRoundedRect(itemRect, hoverFill, radius);
-            }
-            Color textColor = !item.Enabled
-                ? tokens.MenuDisabledText
-                : item.Selected
-                    ? tokens.Primary
-                    : Color.Lerp(tokens.MenuText, tokens.MenuHoverText, hover);
-            float left = itemRect.x + (item.Icon != null ? ItemTextLeftWithIcon : ItemTextLeftWithoutIcon);
-            if (item.Icon != null)
-            {
-                Rect iconRect = new Rect(
-                    Mathf.Round(itemRect.x + ItemHorizontalPad),
-                    Mathf.Round(itemRect.center.y - ItemIconSize * 0.5f),
-                    ItemIconSize,
-                    ItemIconSize);
-                UiDrawPrimitives.DrawGlyph(iconRect, item.Icon, textColor);
-            }
-            if (item.Selected)
-            {
-                Rect marker = new Rect(
-                    Mathf.Round(itemRect.x + 5f),
-                    Mathf.Round(itemRect.y + 7f),
-                    3f,
-                    Mathf.Max(4f, itemRect.height - 14f));
-                UiDrawPrimitives.DrawRoundedRect(marker, tokens.Primary, 1.5f);
-            }
-            float rightReserve = string.IsNullOrEmpty(item.RightText) ? 10f : 70f;
-            UiText.DrawLabel(
-                new Rect(left, itemRect.y, Mathf.Max(20f, itemRect.width - (left - itemRect.x) - rightReserve), itemRect.height),
-                item.Label ?? string.Empty,
-                textColor,
-                TextAnchor.MiddleLeft,
-                GameFont.Small);
-            if (!string.IsNullOrEmpty(item.RightText))
-            {
-                UiText.DrawLabel(
-                    new Rect(itemRect.xMax - 64f, itemRect.y, 56f, itemRect.height),
-                    item.RightText,
-                    UiAnim.WithAlphaMul(textColor, 0.7f),
-                    TextAnchor.MiddleRight,
-                    GameFont.Tiny);
-            }
+            float pressed = UiAnim.State(animId + 3 + index * 2, hovered && Input.GetMouseButton(0), 32f);
+            UiMenuVisuals.DrawMenuItem(itemRect, item, hover, pressed);
             if (hovered)
             {
                 if (Widgets.ButtonInvisible(itemRect))

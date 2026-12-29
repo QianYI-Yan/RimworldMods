@@ -42,10 +42,10 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
-            UiWidgets.DrawSurfaceTile(rect, surfaceColor, 8f);
+            UiWidgets.DrawSurfaceTile(rect, surfaceColor);
             float hover = UiAnim.State(animBase + 4, Mouse.IsOver(rect), 22f);
             float pressed = UiAnim.State(animBase + 5, Mouse.IsOver(rect) && Input.GetMouseButton(0), 32f);
-            UiWidgets.DrawInteractiveHover(rect, 8f, hover, pressed);
+            UiWidgets.DrawInteractiveHover(rect, UiTheme.ControlCornerRadius, hover, pressed);
         }
 
         private void EnsureManyCatsSkillCapBufferInitialized()
@@ -91,10 +91,10 @@ namespace MoonLightQoL.UI
                 case ManyCatsRowKind.IntSlider:
                 case ManyCatsRowKind.FloatSlider:
                 {
-                    float valueReserve = row.HasResetButton ? 190f : 96f;
+                    float valueReserve = row.HasResetButton ? 190f : 0f;
                     float labelWidth = Mathf.Max(40f, innerWidth - valueReserve);
                     float topHeight = Mathf.Max(24f, CalcWrappedHeight(GetManyCatsLabel(row), labelWidth));
-                    return ManyCatsRowPadY * 2f + topHeight + 4f + 24f + descriptionExtra;
+                    return ManyCatsRowPadY * 2f + topHeight + 4f + 28f + descriptionExtra;
                 }
                 case ManyCatsRowKind.SkillCap:
                 {
@@ -235,7 +235,7 @@ namespace MoonLightQoL.UI
             float innerX = rect.x + ManyCatsRowPadX;
             float innerWidth = Mathf.Max(60f, rect.width - ManyCatsRowPadX * 2f);
 
-            float valueReserve = row.HasResetButton ? 190f : 96f;
+            float valueReserve = row.HasResetButton ? 190f : 0f;
             float labelWidth = Mathf.Max(40f, innerWidth - valueReserve);
             string label = GetManyCatsLabel(row);
             float labelHeight = CalcWrappedHeight(label, labelWidth);
@@ -252,13 +252,6 @@ namespace MoonLightQoL.UI
             {
                 currentValue = ManyCatsBridge.GetMainFloat(row.Member);
             }
-            string valueText = row.Kind == ManyCatsRowKind.IntSlider
-                ? Mathf.RoundToInt(currentValue) + row.ValueSuffix
-                : currentValue.ToString("0.0") + row.ValueSuffix;
-
-            float valueWidth = row.HasResetButton ? 86f : 90f;
-            Rect valueRect = new Rect(rect.xMax - ManyCatsRowPadX - (row.HasResetButton ? 86f + 8f + 92f : valueWidth), topY, valueWidth, 24f);
-            DrawLabelVerticallyCentered(valueRect, valueText, UiTheme.OnSurfaceVariant, TextAnchor.MiddleRight, GameFont.Small);
 
             if (row.HasResetButton)
             {
@@ -276,8 +269,18 @@ namespace MoonLightQoL.UI
                 }
             }
 
-            Rect sliderRect = new Rect(innerX, topY + topHeight + 4f, innerWidth, 24f);
-            float updated = UiWidgets.Slider(sliderRect, currentValue, row.Min, row.Max, animBase + 3);
+            bool isIntSlider = row.Kind == ManyCatsRowKind.IntSlider;
+            string suffix = row.ValueSuffix ?? string.Empty;
+            Rect sliderRect = new Rect(innerX, topY + topHeight + 4f, innerWidth, 28f);
+            float updated = UiWidgets.SliderWithInput(
+                sliderRect,
+                currentValue,
+                row.Min,
+                row.Max,
+                animBase + 3,
+                animBase + 6,
+                value => FormatManyCatsSliderValue(value, isIntSlider, suffix),
+                (text, fallback) => ParseManyCatsSliderValue(text, fallback, suffix));
             // 仅当本帧确实发生用户交互（拖拽 / 点击）导致滑块返回值变化时，才归一化并写回第三方配置；
             // 未交互时展示值与原始配置值完全解耦，避免浏览页面就改写非整步值或越界值。
             if (Mathf.Abs(updated - currentValue) > 0.0001f)
@@ -512,9 +515,9 @@ namespace MoonLightQoL.UI
                     continue;
                 }
                 Rect colorRow = new Rect(innerX, y, innerWidth, ManyCatsColorRowHeight);
-                UiWidgets.DrawSurfaceTile(colorRow, UiTheme.SurfaceContainer, 8f);
+                UiWidgets.DrawSurfaceTile(colorRow, UiTheme.SurfaceContainer);
                 float colorHover = UiAnim.State(790000 + i * 8 + 5, Mouse.IsOver(colorRow), 22f);
-                UiWidgets.DrawInteractiveHover(colorRow, 8f, colorHover, 0f);
+                UiWidgets.DrawInteractiveHover(colorRow, UiTheme.ControlCornerRadius, colorHover, 0f);
                 Rect swatchRect = new Rect(colorRow.x + 16f, colorRow.y + (colorRow.height - 32f) * 0.5f, 32f, 32f);
                 float swatchRadius = Mathf.Min(6f, UiTheme.CardCornerRadius);
                 UiWidgets.DrawRoundedRect(swatchRect, color, swatchRadius);
@@ -530,14 +533,22 @@ namespace MoonLightQoL.UI
                 for (int channel = 0; channel < 3; channel++)
                 {
                     float channelValue = channel == 0 ? color.r : (channel == 1 ? color.g : color.b);
-                    Rect channelRect = new Rect(slidersX + channel * (eachWidth + 8f), colorRow.y + 12f, eachWidth, 34f);
+                    Rect channelRect = new Rect(slidersX + channel * (eachWidth + 8f), colorRow.y + 6f, eachWidth, 40f);
                     DrawLabelVerticallyCentered(
                         new Rect(channelRect.x, channelRect.y, channelRect.width, 12f),
                         (channel == 0 ? "R " : (channel == 1 ? "G " : "B ")) + channelValue.ToString("0.00"),
                         UiTheme.OnSurfaceVariant,
                         TextAnchor.MiddleLeft,
                         GameFont.Tiny);
-                    float newVal = UiWidgets.Slider(new Rect(channelRect.x, channelRect.y + 14f, channelRect.width, 20f), channelValue, 0f, 1f, 790000 + i * 8 + channel);
+                    float newVal = UiWidgets.SliderWithInput(
+                        new Rect(channelRect.x, channelRect.y + 14f, channelRect.width, 28f),
+                        channelValue,
+                        0f,
+                        1f,
+                        790000 + i * 8 + channel,
+                        820000 + i * 8 + channel,
+                        FormatManyCatsColorChannel,
+                        ParseManyCatsColorChannel);
                     if (Mathf.Abs(newVal - channelValue) > 0.0001f)
                     {
                         if (channel == 0) color.r = newVal;
@@ -772,5 +783,51 @@ namespace MoonLightQoL.UI
             return "Invalid value: " + GetManyCatsLabel(row);
         }
 
+        private static string FormatManyCatsSliderValue(float value, bool isInt, string suffix)
+        {
+            string number = isInt
+                ? Mathf.RoundToInt(value).ToString(CultureInfo.InvariantCulture)
+                : value.ToString("0.0", CultureInfo.InvariantCulture);
+            return number + (suffix ?? string.Empty);
+        }
+
+        private static float ParseManyCatsSliderValue(string text, float fallback, string suffix)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return fallback;
+            }
+            string cleaned = text.Trim();
+            if (!string.IsNullOrEmpty(suffix) && cleaned.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                cleaned = cleaned.Substring(0, cleaned.Length - suffix.Length).Trim();
+            }
+            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                || float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            {
+                return parsed;
+            }
+            return fallback;
+        }
+
+        private static string FormatManyCatsColorChannel(float value)
+        {
+            return value.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        private static float ParseManyCatsColorChannel(string text, float fallback)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return fallback;
+            }
+            string cleaned = text.Trim();
+            if (float.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                || float.TryParse(cleaned, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
+            {
+                return parsed;
+            }
+            return fallback;
+        }
     }
 }

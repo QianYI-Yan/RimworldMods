@@ -55,6 +55,14 @@ namespace MoonLightQoL.UI
         private Vector2 nboCategoryScrollPosition;
         private Vector2 nboDetailScrollPosition;
         private bool nboHealthStatsExpanded;
+        private readonly UiSubPageHost nboSubPageHost = new UiSubPageHost(78160);
+        private readonly UiSubPageHost nboDetailSubPageHost = new UiSubPageHost(78170);
+        private readonly UiAccordionCard nboHealthStatsAccordion = new UiAccordionCard(782262);
+        private readonly UiFlowLayout nboMembershipFlow = new UiFlowLayout(78180, 15f);
+        private readonly List<UiFlowItem> nboMembershipFlowItems = new List<UiFlowItem>();
+        private readonly List<int> nboMembershipFlowIndices = new List<int>();
+        private readonly float[] nboMembershipSlotWidths = new float[2];
+        private float nboMembershipFlowHeight;
 
         private void DrawNeedOverflowPage(Rect rect)
         {
@@ -83,14 +91,17 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
-            if (needOverflowSubTabIndex == 0)
+            nboSubPageHost.Draw(body, needOverflowSubTabIndex, pageRect =>
             {
-                DrawNboSettings(body);
-            }
-            else
-            {
-                DrawNboQolPage(body);
-            }
+                if (nboSubPageHost.DisplayedIndex == 0)
+                {
+                    DrawNboSettings(pageRect);
+                }
+                else
+                {
+                    DrawNboQolPage(pageRect);
+                }
+            });
         }
 
         private void DrawNboSettings(Rect body)
@@ -128,9 +139,19 @@ namespace MoonLightQoL.UI
             return labels;
         }
 
+        private static string[] BuildNboCategoryTooltips()
+        {
+            string[] tips = new string[NboCategoryKeys.Length];
+            for (int i = 0; i < NboCategoryKeys.Length; i++)
+            {
+                tips[i] = (NboCategoryKeys[i] + "Desc").Translate();
+            }
+            return tips;
+        }
+
         private void DrawNboCategoryList(Rect rect)
         {
-            UiWidgets.DrawCard(rect, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(rect, UiTheme.SurfaceContainer);
             int newIndex = UiMasterDetailNav.DrawList(
                 rect,
                 BuildNboCategoryLabels(),
@@ -140,7 +161,8 @@ namespace MoonLightQoL.UI
                 78120,
                 40f,
                 4f,
-                8f);
+                8f,
+                BuildNboCategoryTooltips());
             if (newIndex != nboCategoryIndex)
             {
                 nboCategoryIndex = newIndex;
@@ -165,7 +187,8 @@ namespace MoonLightQoL.UI
                 columns,
                 78140,
                 32f,
-                8f);
+                8f,
+                BuildNboCategoryTooltips());
             if (newIndex != nboCategoryIndex)
             {
                 nboCategoryIndex = newIndex;
@@ -175,23 +198,28 @@ namespace MoonLightQoL.UI
 
         private void DrawNboDetailCard(Rect rect)
         {
-            UiWidgets.DrawCard(rect, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(rect, UiTheme.SurfaceContainer);
             Rect viewRect = rect.ContractedBy(NboCardPadding);
             if (viewRect.width <= 20f || viewRect.height <= 12f)
             {
                 return;
             }
-            float contentWidth = Mathf.Max(80f, viewRect.width - ScrollbarReserve);
-            float contentHeight = Mathf.Max(viewRect.height - 1f, MeasureNboCategoryContent(nboCategoryIndex, contentWidth));
-            UiWidgets.BeginScrollView(viewRect, ref nboDetailScrollPosition, new Rect(0f, 0f, contentWidth, contentHeight), 78150 + nboCategoryIndex);
-            try
+            nboDetailSubPageHost.Draw(viewRect, nboCategoryIndex, pageRect =>
             {
-                DrawNboCategoryContent(nboCategoryIndex, new Rect(0f, 0f, contentWidth, contentHeight));
-            }
-            finally
-            {
-                UiWidgets.EndScrollView(viewRect, ref nboDetailScrollPosition, contentHeight, 78150 + nboCategoryIndex, 8f);
-            }
+                int displayedCategory = nboDetailSubPageHost.DisplayedIndex;
+                float contentWidth = Mathf.Max(80f, pageRect.width - ScrollbarReserve);
+                float contentHeight = Mathf.Max(pageRect.height - 1f, MeasureNboCategoryContent(displayedCategory, contentWidth));
+                int scrollId = 78150 + displayedCategory;
+                UiWidgets.BeginScrollView(pageRect, ref nboDetailScrollPosition, new Rect(0f, 0f, contentWidth, contentHeight), scrollId);
+                try
+                {
+                    DrawNboCategoryContent(displayedCategory, new Rect(0f, 0f, contentWidth, contentHeight));
+                }
+                finally
+                {
+                    UiWidgets.EndScrollView(pageRect, ref nboDetailScrollPosition, contentHeight, scrollId, 8f);
+                }
+            });
         }
 
         private float MeasureNboCategoryContent(int category, float width)
@@ -241,15 +269,8 @@ namespace MoonLightQoL.UI
                     }
                 case 3:
                     {
-                        for (int i = 0; i < NeedOverflowBridge.MembershipCount; i++)
-                        {
-                            if (!NeedOverflowBridge.IsMembershipVisible(i))
-                            {
-                                continue;
-                            }
-                            string label = GetNboMembershipLabel(i);
-                            y += UiSettingsRows.MeasureToggleRow(width, label, null) + NboRowGap;
-                        }
+                        UpdateNboMembershipFlow(width);
+                        y += nboMembershipFlowHeight + NboRowGap;
                         break;
                     }
                 case 4:
@@ -313,8 +334,10 @@ namespace MoonLightQoL.UI
             }
             UiText.DrawSectionTitle(new Rect(content.x, y, width, 26f), titleKey.Translate());
             y += 28f;
-            float descHeight = UiText.CalcCaptionHeight(descKey.Translate(), width);
-            UiText.DrawWrappedCaption(new Rect(content.x, y, width, descHeight), descKey.Translate());
+            string desc = descKey.Translate();
+            float descHeight = UiText.CalcCaptionHeight(desc, width);
+            UiText.DrawWrappedCaption(new Rect(content.x, y, width, descHeight), desc);
+            UiTooltip.Register(new Rect(content.x, content.y, width, 28f + descHeight), desc);
             y += descHeight + NboSectionHeaderGap;
 
             switch (category)
@@ -377,6 +400,7 @@ namespace MoonLightQoL.UI
                 {
                     NeedOverflowBridge.SetOverflowRaw(type, OverflowPosToLevel(pos));
                 }
+                RegisterNboRowTip(row, "MLQ.NboCatOverflowDesc".Translate());
                 y += rowHeight + NboRowGap;
             }
         }
@@ -430,6 +454,7 @@ namespace MoonLightQoL.UI
                     {
                         NeedOverflowBridge.SetFoodStat(i, NeedOverflowBridge.EncodeBoolValue(true, RoundLevel(FoodRatePosToLevel(pos))));
                     }
+                    RegisterNboRowTip(row, "MLQ.NboCatFoodDesc".Translate());
                     y += rowHeight + NboRowGap;
                     continue;
                 }
@@ -496,6 +521,7 @@ namespace MoonLightQoL.UI
                         NeedOverflowBridge.SetFoodStat(i, RoundLevel(newValue));
                     }
                 }
+                RegisterNboRowTip(rowLinear, "MLQ.NboCatFoodDesc".Translate());
                 y += rowHeightLinear + NboRowGap;
             }
             DrawNboHealthStatsReadOnly(x, ref y, width);
@@ -513,35 +539,60 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private static float MeasureNboHealthStatsContentHeight(float width)
+        {
+            string text = BuildNboHealthStatsReadOnlyText();
+            return UiText.CalcCaptionHeight(text, Mathf.Max(20f, width - 24f)) + 14f;
+        }
+
         private float MeasureHealthStatsReadOnly(float width)
         {
-            float height = 40f;
-            if (!nboHealthStatsExpanded)
-            {
-                return height;
-            }
-            string text = BuildNboHealthStatsReadOnlyText();
-            return height + 8f + UiText.CalcCaptionHeight(text, width - 24f) + 12f;
+            float contentHeight = MeasureNboHealthStatsContentHeight(width);
+            return nboHealthStatsAccordion.MeasureHeight(40f, contentHeight, nboHealthStatsExpanded);
         }
 
         private void DrawNboHealthStatsReadOnly(float x, ref float y, float width)
         {
-            float height = MeasureHealthStatsReadOnly(width);
+            string text = BuildNboHealthStatsReadOnlyText();
+            float contentHeight = MeasureNboHealthStatsContentHeight(width);
+            float height = nboHealthStatsAccordion.MeasureHeight(40f, contentHeight, nboHealthStatsExpanded);
             Rect tile = new Rect(x, y, width, height);
-            UiWidgets.DrawSurfaceTile(tile, UiTheme.SurfaceContainerHigh, 10f);
-            string label = "MLQ.NboHealthStatsReadOnly".Translate();
-            if (UiWidgets.Button(new Rect(tile.x + 10f, tile.y + 5f, Mathf.Max(80f, tile.width - 20f), 30f), label + (nboHealthStatsExpanded ? " ▾" : " ▸"), false, 782260))
+            bool clicked = nboHealthStatsAccordion.Draw(
+                tile,
+                nboHealthStatsExpanded,
+                40f,
+                contentHeight,
+                header =>
+                {
+                    UiText.DrawLabelVerticallyCentered(
+                        new Rect(header.x + 12f, header.y, Mathf.Max(20f, header.width - 48f), header.height),
+                        "MLQ.NboHealthStatsReadOnly".Translate(),
+                        UiTheme.OnSurface,
+                        TextAnchor.MiddleLeft,
+                        GameFont.Small);
+                    Rect chevronRect = new Rect(header.xMax - 22f, header.y + (header.height - 12f) * 0.5f, 12f, 12f);
+                    UiWidgets.DrawChevron(chevronRect, nboHealthStatsExpanded, UiTheme.OnSurfaceVariant);
+                    UiTooltip.Register(header, "MLQ.NboHealthStatsReadOnlyTip".Translate());
+                },
+                content =>
+                {
+                    UiText.DrawWrappedCaption(
+                        new Rect(12f, 2f, Mathf.Max(20f, content.width - 24f), Mathf.Max(1f, content.height - 4f)),
+                        text);
+                },
+                headerClickable: true,
+                expandGap: 0f,
+                surfaceColor: UiTheme.SurfaceContainerHigh);
+            if (clicked)
             {
                 nboHealthStatsExpanded = !nboHealthStatsExpanded;
             }
-            if (nboHealthStatsExpanded)
-            {
-                string text = BuildNboHealthStatsReadOnlyText();
-                UiText.DrawWrappedCaption(
-                    new Rect(tile.x + 12f, tile.y + 46f, Mathf.Max(20f, tile.width - 24f), Mathf.Max(1f, tile.height - 58f)),
-                    text);
-            }
             y += height + NboRowGap;
+        }
+
+        private static void RegisterNboRowTip(Rect rect, string tip)
+        {
+            UiTooltip.Register(rect, tip);
         }
 
         private static string BuildNboHealthStatsReadOnlyText()
@@ -609,13 +660,19 @@ namespace MoonLightQoL.UI
                     {
                         NeedOverflowBridge.SetDrainStat(slot, stat, NeedOverflowBridge.EncodeBoolValue(true, RoundLevel(RatePosToLevel(pos))));
                     }
+                    RegisterNboRowTip(row, "MLQ.NboCatRateDesc".Translate());
                     y += rowHeight + NboRowGap;
                 }
             }
         }
 
-        private void DrawNboMembershipCategory(float x, ref float y, float width)
+        private void UpdateNboMembershipFlow(float width)
         {
+            int columns = width >= 620f ? 2 : 1;
+            UiFlowLayout.ComputeColumns(width, columns, NboRowGap, null, null, nboMembershipSlotWidths);
+            float slotWidth = nboMembershipSlotWidths[0];
+            nboMembershipFlowItems.Clear();
+            nboMembershipFlowIndices.Clear();
             for (int i = 0; i < NeedOverflowBridge.MembershipCount; i++)
             {
                 if (!NeedOverflowBridge.IsMembershipVisible(i))
@@ -623,23 +680,47 @@ namespace MoonLightQoL.UI
                     continue;
                 }
                 string label = GetNboMembershipLabel(i);
-                float rowHeight = UiSettingsRows.MeasureToggleRow(width, label, null);
-                Rect row = new Rect(x, y, width, rowHeight);
+                nboMembershipFlowIndices.Add(i);
+                nboMembershipFlowItems.Add(new UiFlowItem(UiSettingsRows.MeasureToggleRow(slotWidth, label, null)));
+            }
+            nboMembershipFlow.Update(width, columns, nboMembershipFlowItems, NboRowGap);
+            nboMembershipFlowHeight = Mathf.Max(1f, nboMembershipFlow.EffectiveHeight);
+        }
+
+        private void DrawNboMembershipCategory(float x, ref float y, float width)
+        {
+            for (int k = 0; k < nboMembershipFlowIndices.Count; k++)
+            {
+                int i = nboMembershipFlowIndices[k];
+                Rect localDraw = nboMembershipFlow.DrawRect(k);
+                Rect targetRect = nboMembershipFlow.TargetRect(k);
+                Rect drawRect = new Rect(x + localDraw.x, y + localDraw.y, localDraw.width, localDraw.height);
+                string label = GetNboMembershipLabel(i);
                 bool value = NeedOverflowBridge.GetMembership(i);
-                bool newValue = UiSettingsRows.DrawToggleRow(
-                    row,
-                    label,
-                    null,
-                    value,
-                    782500 + i * 4,
-                    "MLQ.ToggleOn".Translate(),
-                    "MLQ.ToggleOff".Translate());
+                bool newValue = value;
+                GUI.BeginGroup(drawRect);
+                try
+                {
+                    newValue = UiSettingsRows.DrawToggleRow(
+                        UiFlowLayout.LocalContentRect(targetRect),
+                        label,
+                        null,
+                        value,
+                        782500 + i * 4,
+                        "MLQ.ToggleOn".Translate(),
+                        "MLQ.ToggleOff".Translate());
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
                 if (newValue != value)
                 {
                     NeedOverflowBridge.SetMembership(i, newValue);
                 }
-                y += rowHeight + NboRowGap;
+                RegisterNboRowTip(drawRect, "MLQ.NboCatMembershipDesc".Translate());
             }
+            y += nboMembershipFlowHeight + NboRowGap;
         }
 
         private static string GetNboMembershipLabel(int index)
@@ -666,7 +747,7 @@ namespace MoonLightQoL.UI
                 bool enabled = NeedOverflowBridge.IsDisablingEnabled(i);
                 float blockHeight = NboToggleRowHeight + (enabled ? 8f + 32f : 0f);
                 Rect row = new Rect(x, y, width, NboToggleRowHeight);
-                UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+                UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
                 float innerX = row.x + 12f;
                 float innerWidth = Mathf.Max(40f, row.width - 24f);
                 float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
@@ -696,6 +777,7 @@ namespace MoonLightQoL.UI
                         NeedOverflowBridge.SetDisabling(i, true, newText);
                     }
                 }
+                RegisterNboRowTip(new Rect(row.x, row.y, row.width, blockHeight), "MLQ.NboCatDisablingDesc".Translate() + "\n" + "MLQ.NboDisablingHint".Translate());
                 y += blockHeight + NboRowGap;
             }
         }

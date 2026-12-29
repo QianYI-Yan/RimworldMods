@@ -51,7 +51,7 @@ namespace MoonLightQoL.UI
                 {
                     Rect drawRect = storageFlow.DrawRect(i);
                     Rect targetRect = storageFlow.TargetRect(i);
-                    UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+                    UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer);
                     GUI.BeginGroup(drawRect);
                     try
                     {
@@ -130,10 +130,10 @@ namespace MoonLightQoL.UI
             y += 30f + 10f;
 
             Rect row = new Rect(innerX, y, innerWidth, 58f);
-            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             float rowHover = UiAnim.State(5210, Mouse.IsOver(row), 22f);
             float rowPressed = UiAnim.State(5211, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
-            UiWidgets.DrawInteractiveHover(row, 10f, rowHover, rowPressed);
+            UiWidgets.DrawInteractiveHover(row, UiTheme.ControlCornerRadius, rowHover, rowPressed);
             float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth - 140f));
             DrawLabelVerticallyCentered(
                 new Rect(row.x + 16f, row.y, Mathf.Max(40f, row.width - toggleWidth - 44f), row.height),
@@ -195,12 +195,12 @@ namespace MoonLightQoL.UI
 
             float previewHeight = MeasureStorageCommandPreviewHeight(innerWidth);
             Rect previewRect = new Rect(innerX, y, innerWidth, previewHeight);
-            UiWidgets.DrawSurfaceTile(previewRect, UiTheme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(previewRect, UiTheme.SurfaceContainerHigh);
             float previewHover = UiAnim.State(5220, Mouse.IsOver(previewRect), 22f);
             float previewPressed = UiAnim.State(5221, Mouse.IsOver(previewRect) && Input.GetMouseButton(0), 30f);
             if (previewHover > 0.005f || previewPressed > 0.005f)
             {
-                UiWidgets.DrawInteractiveHover(previewRect, 10f, previewHover, previewPressed);
+                UiWidgets.DrawInteractiveHover(previewRect, UiTheme.ControlCornerRadius, previewHover, previewPressed);
             }
 
             Rect iconRect = new Rect(previewRect.x + 12f, previewRect.y + 12f, 36f, 36f);

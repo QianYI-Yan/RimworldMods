@@ -46,6 +46,7 @@ namespace MoonLightQoL.UI
 
         private Vector2 featuresScrollPosition;
         private int featuresSubTabIndex;
+        private readonly UiSubPageHost featuresSubPageHost = new UiSubPageHost(76030);
         private readonly List<FeatureCardDef> featuresCardsScratch = new List<FeatureCardDef>(4);
 
         private void DrawFeaturesPage(Rect rect)
@@ -67,14 +68,15 @@ namespace MoonLightQoL.UI
             Rect scrollRect = new Rect(rect.x, y, rect.width, Mathf.Max(0f, rect.yMax - y));
             if (scrollRect.height > 12f)
             {
-                DrawFeaturesContent(scrollRect);
+                featuresSubPageHost.Draw(scrollRect, featuresSubTabIndex, pageRect =>
+                    DrawFeaturesContent(pageRect, featuresSubPageHost.DisplayedIndex));
             }
         }
 
-        private void BuildFeatureCards()
+        private void BuildFeatureCards(int tabIndex)
         {
             featuresCardsScratch.Clear();
-            if (featuresSubTabIndex == 0)
+            if (tabIndex == 0)
             {
                 featuresCardsScratch.Add(new FeatureCardDef
                 {
@@ -125,12 +127,12 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private void DrawFeaturesContent(Rect viewRect)
+        private void DrawFeaturesContent(Rect viewRect, int tabIndex)
         {
-            BuildFeatureCards();
+            BuildFeatureCards(tabIndex);
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
             float gap = 12f;
-            string noteKey = featuresSubTabIndex == 0 ? "MLQ.FeaturesNote" : "MLQ.FeaturesUploadNote";
+            string noteKey = tabIndex == 0 ? "MLQ.FeaturesNote" : "MLQ.FeaturesUploadNote";
             int columns = FeaturesColumnsForWidth(contentWidth);
             UiFlowLayout.ComputeColumns(contentWidth, columns, gap, null, null, featuresSlotWidths);
             float cardWidth = featuresSlotWidths[0];
@@ -159,7 +161,7 @@ namespace MoonLightQoL.UI
                     FeatureCardDef card = featuresCardsScratch[i];
                     Rect drawRect = featuresFlow.DrawRect(i);
                     Rect targetRect = featuresFlow.TargetRect(i);
-                    UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+                    UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer);
                     bool value = GetFeatureValue(settings, card.Id);
                     bool newValue;
                     GUI.BeginGroup(drawRect);
@@ -184,7 +186,7 @@ namespace MoonLightQoL.UI
                 int noteIndex = featuresCardsScratch.Count;
                 Rect noteDrawRect = featuresFlow.DrawRect(noteIndex);
                 Rect noteTargetRect = featuresFlow.TargetRect(noteIndex);
-                UiWidgets.DrawCard(noteDrawRect, UiTheme.SurfaceContainer, 12f);
+                UiWidgets.DrawCard(noteDrawRect, UiTheme.SurfaceContainer);
                 GUI.BeginGroup(noteDrawRect);
                 try
                 {
@@ -319,11 +321,11 @@ namespace MoonLightQoL.UI
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             float toggleRowHeight = Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
             Rect row = new Rect(innerX, y, innerWidth, toggleRowHeight);
-            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             int rowAnimId = 76200 + Mathf.Max(0, switchId - 76010);
             float rowHover = UiAnim.State(rowAnimId, Mouse.IsOver(row), 22f);
             float rowPressed = UiAnim.State(rowAnimId + 10, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
-            UiWidgets.DrawInteractiveHover(row, 10f, rowHover, rowPressed);
+            UiWidgets.DrawInteractiveHover(row, UiTheme.ControlCornerRadius, rowHover, rowPressed);
             float toggleWidth = FeatureToggleWidth(innerWidth);
             DrawWrappedText(
                 row.x + 16f,

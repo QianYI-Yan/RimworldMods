@@ -12,7 +12,7 @@ namespace MoonLightQoL.UI
     {
         private const float YaOptCardPadding = 16f;
         private const float YaOptCardGap = 12f;
-        private const float YaOptGuardRowHeight = 76f;
+        private const float YaOptGuardGap = 8f;
 
         private static readonly string[] YaOptTimeWatchOptions = { "OptFastThingPhase", "OptFastTickInterval" };
         private static readonly string[] YaOptAccelOptions = { "OptFastThingPhase", "OptMinifiedTickRate" };
@@ -21,6 +21,11 @@ namespace MoonLightQoL.UI
         private Vector2 yaOptScrollPosition;
         private string yaOptStatusMessage = string.Empty;
         private float yaOptStatusMessageUntil;
+        private readonly UiFlowLayout yaOptGuardFlow = new UiFlowLayout(78380, 15f);
+        private readonly List<UiFlowItem> yaOptGuardFlowItems = new List<UiFlowItem>(2);
+        private readonly float[] yaOptGuardSlotWidths = new float[2];
+        private float yaOptGuardCardHeight;
+        private float yaOptGuardInnerWidth;
 
         private void DrawYaOptPage(Rect rect)
         {
@@ -40,6 +45,7 @@ namespace MoonLightQoL.UI
                 return;
             }
             float contentWidth = Mathf.Max(160f, scrollRect.width - ScrollbarReserve);
+            UpdateYaOptLayout(contentWidth);
             float totalHeight = MeasureYaOptContent(contentWidth);
             float maxScroll = Mathf.Max(0f, totalHeight - scrollRect.height);
             yaOptScrollPosition.x = 0f;
@@ -55,11 +61,82 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private void UpdateYaOptLayout(float contentWidth)
+        {
+            float innerWidth = Mathf.Max(120f, contentWidth - YaOptCardPadding * 2f);
+            yaOptGuardInnerWidth = innerWidth;
+            int columns = innerWidth >= 760f ? 2 : 1;
+            UiFlowLayout.ComputeColumns(innerWidth, columns, YaOptGuardGap, null, null, yaOptGuardSlotWidths);
+            float rowWidth = yaOptGuardSlotWidths[0];
+
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            bool projSetting = settings == null || settings.yaoptCompatProjectEConstructionGuard;
+            bool replaceSetting = settings == null || settings.yaoptCompatReplaceStuffFrameCacheGuard;
+            string projStatus = BuildYaOptGuardStatusText(
+                ProjectEConstructionGuard.ModDetected,
+                ProjectEConstructionGuard.State,
+                projSetting,
+                ProjectEConstructionGuard.StatusDetail,
+                out _);
+            string replaceStatus = BuildYaOptGuardStatusText(
+                ReplaceStuffFrameCacheGuard.ModDetected,
+                ReplaceStuffFrameCacheGuard.State,
+                replaceSetting,
+                ReplaceStuffFrameCacheGuard.StatusDetail,
+                out _);
+
+            yaOptGuardFlowItems.Clear();
+            yaOptGuardFlowItems.Add(new UiFlowItem(MeasureYaOptGuardRowHeight(rowWidth, "MLQ.YaOptGuardProjectE", projStatus)));
+            yaOptGuardFlowItems.Add(new UiFlowItem(MeasureYaOptGuardRowHeight(rowWidth, "MLQ.YaOptGuardReplaceStuff", replaceStatus)));
+            yaOptGuardFlow.Update(innerWidth, columns, yaOptGuardFlowItems, YaOptGuardGap);
+
+            float descHeight = UiText.CalcCaptionHeight("MLQ.YaOptGuardsDesc".Translate(), innerWidth);
+            yaOptGuardCardHeight = YaOptCardPadding * 2f + 28f + descHeight + 10f + Mathf.Max(1f, yaOptGuardFlow.EffectiveHeight) + 4f;
+        }
+
+        private float MeasureYaOptGuardRowHeight(float width, string labelKey, string statusText)
+        {
+            float innerWidth = Mathf.Max(40f, width - 24f);
+            float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth * 0.22f));
+            float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
+            float labelHeight = CalcWrappedHeight(labelKey.Translate(), labelWidth);
+            float topHeight = Mathf.Max(30f, labelHeight);
+            float statusHeight = Mathf.Max(18f, UiText.CalcCaptionHeight(statusText, innerWidth));
+            return 9f + topHeight + 4f + statusHeight + 8f;
+        }
+
+        private static string BuildYaOptGuardStatusText(
+            bool modDetected,
+            CompatGuardState state,
+            bool settingEnabled,
+            string detail,
+            out Color statusColor)
+        {
+            statusColor = UiTheme.OnSurfaceVariant;
+            if (!modDetected)
+            {
+                return "MLQ.YaOptGuardNotDetected".Translate();
+            }
+            if (!YaOptBridge.IsAvailable)
+            {
+                return "MLQ.YaOptGuardYaOptInactive".Translate();
+            }
+            switch (state)
+            {
+                case CompatGuardState.Active:
+                    statusColor = settingEnabled ? UiTheme.Primary : UiTheme.OnSurfaceVariant;
+                    return settingEnabled ? "MLQ.YaOptGuardActive".Translate() : "MLQ.YaOptGuardSwitchedOff".Translate();
+                case CompatGuardState.Degraded:
+                    statusColor = UiTheme.Error;
+                    return "MLQ.YaOptGuardDegraded".Translate(detail ?? string.Empty);
+                default:
+                    return "MLQ.YaOptGuardInactive".Translate();
+            }
+        }
+
         private float MeasureYaOptContent(float width)
         {
-            float guardCardHeight = YaOptCardPadding * 2f + 28f + UiText.CalcCaptionHeight("MLQ.YaOptGuardsDesc".Translate(), width - YaOptCardPadding * 2f) + 10f
-                + YaOptGuardRowHeight * 2f + 8f;
-            return guardCardHeight + YaOptCardGap + MeasureYaOptDiagnosticsCardHeight(width);
+            return yaOptGuardCardHeight + YaOptCardGap + MeasureYaOptDiagnosticsCardHeight(width);
         }
 
         private float MeasureYaOptDiagnosticsCardHeight(float width)
@@ -147,16 +224,14 @@ namespace MoonLightQoL.UI
             float width = content.width;
             float y = content.y;
 
-            float guardDescHeight = UiText.CalcCaptionHeight("MLQ.YaOptGuardsDesc".Translate(), width - YaOptCardPadding * 2f);
-            float guardCardHeight = YaOptCardPadding * 2f + 28f + guardDescHeight + 10f + YaOptGuardRowHeight * 2f + 8f;
-            Rect guardCard = new Rect(content.x, y, width, guardCardHeight);
-            UiWidgets.DrawCard(guardCard, UiTheme.SurfaceContainer, 12f);
+            Rect guardCard = new Rect(content.x, y, width, yaOptGuardCardHeight);
+            UiWidgets.DrawCard(guardCard, UiTheme.SurfaceContainer);
             DrawYaOptGuardsCard(guardCard);
-            y += guardCardHeight + YaOptCardGap;
+            y += yaOptGuardCardHeight + YaOptCardGap;
 
             float diagCardHeight = MeasureYaOptDiagnosticsCardHeight(width);
             Rect diagCard = new Rect(content.x, y, width, diagCardHeight);
-            UiWidgets.DrawCard(diagCard, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(diagCard, UiTheme.SurfaceContainer);
             DrawYaOptDiagnosticsCard(diagCard);
         }
 
@@ -167,116 +242,81 @@ namespace MoonLightQoL.UI
             float y = card.y + YaOptCardPadding;
             UiText.DrawSectionTitle(new Rect(innerX, y, innerWidth, 26f), "MLQ.YaOptGuardsTitle".Translate());
             y += 28f;
-            float descHeight = UiText.CalcCaptionHeight("MLQ.YaOptGuardsDesc".Translate(), innerWidth);
-            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, descHeight), "MLQ.YaOptGuardsDesc".Translate());
+            string desc = "MLQ.YaOptGuardsDesc".Translate();
+            float descHeight = UiText.CalcCaptionHeight(desc, innerWidth);
+            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, descHeight), desc);
+            UiTooltip.Register(new Rect(innerX, card.y + YaOptCardPadding, innerWidth, 28f + descHeight), desc);
             y += descHeight + 10f;
 
-            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-            bool projSetting = settings == null || settings.yaoptCompatProjectEConstructionGuard;
-            DrawYaOptGuardRow(
-                new Rect(innerX, y, innerWidth, YaOptGuardRowHeight),
-                "MLQ.YaOptGuardProjectE",
-                "MLQ.YaOptGuardProjectEDesc",
-                projSetting,
-                ProjectEConstructionGuard.ModDetected,
-                ProjectEConstructionGuard.State,
-                ProjectEConstructionGuard.StatusDetail,
-                78310,
-                "MLQ.YaOptGuardProjectEManualDisable");
-            y += YaOptGuardRowHeight + 8f;
-
-            bool replaceSetting = settings == null || settings.yaoptCompatReplaceStuffFrameCacheGuard;
-            DrawYaOptGuardRow(
-                new Rect(innerX, y, innerWidth, YaOptGuardRowHeight),
-                "MLQ.YaOptGuardReplaceStuff",
-                "MLQ.YaOptGuardReplaceStuffDesc",
-                replaceSetting,
-                ReplaceStuffFrameCacheGuard.ModDetected,
-                ReplaceStuffFrameCacheGuard.State,
-                ReplaceStuffFrameCacheGuard.StatusDetail,
-                78320,
-                "MLQ.YaOptGuardReplaceStuffManualDisable");
+            Rect flowOrigin = new Rect(innerX, y, innerWidth, Mathf.Max(1f, yaOptGuardFlow.EffectiveHeight));
+            for (int i = 0; i < 2; i++)
+            {
+                Rect localDraw = yaOptGuardFlow.DrawRect(i);
+                Rect targetRect = yaOptGuardFlow.TargetRect(i);
+                Rect drawRect = new Rect(flowOrigin.x + localDraw.x, flowOrigin.y + localDraw.y, localDraw.width, localDraw.height);
+                UiWidgets.DrawSurfaceTile(drawRect, UiTheme.SurfaceContainerHigh);
+                GUI.BeginGroup(drawRect);
+                try
+                {
+                    DrawYaOptGuardRowContent(UiFlowLayout.LocalContentRect(targetRect), i);
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
+                string descKey = i == 0 ? "MLQ.YaOptGuardProjectEDesc" : "MLQ.YaOptGuardReplaceStuffDesc";
+                UiTooltip.Register(drawRect, descKey.Translate());
+            }
         }
 
-        private void DrawYaOptGuardRow(
-            Rect row,
-            string labelKey,
-            string descKey,
-            bool settingEnabled,
-            bool modDetected,
-            CompatGuardState state,
-            string detail,
-            int animId,
-            string manualDisableKey)
+        private void DrawYaOptGuardRowContent(Rect row, int index)
         {
-            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            bool isProjectE = index == 0;
+            string labelKey = isProjectE ? "MLQ.YaOptGuardProjectE" : "MLQ.YaOptGuardReplaceStuff";
             float innerX = row.x + 12f;
             float innerWidth = Mathf.Max(40f, row.width - 24f);
             float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, Mathf.Max(52f, innerWidth * 0.22f));
             float labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
             string label = labelKey.Translate();
             float labelHeight = CalcWrappedHeight(label, labelWidth);
+            float topHeight = Mathf.Max(30f, labelHeight);
             DrawWrappedText(new Rect(innerX, row.y + 9f, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
+
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            bool settingEnabled = isProjectE
+                ? (settings == null || settings.yaoptCompatProjectEConstructionGuard)
+                : (settings == null || settings.yaoptCompatReplaceStuffFrameCacheGuard);
+            bool modDetected = isProjectE ? ProjectEConstructionGuard.ModDetected : ReplaceStuffFrameCacheGuard.ModDetected;
+            CompatGuardState state = isProjectE ? ProjectEConstructionGuard.State : ReplaceStuffFrameCacheGuard.State;
+            string detail = isProjectE ? ProjectEConstructionGuard.StatusDetail : ReplaceStuffFrameCacheGuard.StatusDetail;
 
             bool newValue = UiWidgets.ToggleSwitch(
                 new Rect(row.xMax - 12f - toggleWidth, row.y + 9f, toggleWidth, 30f),
                 settingEnabled,
-                animId,
+                isProjectE ? 78310 : 78320,
                 UiTheme.SurfaceContainerHigh,
                 "MLQ.ToggleOn".Translate(),
                 "MLQ.ToggleOff".Translate());
-            if (newValue != settingEnabled)
+            if (newValue != settingEnabled && settings != null)
             {
-                MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-                if (settings != null)
+                if (isProjectE)
                 {
-                    if (labelKey == "MLQ.YaOptGuardProjectE")
-                    {
-                        settings.yaoptCompatProjectEConstructionGuard = newValue;
-                    }
-                    else
-                    {
-                        settings.yaoptCompatReplaceStuffFrameCacheGuard = newValue;
-                        ReplaceStuffFrameCacheGuard.OnSettingChanged();
-                    }
-                    MoonLightQoLMod.Instance?.MarkSettingsDirty();
-                    MoonLightQoLMod.Instance?.SaveSettings();
+                    settings.yaoptCompatProjectEConstructionGuard = newValue;
                 }
+                else
+                {
+                    settings.yaoptCompatReplaceStuffFrameCacheGuard = newValue;
+                    ReplaceStuffFrameCacheGuard.OnSettingChanged();
+                }
+                MoonLightQoLMod.Instance?.MarkSettingsDirty();
+                MoonLightQoLMod.Instance?.SaveSettings();
             }
 
-            string statusText;
-            Color statusColor = UiTheme.OnSurfaceVariant;
-            if (!modDetected)
-            {
-                statusText = "MLQ.YaOptGuardNotDetected".Translate();
-            }
-            else if (!YaOptBridge.IsAvailable)
-            {
-                statusText = "MLQ.YaOptGuardYaOptInactive".Translate();
-            }
-            else
-            {
-                switch (state)
-                {
-                    case CompatGuardState.Active:
-                        statusText = settingEnabled
-                            ? "MLQ.YaOptGuardActive".Translate()
-                            : "MLQ.YaOptGuardSwitchedOff".Translate();
-                        statusColor = settingEnabled ? UiTheme.Primary : UiTheme.OnSurfaceVariant;
-                        break;
-                    case CompatGuardState.Degraded:
-                        statusText = "MLQ.YaOptGuardDegraded".Translate(detail ?? string.Empty);
-                        statusColor = UiTheme.Error;
-                        break;
-                    default:
-                        statusText = "MLQ.YaOptGuardInactive".Translate();
-                        break;
-                }
-            }
-            float descY = row.y + 42f;
-            float captionWidth = row.width - 24f;
+            string statusText = BuildYaOptGuardStatusText(modDetected, state, settingEnabled, detail, out Color statusColor);
+            float statusY = row.y + 9f + topHeight + 4f;
+            float statusHeight = Mathf.Max(18f, UiText.CalcCaptionHeight(statusText, innerWidth));
             UiText.DrawLabel(
-                new Rect(innerX, descY, captionWidth, Mathf.Max(1f, row.yMax - descY - 6f)),
+                new Rect(innerX, statusY, innerWidth, Mathf.Max(1f, row.yMax - statusY - 8f)),
                 statusText,
                 statusColor,
                 TextAnchor.UpperLeft,
@@ -291,8 +331,10 @@ namespace MoonLightQoL.UI
             float y = card.y + YaOptCardPadding;
             UiText.DrawSectionTitle(new Rect(innerX, y, innerWidth, 26f), "MLQ.YaOptDiagTitle".Translate());
             y += 28f;
-            float descHeight = UiText.CalcCaptionHeight("MLQ.YaOptDiagDesc".Translate(), innerWidth);
-            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, descHeight), "MLQ.YaOptDiagDesc".Translate());
+            string diagDesc = "MLQ.YaOptDiagDesc".Translate();
+            float descHeight = UiText.CalcCaptionHeight(diagDesc, innerWidth);
+            UiText.DrawWrappedCaption(new Rect(innerX, y, innerWidth, descHeight), diagDesc);
+            UiTooltip.Register(new Rect(innerX, card.y + YaOptCardPadding, innerWidth, 28f + descHeight), diagDesc);
             y += descHeight + 10f;
 
             string[] timeWatchOptions = YaOptTimeWatchOptions;
@@ -346,6 +388,7 @@ namespace MoonLightQoL.UI
             {
                 CopyYaOptDiagnostics();
             }
+            UiTooltip.Register(copyRect, "MLQ.YaOptDiagCopyButton".Translate());
             if (!string.IsNullOrEmpty(yaOptStatusMessage) && Time.unscaledTime <= yaOptStatusMessageUntil)
             {
                 float statusX = copyRect.xMax + 12f;
@@ -370,7 +413,7 @@ namespace MoonLightQoL.UI
             string confirmTitleKey,
             string confirmTextKey)
         {
-            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+            UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             float innerX = row.x + 12f;
             float innerWidth = Mathf.Max(40f, row.width - 24f);
             bool wide = innerWidth >= 680f;
@@ -409,7 +452,9 @@ namespace MoonLightQoL.UI
                 {
                     OpenYaOptDisableConfirm(confirmTitleKey, confirmTextKey, optionIds);
                 }
+                UiTooltip.Register(buttonRect, hintKey.Translate());
             }
+            UiTooltip.Register(row, descKey.Translate());
         }
 
         private void OpenYaOptDisableConfirm(string titleKey, string textKey, string[] optionIds)

@@ -339,6 +339,7 @@
   <MLQ.NboFoodGourmandMult>美食家倍率</MLQ.NboFoodGourmandMult>
   <MLQ.NboFoodShowHediffLvl>显示 Hediff 等级</MLQ.NboFoodShowHediffLvl>
   <MLQ.NboHealthStatsReadOnly>HealthStats 二维表（本轮只读）</MLQ.NboHealthStatsReadOnly>
+  <MLQ.NboHealthStatsReadOnlyTip>只读展示 NeedBarOverflow 的 HealthStats 二维矩阵；本版本仅查看，不写入。</MLQ.NboHealthStatsReadOnlyTip>
   <MLQ.NboRateGroup>{0} 速率</MLQ.NboRateGroup>
   <MLQ.NboDrainFast>加速消耗倍率</MLQ.NboDrainFast>
   <MLQ.NboDrainSlow>减缓增益倍率</MLQ.NboDrainSlow>

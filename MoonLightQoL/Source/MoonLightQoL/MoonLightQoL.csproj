@@ -26,6 +26,8 @@
     <Compile Include="UiKit\Core\UiMasterDetailNav.cs" />
     <Compile Include="UiKit\Core\UiSliderWithInput.cs" />
     <Compile Include="UiKit\Core\UiMenuWindow.cs" />
+    <Compile Include="UiKit\Core\UiMenuVisuals.cs" />
+    <Compile Include="UiKit\Core\UiSubPageHost.cs" />
     <Compile Include="UiKit\Core\UiDialogBase.cs" />
     <Compile Include="UiKit\Core\UiAccordionCard.cs" />
     <Compile Include="UiKit\Core\UiSettingsRows.cs" />
@@ -86,6 +88,7 @@
     <Compile Include="Patches\Patch_SkipUploadDelay.cs" />
     <Compile Include="Patches\Patch_ForceWorkshopUpload.cs" />
     <Compile Include="Patches\Patch_WorkshopUpdateLog.cs" />
+    <Compile Include="Patches\Patch_UIRoot_UiTooltipOverlay.cs" />
     <Compile Include="Patches\Patch_SpaceOnlyPause.cs" />
     <Compile Include="Patches\Patch_QuitConfirmation.cs" />
     <Compile Include="Patches\Patch_SleepQoL.cs" />

@@ -339,6 +339,7 @@
   <MLQ.NboFoodGourmandMult>Gourmand Multiplier</MLQ.NboFoodGourmandMult>
   <MLQ.NboFoodShowHediffLvl>Show Hediff Level</MLQ.NboFoodShowHediffLvl>
   <MLQ.NboHealthStatsReadOnly>HealthStats matrix (read-only in this version)</MLQ.NboHealthStatsReadOnly>
+  <MLQ.NboHealthStatsReadOnlyTip>Read-only view of NeedBarOverflow's HealthStats matrix; this version does not write it back.</MLQ.NboHealthStatsReadOnlyTip>
   <MLQ.NboRateGroup>{0} rates</MLQ.NboRateGroup>
   <MLQ.NboDrainFast>Fast drain multiplier</MLQ.NboDrainFast>
   <MLQ.NboDrainSlow>Slow gain multiplier</MLQ.NboDrainSlow>

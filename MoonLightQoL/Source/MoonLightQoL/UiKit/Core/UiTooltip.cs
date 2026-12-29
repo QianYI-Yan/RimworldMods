@@ -5,34 +5,94 @@ namespace MoonLightQoL.UiKit.Core
 {
     /// <summary>
     /// 主题化自绘 Tooltip：延迟顶层渲染，替代 RimWorld 原版黑灰提示框。
-    /// 每帧调用 BeginFrame() → 各控件 Register(rect, text) → 末尾 DrawOverlay(bounds)。
+    /// 窗口内使用 BeginFrame() → Register() → DrawOverlay() / EndFrame()；
+    /// 世界 HUD（Gizmo / ITab 等）使用独立的 BeginOverlayFrame() → RegisterOverlay() → EndOverlayFrame() 通道。
     /// </summary>
     public static class UiTooltip
     {
         private const float HoverDelay = 0.25f;
-        private const int FadeAnimId = 950000;
 
-        private static bool frameHasHover;
-        private static float frameArea;
-        private static string frameText;
-        private static Rect frameRect;
+        private sealed class Channel
+        {
+            public readonly int FadeAnimId;
+            public bool FrameHasHover;
+            public float FrameArea;
+            public string FrameText;
+            public Rect FrameRect;
+            public bool HasTarget;
+            public string TargetText;
+            public Rect TargetRect;
+            public float HoverStartTime;
+            public string DisplayText = string.Empty;
 
-        private static bool hasTarget;
-        private static string targetText;
-        private static Rect targetRect;
-        private static float hoverStartTime;
+            public Channel(int fadeAnimId)
+            {
+                FadeAnimId = fadeAnimId;
+            }
+        }
 
-        private static string displayText = string.Empty;
+        private static readonly Channel WindowChannel = new Channel(950000);
+        private static readonly Channel OverlayChannel = new Channel(950001);
 
         public static void BeginFrame()
         {
-            frameHasHover = false;
-            frameArea = float.PositiveInfinity;
-            frameText = null;
-            frameRect = default;
+            ResetFrame(WindowChannel);
         }
 
         public static void Register(Rect rect, string text)
+        {
+            RegisterInChannel(WindowChannel, rect, text);
+        }
+
+        public static void EndFrame(Rect bounds)
+        {
+            DrawChannel(WindowChannel, bounds);
+        }
+
+        public static void DrawOverlay(Rect bounds)
+        {
+            DrawChannel(WindowChannel, bounds);
+        }
+
+        public static void BeginOverlayFrame()
+        {
+            ResetFrame(OverlayChannel);
+        }
+
+        public static void RegisterOverlay(Rect rect, string text)
+        {
+            RegisterInChannel(OverlayChannel, rect, text);
+        }
+
+        public static void EndOverlayFrame(Rect bounds, bool suppressed = false)
+        {
+            if (suppressed)
+            {
+                ClearChannel(OverlayChannel);
+                return;
+            }
+            DrawChannel(OverlayChannel, bounds);
+        }
+
+        private static void ResetFrame(Channel channel)
+        {
+            channel.FrameHasHover = false;
+            channel.FrameArea = float.PositiveInfinity;
+            channel.FrameText = null;
+            channel.FrameRect = default;
+        }
+
+        private static void ClearChannel(Channel channel)
+        {
+            ResetFrame(channel);
+            channel.HasTarget = false;
+            channel.TargetText = null;
+            channel.TargetRect = default;
+            channel.DisplayText = string.Empty;
+            UiAnim.SetFloat(channel.FadeAnimId, 0f);
+        }
+
+        private static void RegisterInChannel(Channel channel, Rect rect, string text)
         {
             if (string.IsNullOrEmpty(text) || rect.width <= 0.5f || rect.height <= 0.5f)
             {
@@ -43,62 +103,57 @@ namespace MoonLightQoL.UiKit.Core
                 return;
             }
             float area = rect.width * rect.height;
-            if (frameHasHover && area > frameArea + 0.01f)
+            if (channel.FrameHasHover && area > channel.FrameArea + 0.01f)
             {
                 return;
             }
             // 最小面积 / 最内层优先：面积更小或相等的后注册控件替换外层卡片提示。
-            frameHasHover = true;
-            frameArea = area;
-            frameText = text;
-            frameRect = rect;
+            channel.FrameHasHover = true;
+            channel.FrameArea = area;
+            channel.FrameText = text;
+            channel.FrameRect = rect;
         }
 
-        public static void EndFrame(Rect bounds)
-        {
-            DrawOverlay(bounds);
-        }
-
-        public static void DrawOverlay(Rect bounds)
+        private static void DrawChannel(Channel channel, Rect bounds)
         {
             if (Event.current == null)
             {
                 return;
             }
 
-            if (frameHasHover)
+            if (channel.FrameHasHover)
             {
-                bool sameTarget = hasTarget
-                    && string.Equals(targetText, frameText, System.StringComparison.Ordinal)
-                    && Mathf.Abs(targetRect.x - frameRect.x) < 0.5f
-                    && Mathf.Abs(targetRect.y - frameRect.y) < 0.5f
-                    && Mathf.Abs(targetRect.width - frameRect.width) < 0.5f
-                    && Mathf.Abs(targetRect.height - frameRect.height) < 0.5f;
+                bool sameTarget = channel.HasTarget
+                    && string.Equals(channel.TargetText, channel.FrameText, System.StringComparison.Ordinal)
+                    && Mathf.Abs(channel.TargetRect.x - channel.FrameRect.x) < 0.5f
+                    && Mathf.Abs(channel.TargetRect.y - channel.FrameRect.y) < 0.5f
+                    && Mathf.Abs(channel.TargetRect.width - channel.FrameRect.width) < 0.5f
+                    && Mathf.Abs(channel.TargetRect.height - channel.FrameRect.height) < 0.5f;
                 if (!sameTarget)
                 {
-                    targetText = frameText;
-                    targetRect = frameRect;
-                    hoverStartTime = Time.unscaledTime;
+                    channel.TargetText = channel.FrameText;
+                    channel.TargetRect = channel.FrameRect;
+                    channel.HoverStartTime = Time.unscaledTime;
                 }
-                hasTarget = true;
-                displayText = frameText;
+                channel.HasTarget = true;
+                channel.DisplayText = channel.FrameText;
             }
             else
             {
-                hasTarget = false;
+                channel.HasTarget = false;
             }
 
-            bool ready = hasTarget && (Time.unscaledTime - hoverStartTime) >= HoverDelay;
-            float shownAlpha = UiAnim.State(FadeAnimId, ready, ready ? 16f : 26f);
+            bool ready = channel.HasTarget && (Time.unscaledTime - channel.HoverStartTime) >= HoverDelay;
+            float shownAlpha = UiAnim.State(channel.FadeAnimId, ready, ready ? 16f : 26f);
             if (shownAlpha <= 0.005f)
             {
-                if (!hasTarget && shownAlpha <= 0.005f)
+                if (!channel.HasTarget && shownAlpha <= 0.005f)
                 {
-                    displayText = string.Empty;
+                    channel.DisplayText = string.Empty;
                 }
                 return;
             }
-            if (string.IsNullOrEmpty(displayText) || !UiAnim.IsRepaint)
+            if (string.IsNullOrEmpty(channel.DisplayText) || !UiAnim.IsRepaint)
             {
                 return;
             }
@@ -106,9 +161,9 @@ namespace MoonLightQoL.UiKit.Core
             UiThemeTokens T = UiTheme.Tokens;
             float padding = Mathf.Max(4f, T.TooltipPadding);
             float maxTextWidth = Mathf.Max(80f, T.TooltipMaxWidth - padding * 2f);
-            float naturalWidth = MeasureNaturalWidth(displayText, maxTextWidth, GameFont.Small);
+            float naturalWidth = MeasureNaturalWidth(channel.DisplayText, maxTextWidth, GameFont.Small);
             float textWidth = Mathf.Clamp(naturalWidth, 40f, maxTextWidth);
-            float textHeight = UiText.CalcWrappedHeight(displayText, textWidth, GameFont.Small);
+            float textHeight = UiText.CalcWrappedHeight(channel.DisplayText, textWidth, GameFont.Small);
 
             float tipWidth = textWidth + padding * 2f;
             float tipHeight = textHeight + padding * 2f;
@@ -117,10 +172,10 @@ namespace MoonLightQoL.UiKit.Core
             {
                 tipWidth = maxAllowedWidth;
                 textWidth = Mathf.Max(40f, tipWidth - padding * 2f);
-                textHeight = UiText.CalcWrappedHeight(displayText, textWidth, GameFont.Small);
+                textHeight = UiText.CalcWrappedHeight(channel.DisplayText, textWidth, GameFont.Small);
                 tipHeight = textHeight + padding * 2f;
             }
-            string tipText = displayText;
+            string tipText = channel.DisplayText;
             float maxTipHeight = Mathf.Max(120f, Mathf.Min(bounds.height - 8f, Verse.UI.screenHeight - 24f));
             if (tipHeight > maxTipHeight)
             {
@@ -128,7 +183,7 @@ namespace MoonLightQoL.UiKit.Core
                 textHeight = Mathf.Max(1f, tipHeight - padding * 2f);
                 float lineHeight = Mathf.Max(1f, Text.LineHeightOf(GameFont.Small));
                 int maxLines = Mathf.Max(1, Mathf.FloorToInt((textHeight + 0.01f) / lineHeight));
-                tipText = UiText.ClampToLines(displayText, textWidth, GameFont.Small, maxLines);
+                tipText = UiText.ClampToLines(channel.DisplayText, textWidth, GameFont.Small, maxLines);
                 textHeight = Mathf.Min(textHeight, UiText.CalcWrappedHeight(tipText, textWidth, GameFont.Small));
                 tipHeight = textHeight + padding * 2f;
             }

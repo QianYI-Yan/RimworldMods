@@ -302,7 +302,7 @@ namespace MoonLightQoL.UI
 
         private void DrawPolicyCategoryCard(Rect drawRect, Rect targetRect, PolicyCategoryPreview preview, float viewTop, float viewBottom)
         {
-            UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer);
             int slot = PolicyCategorySlot(preview.Category);
             float cardPulseIn = UiAnim.Float(6620 + slot, 1f, 8f);
             float cardPulse = 1f - UiAnim.EaseOutCubic(cardPulseIn);
@@ -311,7 +311,7 @@ namespace MoonLightQoL.UI
                 UiWidgets.DrawRoundedRect(
                     drawRect,
                     UiAnim.WithAlphaMul(UiTheme.Primary, 0.10f * cardPulse),
-                    12f);
+                    UiTheme.CardCornerRadius);
             }
             GUI.BeginGroup(drawRect);
             try
@@ -338,7 +338,7 @@ namespace MoonLightQoL.UI
             UiWidgets.DrawRoundedRect(
                 new Rect(headerRect.x, headerRect.y + (headerRect.height - 8f) * 0.5f, 8f, 8f),
                 dotColor,
-                4f);
+                UiTheme.ControlCornerRadius);
 
             Rect noneRect = new Rect(
                 headerRect.xMax - 56f,
@@ -503,7 +503,7 @@ namespace MoonLightQoL.UI
 
         private void DrawPolicyActionBar(Rect bar)
         {
-            UiWidgets.DrawSurfaceTile(bar, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawSurfaceTile(bar, UiTheme.SurfaceContainer, UiTheme.CardCornerRadius);
             const float pad = 16f;
             const float gap = 8f;
             float buttonHeight = 38f;

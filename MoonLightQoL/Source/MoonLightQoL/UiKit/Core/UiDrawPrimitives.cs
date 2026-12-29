@@ -580,7 +580,7 @@ namespace MoonLightQoL.UiKit.Core
 
         private static void SyncTransparentTextStyle(GUIStyle style)
         {
-            Color text = UiTheme.OnSurface;
+            Color text = UiTheme.ApplyAlpha(UiTheme.OnSurface);
             style.normal.background = null;
             style.hover.background = null;
             style.active.background = null;

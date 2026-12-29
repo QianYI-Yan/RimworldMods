@@ -183,7 +183,7 @@ namespace MoonLightQoL.UI
         private void DrawNotificationCard(int cardIndex, Rect drawRect, Rect targetRect)
         {
             float enabledT = UiAnim.Bool(201200 + cardIndex * 2, IsNotificationSubgroupEnabled(cardIndex), 18f);
-            UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer);
             GUI.BeginGroup(drawRect);
             try
             {
@@ -213,7 +213,7 @@ namespace MoonLightQoL.UI
                 {
                     Color dim = UiTheme.Surface;
                     dim.a = (1f - enabledT) * 0.58f;
-                    UiWidgets.DrawSurfaceTile(new Rect(0f, 0f, drawRect.width, drawRect.height), dim, 12f);
+                    UiWidgets.DrawSurfaceTile(new Rect(0f, 0f, drawRect.width, drawRect.height), dim, UiTheme.CardCornerRadius);
                 }
             }
             finally
@@ -314,12 +314,12 @@ namespace MoonLightQoL.UI
                 float contentHeight = labelHeight + (descHeight > 0f ? 2f + descHeight : 0f);
                 float rowHeight = Mathf.Max(NotificationsRowMinHeight, contentHeight + NotificationsRowPadY * 2f);
                 Rect row = new Rect(innerX, y, innerWidth, rowHeight);
-                UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh, 10f);
+                UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
 
                 int hoverId = NotificationsAnimBase + cardIndex * 50 + i * 4;
                 float hover = UiAnim.State(hoverId, Mouse.IsOver(row), 22f);
                 float pressed = UiAnim.State(hoverId + 1, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
-                UiWidgets.DrawInteractiveHover(row, 10f, hover, pressed);
+                UiWidgets.DrawInteractiveHover(row, UiTheme.ControlCornerRadius, hover, pressed);
 
                 Rect labelRect = new Rect(
                     row.x + NotificationsRowPadX,
@@ -375,7 +375,7 @@ namespace MoonLightQoL.UI
                     {
                         Color rowDim = UiTheme.Surface;
                         rowDim.a = (1f - rowEnabledT) * 0.58f;
-                        UiWidgets.DrawSurfaceTile(row, rowDim, 10f);
+                        UiWidgets.DrawSurfaceTile(row, rowDim);
                     }
                 }
 
@@ -513,7 +513,7 @@ namespace MoonLightQoL.UI
                 float eased = UiAnim.EaseOutCubic(reveal);
                 Color stripColor = UiTheme.SurfaceContainerHigh;
                 stripColor.a *= eased;
-                UiWidgets.DrawSurfaceTile(statusRect, stripColor, 8f);
+                UiWidgets.DrawSurfaceTile(statusRect, stripColor);
                 float slide = (1f - eased) * 4f;
                 Rect textRect = new Rect(
                     statusRect.x + NotificationsStatusPadX,

@@ -29,6 +29,7 @@ namespace MoonLightQoL.UiKit.Core
         public override Vector2 InitialSize => DesiredSize;
 
         protected virtual bool AllowClose => true;
+        protected virtual bool ShowCloseButton => true;
         protected virtual string DialogTitle => string.Empty;
         protected virtual float DialogTitleHeight => UiTheme.TitleBarHeight;
         protected virtual float DialogPaddingX => 22f;
@@ -85,9 +86,9 @@ namespace MoonLightQoL.UiKit.Core
         {
         }
 
-        protected void RequestClose(Action afterClosed = null)
+        protected void RequestClose(Action afterClosed = null, bool force = false)
         {
-            if (dialogClosing || dialogClosed || !AllowClose)
+            if (dialogClosing || dialogClosed || (!force && !AllowClose))
             {
                 return;
             }
@@ -205,44 +206,47 @@ namespace MoonLightQoL.UiKit.Core
                     GameFont.Medium);
             }
 
-            bool hovered = AllowClose && Mouse.IsOver(closeRect);
-            float hover = UiAnim.State(animBase + 2, hovered, 22f);
-            Color iconColor;
-            if (flushTop)
+            if (ShowCloseButton)
             {
-                if (hover > 0.005f)
+                bool hovered = AllowClose && Mouse.IsOver(closeRect);
+                float hover = UiAnim.State(animBase + 2, hovered, 22f);
+                Color iconColor;
+                if (flushTop)
                 {
-                    Color closeBg = UiTheme.Error;
-                    closeBg.a *= hover;
-                    UiWidgets.DrawRoundedRect(closeRect, closeBg, 0f);
+                    if (hover > 0.005f)
+                    {
+                        Color closeBg = UiTheme.Error;
+                        closeBg.a *= hover;
+                        UiWidgets.DrawRoundedRect(closeRect, closeBg, 0f);
+                    }
+                    iconColor = Color.Lerp(UiTheme.OnSurface, UiTheme.OnPrimary, hover);
                 }
-                iconColor = Color.Lerp(UiTheme.OnSurface, UiTheme.OnPrimary, hover);
-            }
-            else
-            {
-                if (hover > 0.005f)
+                else
                 {
-                    Color hoverBg = UiTheme.HoverStateLayer;
-                    hoverBg.a *= hover;
-                    UiWidgets.DrawRoundedRect(closeRect, hoverBg, closeRect.height * 0.5f);
+                    if (hover > 0.005f)
+                    {
+                        Color hoverBg = UiTheme.HoverStateLayer;
+                        hoverBg.a *= hover;
+                        UiWidgets.DrawRoundedRect(closeRect, hoverBg, closeRect.height * 0.5f);
+                    }
+                    iconColor = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.OnSurface, hover);
                 }
-                iconColor = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.OnSurface, hover);
-            }
-            if (!AllowClose)
-            {
-                iconColor = UiTheme.DisabledText;
-            }
-            float glyphSize = flushTop ? 12f : 12f;
-            Rect glyphRect = new Rect(
-                Mathf.Round(closeRect.center.x - glyphSize * 0.5f),
-                Mathf.Round(closeRect.center.y - glyphSize * 0.5f),
-                glyphSize,
-                glyphSize);
-            UiWidgets.DrawCloseGlyph(glyphRect, iconColor);
-            if (AllowClose && Widgets.ButtonInvisible(closeRect))
-            {
-                RequestClose();
-                Event.current?.Use();
+                if (!AllowClose)
+                {
+                    iconColor = UiTheme.DisabledText;
+                }
+                float glyphSize = 12f;
+                Rect glyphRect = new Rect(
+                    Mathf.Round(closeRect.center.x - glyphSize * 0.5f),
+                    Mathf.Round(closeRect.center.y - glyphSize * 0.5f),
+                    glyphSize,
+                    glyphSize);
+                UiWidgets.DrawCloseGlyph(glyphRect, iconColor);
+                if (AllowClose && Widgets.ButtonInvisible(closeRect))
+                {
+                    RequestClose();
+                    Event.current?.Use();
+                }
             }
         }
 
