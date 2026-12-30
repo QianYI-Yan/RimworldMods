@@ -1,0 +1,24 @@
+# MoonLight QoL — 版本里程碑归档（冷归档）
+
+> **注意**：本文件为历史精炼年表，**日常开发无需读取**；具体改动细节请直接查 `git log`。当前架构与机制以 `_notes.md` 与 `modules/*.md` 为准。
+
+- **v0.7.17**（2026-12-30，`[Gemini]`）：Phase 1 清零 6 项 Critical（Waylith 透明文本框 `style.name` 解锁只读、`SystemMenuWindow` 延迟关闭、`TimetablePreventsLayDown` 强补保活、`NeedOverflowBridge`/`SleepQoL`/`YaOptBridge` 去反射与去全量 Tick、HUD Tooltip `ImmediateWindow` 置顶、`UiSliderWithInput` 无限值防 NaN）与 4 项最小回归防御；同期同步 `_templates/uikit-lib/`。
+- **v0.7.16**（2026-12-29）：复审剩余 2 项 P1（工坊回调 2s 宽限期、输入框跨框退焦名与 1 帧校验）与 7 项 P2 收口；重写精简 `About.xml`（7,855 → 1,796 字符）与 `README.md`；`_templates/uikit-lib/` 完整同步 24 文件并修正 `TEMPLATE_GUIDE.md`。
+- **v0.7.15**（2026-12-29）：Core / Policies / Storage / SleepQoL / NBO / YAOPT 加固（异步捕获主线程提交、快照合并防抹除、快捷开局失败回退、`Dialog_RenamePolicy` 泛型限定、`StorageGroup` 兜底、24h 全睡窗口与上限封顶、NBO 延迟锁定、YAOPT 强类型委托防地图泄漏）与软 `<loadAfter>`。
+- **v0.7.14**（2026-12-29）：UiKit / UI / 工坊 / 通知 / ManyCats / 拼音审计修复（Features 撞号、非 OnGUI 焦点、`UiAccordionCard` 缓存死锁、`MultilineTextField` 滚动失焦、多窗 Tooltip、`Dialog_UiConfirm` 动画撞号、`GetRingTexture` 显存泄漏、WinRT 重连与 `PropVariantClear`），清理 16 个死键（394/394 对称）。
+- **v0.7.13**（2026-12-29）：新增 `UiSubPageHost`、`UiTooltip` 双通道与 `UiMenuVisuals`；`Dialog_UiConfirm` 迁至 `UiDialogBase`；全项目圆角 Token 化；NBO / QoL / YAOPT / ManyCats 补齐动画、推容与 Tooltip。
+- **v0.7.12**（2026-12-29）：重做原生透明输入框与 `UiSliderWithInput`；新增 `UiDialogBase`、`UiAccordionCard`、`UiSettingsRows`、`ProgressBar`/`Badge`；NBO `Infinity` 全链路与 `SleepQoL` 分段步进防死循环；重写 `Dialog_WorkshopWorkbench`。
+- **v0.7.11**（2026-12-29）：抽离 `UiSubTabs`、`UiMasterDetailNav`、`UiSliderWithInput`、`UiMenuWindow`；Gizmo 主题化下拉；通知页均衡推容；修复 QoL 滞回单位显示（`0.2h → 15%`）。
+- **v0.7.10**（2026-12-29）：Stage C 落地智能睡眠 QoL、单格 `75×75` 紧凑 `2×2` Gizmo 与临睡防拖堂。
+- **v0.7.9**（2026-12-28）：Stage A/B/D 落地 3 档动画速度、功能开关双子页签与更新日志弹窗、NBO 反射设置页、YAOPT 兼容页与两项护栏。
+- **v0.7.8**（2026-12-27）：Waylith `RequestShutdown("WindowClose")` Alt+F4 拦截、月亮图标双击关窗修复、通用 `UiFlowLayout` 推容、MD3 / Win10 规范对齐。
+- **v0.7.7**（2026-12-26）：透明描边修复、Win10 深灰阶压暗、128×128 SDF 圆角纹理、窗口几何动画防闪烁、Alt+F4 确认框雏形。
+- **v0.7.6**（2026-12-25）：全量审查 19 项整改（快照原子替换、储物备份回滚、通知定时器上限与总开关取消、构建脚本校验）。
+- **v0.7.5**（2026-12-25）：升级通用 `UiAnim` 引擎并补齐 9 处缺失动画与平滑滚轮阻尼。
+- **v0.7.4**（2026-12-24）：延迟信件去重、定时器 generation token、AUMID 原子替换、`UiTooltip` 最小面积优先。
+- **v0.7.3**（2026-12-24）：全量迁入进程内原生 WinRT COM Toast 系统通知（零外部 `.exe`）。
+- **v0.7.2**（2026-12-24）：`Fluent2` 重构为纯正 Windows 10 Dark、引入 `UiTooltip` 与经典系统菜单。
+- **v0.7.0–0.7.1**（2026-12-23）：抽离零业务依赖 `UiKit/`，删除堆叠 75 补强，三级字号排版与 `Preview.png` 副标题重绘。
+- **v0.6.0–0.6.1**（2026-12-23）：MD3 规范升级、Fluent 2 切换雏形、ManyCats 跨页签搜索与拼音适配、图标资源补齐。
+- **v0.5.0–0.5.12**（2026-12-22）：大文件拆分、旧档组件图方案恢复、自动快捷新游戏快照与差异合并、来源标记与二次确认。
+- **v0.1.0–0.4.x**（2026-12-22）：项目立项、默认方案扫描插入（`（default）` + ` (2)`）、储物筛选初始化、非模态 MD3 自由面板与八向缩放。
