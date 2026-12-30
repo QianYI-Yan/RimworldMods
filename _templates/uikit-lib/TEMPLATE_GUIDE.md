@@ -1,6 +1,6 @@
 # UiKit 多风格 UI 控件库模板（Material Design 3 / Windows 10 Dark）
 
-零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.16`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
+零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.17`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
 
 ## 零业务依赖规范
 
@@ -50,13 +50,13 @@ UiKit/
 3. **加入 `.csproj`**：非 SDK 风格 / 关闭默认项的项目需登记全部 24 个 `.cs` 文件（SDK 风格项目自动包含）。
 4. **切换风格**：在面板初始化或设置变更时设置 `UiTheme.CurrentStyle = UiStyleKind.Material3` 或 `UiStyleKind.Win10`。
 5. **接入输入与动画设置**：按需绑定 `UiAnim.Enabled` 与 `UiAnim.SpeedScale`；窗口 / 弹窗 / 页面切换动画自动跟随。
-6. **规划动画 ID**：各页面与控件使用不相交的基数区间。注意渲染器会在基址上叠加内部偏移：`ToggleSwitch` 使用 `+7300`（hover）与 `+7400`（pressed），滑条使用 `+7500`（hover）/ `+7700` / `+7800`（内部进度），按钮使用 hover / pressed / enabled 内部偏移，`UiMasterDetailNav` 使用 `+90..+93`；复用基址前先确认不与其它页面重叠。
+6. **规划动画 ID**：各页面与控件使用不相交的基数区间。注意渲染器会在基址上叠加内部偏移：`ToggleSwitch` 使用 `+7300`（hover）与 `+7400`（pressed），滑条使用 `+7500`（hover）/ `+7600`（pressed）/ `+7700`（滑条进度）/ `+7800`（分段滑条进度）/ `+7900`（分段 hover），按钮使用 `+50000`（enabled）/ `+60000`（pressed），`UiMasterDetailNav` 使用 `+90..+93`；复用基址前先确认不与其它页面重叠。
 
 ## 底盘接口与用法
 
 ### 主题、绘制与通用控件
 - `UiTheme.CurrentStyle` 切换风格；`UiTheme.Tokens` / `UiTheme.*` 读取语义色与圆角 Token；禁止在业务层写死颜色或圆角（Win10 下卡片 / 浮层严格直角）。
-- `UiWidgets` 提供 `Button` / `MiniButton` / `Checkbox` / `ToggleSwitch` / `Slider` / `SegmentSlider` / `TextField` / `MultilineTextField` / `DrawCard` / `DrawSurfaceTile` / `DrawInteractiveHover` / `ProgressBar` / `Badge` 等。`TextField` / `MultilineTextField` 使用 `fieldId` 生成控件名并处理点击框外退焦、Esc 退焦与 IME；`ProgressBar(rect, progress, animationId)` 提供平滑进度；`Badge` 用于计数 / 状态角标。
+- `UiWidgets` 提供 `Button` / `MiniButton` / `ToggleSwitch` / `Slider` / `SegmentSlider` / `TextField` / `MultilineTextField` / `DrawCard` / `DrawSurfaceTile` / `DrawInteractiveHover` / `ProgressBar` / `Badge` 等。`TextField` / `MultilineTextField` 使用 `fieldId` 生成控件名并处理点击框外退焦、Esc 退焦与 IME；`ProgressBar(rect, progress, animationId)` 提供平滑进度；`Badge` 用于计数 / 状态角标。
 
 ### `UiSliderWithInput`
 ```csharp
@@ -119,4 +119,4 @@ bool clicked = accordion.Draw(rect, expanded, headerHeight, contentHeight,
 2. 全部 24 个文件均已加入项目编译；`dotnet build -c Release` 0 警告 0 错误。
 3. 风格切换不依赖业务 `if`：MD3 与 Win10 均只通过 `UiTheme.CurrentStyle` 切换渲染器。
 4. 每帧成对调用 `UiTooltip.BeginFrame` / `EndFrame`（或 HUD Overlay 的 `BeginOverlayFrame` / `EndOverlayFrame`），并验证关闭 / 切页后无残留。
-5. 新增动画基址与已有页面、渲染器内部偏移（`+7300/+7400/+7500/+7700/+7800` 等）不相交。
+5. 新增动画基址与已有页面、渲染器内部偏移（`+7300/+7400/+7500/+7600/+7700/+7800/+7900/+50000/+60000` 等）不相交。

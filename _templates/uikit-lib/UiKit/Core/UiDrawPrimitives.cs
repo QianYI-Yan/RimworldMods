@@ -697,7 +697,7 @@ namespace YourMod.UiKit.Core
             {
                 transparentTextFieldStyle = new GUIStyle(GetNativeTextFieldStyleSource())
                 {
-                    name = "MLQ_TransparentTextField",
+                    name = "UiKit_TransparentTextField",
                     border = new RectOffset(0, 0, 0, 0),
                     margin = new RectOffset(0, 0, 0, 0),
                     padding = new RectOffset(0, 0, 0, 0),
@@ -715,7 +715,7 @@ namespace YourMod.UiKit.Core
             {
                 transparentTextAreaStyle = new GUIStyle(GetNativeTextAreaStyleSource())
                 {
-                    name = "MLQ_TransparentTextArea",
+                    name = "UiKit_TransparentTextArea",
                     border = new RectOffset(0, 0, 0, 0),
                     margin = new RectOffset(0, 0, 0, 0),
                     padding = new RectOffset(0, 0, 0, 0),
