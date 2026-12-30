@@ -28,7 +28,7 @@ RimWorld 模组项目合集，包含多款模组的简体中文汉化、Bug 修�
 |------|------|
 | [ModernExpandMenu](./ModernExpandMenu/) | MD3（Material Design 3）风格分组右键菜单，替代原版扁平菜单 |
 | [NotificationsONWindowsNOW](./NotificationsONWindowsNOW/) | （RimWorld 1.6 独立版）游戏内通知实时推送到 Windows 通知中心；1.7 零 exe 原生版已并入 [MoonLightQoL](./MoonLightQoL/) |
-| [MoonLightQoL](./MoonLightQoL/) | RimWorld 1.7 轻量功能合集：默认方案重新生成、储物筛选初始化、实用功能开关、好多猫工具箱适配与零 exe 原生 Windows 通知，MD3 / Windows 10 双风格自由面板 |
+| [MoonLightQoL](./MoonLightQoL/) | RimWorld 1.7 轻量功能合集：默认方案重新生成、储物筛选初始化、功能开关与创意工坊发布工作台、零 exe 原生 Windows 通知、好多猫工具箱 / Need Bar Overflow 智能睡眠 / YAOPT 兼容面板，MD3 / Windows 10 双风格自由面板 |
 
 ---
 
