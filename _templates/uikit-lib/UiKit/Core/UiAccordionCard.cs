@@ -12,7 +12,6 @@ namespace YourMod.UiKit.Core
     {
         private readonly int animId;
         private int cachedFrame = -1;
-        private EventType cachedEventType;
         private bool cachedExpanded;
         private float cachedReveal;
 
@@ -24,13 +23,11 @@ namespace YourMod.UiKit.Core
         private float ResolveReveal(bool expanded)
         {
             int frame = Time.frameCount;
-            EventType eventType = Event.current?.type ?? EventType.Ignore;
-            if (cachedFrame == frame && cachedEventType == eventType && cachedExpanded == expanded)
+            if (cachedFrame == frame && cachedExpanded == expanded)
             {
                 return cachedReveal;
             }
             cachedFrame = frame;
-            cachedEventType = eventType;
             cachedExpanded = expanded;
             cachedReveal = UiAnim.State(animId, expanded, 16f);
             return cachedReveal;

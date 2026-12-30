@@ -210,10 +210,13 @@ namespace YourMod.UiKit.Core
             return false;
         }
 
+        private static readonly System.Collections.Generic.List<int> StaleSliderIds =
+            new System.Collections.Generic.List<int>();
+
         private static void PruneSliderInputStates(int activeFieldId)
         {
             float now = Time.realtimeSinceStartup;
-            var stale = new System.Collections.Generic.List<int>();
+            StaleSliderIds.Clear();
             foreach (System.Collections.Generic.KeyValuePair<int, SliderInputState> pair in SliderInputStates)
             {
                 if (pair.Key == activeFieldId)
@@ -222,12 +225,12 @@ namespace YourMod.UiKit.Core
                 }
                 if (now - pair.Value.LastUsedRealtime > 30f)
                 {
-                    stale.Add(pair.Key);
+                    StaleSliderIds.Add(pair.Key);
                 }
             }
-            for (int i = 0; i < stale.Count; i++)
+            for (int i = 0; i < StaleSliderIds.Count; i++)
             {
-                SliderInputStates.Remove(stale[i]);
+                SliderInputStates.Remove(StaleSliderIds[i]);
             }
         }
 

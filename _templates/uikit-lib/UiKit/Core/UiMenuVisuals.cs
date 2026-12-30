@@ -94,7 +94,7 @@ namespace YourMod.UiKit.Core
             Color textColor = !item.Enabled
                 ? tokens.MenuDisabledText
                 : item.Selected
-                    ? tokens.Primary
+                    ? Color.Lerp(tokens.Primary, tokens.MenuHoverText, hover)
                     : Color.Lerp(tokens.MenuText, tokens.MenuHoverText, hover);
             bool reserveIcon = item.Icon != null || item.ReserveIconSpace;
             float left = itemRect.x + (reserveIcon ? ItemTextLeftWithIcon : ItemTextLeftWithoutIcon);
@@ -114,11 +114,12 @@ namespace YourMod.UiKit.Core
                     Mathf.Round(itemRect.y + MarkerVerticalInset),
                     MarkerWidth,
                     Mathf.Max(4f, itemRect.height - MarkerVerticalInset * 2f));
-                UiDrawPrimitives.DrawRoundedRect(marker, tokens.Primary, Mathf.Min(1.5f, tokens.MenuCornerRadius));
+                Color markerColor = Color.Lerp(tokens.Primary, tokens.MenuHoverText, hover);
+                UiDrawPrimitives.DrawRoundedRect(marker, markerColor, Mathf.Min(1.5f, tokens.MenuCornerRadius));
             }
             bool hasRight = !string.IsNullOrEmpty(item.RightText);
             float rightReserve = hasRight ? Mathf.Max(24f, item.RightReserve) : 10f;
-            UiText.DrawLabel(
+            UiText.DrawLabelEllipsized(
                 new Rect(left, itemRect.y, Mathf.Max(20f, itemRect.width - (left - itemRect.x) - rightReserve), itemRect.height),
                 item.Label ?? string.Empty,
                 textColor,

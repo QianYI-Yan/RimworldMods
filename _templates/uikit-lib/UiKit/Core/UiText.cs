@@ -97,7 +97,18 @@ namespace YourMod.UiKit.Core
                 return string.Empty;
             }
             int widthBucket = Mathf.Max(1, Mathf.FloorToInt(width));
-            var key = (text, widthBucket, maxLines, (int)font);
+            GameFont effectiveFont = font;
+            GameFont prev = Text.Font;
+            try
+            {
+                Text.Font = font;
+                effectiveFont = Text.Font;
+            }
+            finally
+            {
+                Text.Font = prev;
+            }
+            var key = (text, widthBucket, maxLines, (int)effectiveFont);
             if (clampedTextCache.TryGetValue(key, out string cached))
             {
                 return cached;
@@ -121,7 +132,8 @@ namespace YourMod.UiKit.Core
                 Text.Font = font;
                 Text.Anchor = TextAnchor.UpperLeft;
                 Text.WordWrap = true;
-                float maxHeight = Text.LineHeightOf(font) * maxLines + 0.5f;
+                // 简体中文禁用 Tiny 时 Text.Font 会回退 Small；必须使用当前生效的 Text.LineHeight。
+                float maxHeight = Text.LineHeight * maxLines + 0.5f;
                 if (Text.CalcHeight(text, width) <= maxHeight)
                 {
                     return text;
@@ -225,7 +237,6 @@ namespace YourMod.UiKit.Core
             {
                 return 0f;
             }
-            float minHeight = Text.LineHeightOf(font);
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             bool oldWrap = Text.WordWrap;
@@ -234,6 +245,7 @@ namespace YourMod.UiKit.Core
                 Text.Font = font;
                 Text.Anchor = TextAnchor.UpperLeft;
                 Text.WordWrap = true;
+                float minHeight = Text.LineHeight;
                 float height = Text.CalcHeight(text, Mathf.Max(10f, width));
                 return Mathf.Max(minHeight, height);
             }

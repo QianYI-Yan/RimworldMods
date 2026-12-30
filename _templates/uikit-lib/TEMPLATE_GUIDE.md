@@ -1,6 +1,6 @@
 # UiKit 多风格 UI 控件库模板（Material Design 3 / Windows 10 Dark）
 
-零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.17`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
+零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.19`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
 
 ## 零业务依赖规范
 
@@ -50,13 +50,15 @@ UiKit/
 3. **加入 `.csproj`**：非 SDK 风格 / 关闭默认项的项目需登记全部 24 个 `.cs` 文件（SDK 风格项目自动包含）。
 4. **切换风格**：在面板初始化或设置变更时设置 `UiTheme.CurrentStyle = UiStyleKind.Material3` 或 `UiStyleKind.Win10`。
 5. **接入输入与动画设置**：按需绑定 `UiAnim.Enabled` 与 `UiAnim.SpeedScale`；窗口 / 弹窗 / 页面切换动画自动跟随。
-6. **规划动画 ID**：各页面与控件使用不相交的基数区间。注意渲染器会在基址上叠加内部偏移：`ToggleSwitch` 使用 `+7300`（hover）与 `+7400`（pressed），滑条使用 `+7500`（hover）/ `+7600`（pressed）/ `+7700`（滑条进度）/ `+7800`（分段滑条进度）/ `+7900`（分段 hover），按钮使用 `+50000`（enabled）/ `+60000`（pressed），`UiMasterDetailNav` 使用 `+90..+93`；复用基址前先确认不与其它页面重叠。
+6. **规划动画 ID**：各页面与控件使用不相交的基数区间。注意渲染器与内部组件会在基址上叠加偏移：`ToggleSwitch` 使用 `+7300`（hover）与 `+7400`（pressed），滑条使用 `+7500`（hover）/ `+7600`（pressed）/ `+7700`（滑条进度）/ `+7800`（分段滑条进度）/ `+7900`（分段 hover），按钮使用 `+50000`（enabled）/ `+60000`（pressed），`UiMasterDetailNav` 指示器占用 `animBase + 0..3`、条目从 `animBase + 4 + index * 3` 起算。底盘内置高段区间：`UiMenuWindow` 使用 `4100000..4199000`（滚动条 `4200000..4299000`），`UiDialogBase` 使用 `4400000..4499000`（步进 `128`，滚动条 `4600000+`），`MultilineTextField` 滚动条使用 `4800000 + (fieldId & 0x7FFF)`。
 
 ## 底盘接口与用法
 
 ### 主题、绘制与通用控件
 - `UiTheme.CurrentStyle` 切换风格；`UiTheme.Tokens` / `UiTheme.*` 读取语义色与圆角 Token；禁止在业务层写死颜色或圆角（Win10 下卡片 / 浮层严格直角）。
-- `UiWidgets` 提供 `Button` / `MiniButton` / `ToggleSwitch` / `Slider` / `SegmentSlider` / `TextField` / `MultilineTextField` / `DrawCard` / `DrawSurfaceTile` / `DrawInteractiveHover` / `ProgressBar` / `Badge` 等。`TextField` / `MultilineTextField` 使用 `fieldId` 生成控件名并处理点击框外退焦、Esc 退焦与 IME；`ProgressBar(rect, progress, animationId)` 提供平滑进度；`Badge` 用于计数 / 状态角标。
+- `UiWidgets` 提供 `Button` / `MiniButton` / `ToggleSwitch` / `Slider` / `SegmentSlider` / `TextField` / `MultilineTextField` / `DrawCard` / `DrawSurfaceTile` / `DrawInteractiveHover` / `ProgressBar` / `Badge` 等。`TextField` / `MultilineTextField` 使用 `fieldId` 生成控件名并基于 `Event.current.rawType == EventType.MouseDown` 处理点击框外退焦、Esc 退焦与 IME；`MultilineTextField` 常驻 `BeginScrollView`（避免临界高度切换丢失焦点与打断中文 IME），计入 `Input.compositionString` 高度，并按 `TextEditor.cursorIndex` 自动跟随光标滚动。`ProgressBar(rect, progress, animationId)` 提供平滑进度；`Badge` 用于计数 / 状态角标。
+- `UiText.ClampToLines` 会先设置 `Text.Font = font;` 读取实际生效字体与 `Text.LineHeight`，避免简体中文禁用 `GameFont.Tiny` 时将单行说明误截断为 `"..."`。
+- `UiDrawPrimitives.DrawRoundedRectOutline` 在 `fillColor.a < 0.999f || outlineColor.a < 0.999f || UiTheme.GlobalAlpha < 0.999f` 时统一走外框环绘制路径，防止半透明描边或弹窗淡入时出现双倍色带或边缘跳动。
 
 ### `UiSliderWithInput`
 ```csharp
@@ -72,7 +74,7 @@ float value = UiWidgets.SliderWithInput(
 ### `UiDialogBase` 与 `Dialog_UiConfirm`
 - 继承 `UiDialogBase` 实现模态弹窗：重写 `DesiredSize` / `MeasureBannerHeight` / `MeasureBodyHeight` / `DrawBody`，可选 `DrawBanner` / `DrawFooter` / `OnCloseRequested` / `OnDialogClosed`；用 `RequestClose(afterClosed, force)` 触发关闭缓动。
 - 底盘自动处理 MD3 / Win10 外壳、标题栏关闭键、GlobalAlpha、滚动体与 Tooltip 生命周期；子控件动画使用 `DialogChildAnimBase`，避免与弹窗自身动画及按钮内部偏移冲突；`IsDialogClosing` / `IsDialogClosed` 可用于抑制关闭期重复拦截。
-- `Dialog_UiConfirm` 可直接用于主题化二次确认（确认 / 取消回调 + Esc / Enter 支持）。
+- `Dialog_UiConfirm` 可直接用于主题化二次确认（确认 / 取消回调 + Esc 支持；通过可选 `allowAcceptKey: false` 禁用回车直确认，适用于退出确认等防误触场景）。
 
 ### `UiAccordionCard`
 ```csharp
@@ -82,14 +84,14 @@ bool clicked = accordion.Draw(rect, expanded, headerHeight, contentHeight,
     drawContent: r => { /* 展开内容，自动裁切 */ },
     headerClickable: true, expandGap: 10f);
 ```
-点击标题栏返回 `true` 时由调用方翻转 `expanded`；高度应每帧使用 `MeasureHeight` 参与外层布局，动画内部按 `(frameCount, EventType)` 缓存防 Layout / Repaint 卡死。
+点击标题栏返回 `true` 时由调用方翻转 `expanded`；高度应每帧使用 `MeasureHeight` 参与外层布局，动画内部按 `(frameCount, expanded)` 缓存，并与 `UiAnim` 同帧 `Layout`+`Repaint` 快照保持一致。
 
 ### `UiSettingsRows`
 提供 `MeasureToggleRow` / `DrawToggleRow`、`MeasureSliderRow` / `DrawSliderRow`、`MeasureToggleSliderRow` / `DrawToggleSliderRow`、`MeasureActionRow` / `DrawActionRow`。先用 Measure 计算行高再参与 `UiFlowLayout`；`DrawToggleSliderRow` 在关闭态按 `wasEnabled` 控制本帧滑条绘制，避免同帧溢出覆盖下方行。
 
 ### `UiSubTabs` 与 `UiSubPageHost`
 - `UiSubTabs.Draw(row, labelKeys, selectedIndex, animBase, labels)` 绘制二级页签并返回新选中项；`animBase` 会占用 `animBase`、`animBase+1`、`animBase+10+i` 与 hover `+500`。
-- `UiSubPageHost` 负责内容区切页过渡：`host.Draw(bounds, selectedIndex, drawDisplayed)`，回调内用 `host.DisplayedIndex` 绘制正在淡出的旧页或淡入的新页；`Reset(index)` 用于外部状态重置。业务页无需手写切页过渡或硬切。
+- `UiSubPageHost` 负责内容区切页过渡：`host.Draw(bounds, selectedIndex, drawDisplayed)`，回调内用 `host.DisplayedIndex` 绘制正在淡出的旧页或淡入的新页；拓扑切换仅在 `EventType.Layout` 执行以保持同帧控件树一致；`Reset(index)` 用于外部状态重置。业务页无需手写切页过渡或硬切。
 
 ### `UiMasterDetailNav`
 - `DrawList(rect, labels, selectedIndex, animBase, ref scrollPosition, scrollbarId, itemHeight, gap, padding, tooltips)`：左侧分类列表，带连续滑动选中指示器；Win10 自动取消额外 padding 保证全宽热区与指示器对齐；滚动分支使用内容宽度避免压滚动条。
@@ -109,7 +111,7 @@ bool clicked = accordion.Draw(rect, expanded, headerHeight, contentHeight,
 - 与 `UiSettingsRows` / `UiAccordionCard` / 动态文案测高组合时，每帧按最终稳定宽重算行高，禁止写死行高。
 
 ### 动画与输入
-- `UiAnim` 提供 `Bool` / `Float` / `Color` / `Rect` / `State` / `Reveal` / `ResetState` / `SetFloat`；不要用 `Time.frameCount` 缓存绕过 UI 状态（需要缓存时至少同时包含 `Event.current?.type`）。
+- `UiAnim` 提供 `Bool` / `Float` / `Color` / `Rect` / `State` / `Reveal` / `ResetState` / `SetFloat`，在每帧 `EventType.Layout` 或 `Repaint` 首次访问时推进并按 `Time.frameCount` 锁存，确保同帧 `Layout`、`Mouse`、`Repaint` 读取完全一致的动画快照。
 - `UiWidgets` 的输入框点击框外退焦采用延迟 + 控件名匹配 + 1 帧时效校验，避免切页 / 控件关闭后误清下一个输入框焦点；跨输入框点击不会互吞点击。
 - 所有修改 `GUI.color` / `Text.Font` / `TextAnchor` / `WordWrap` 的绘制路径必须 `try/finally` 还原，避免异常污染后续 IMGUI 状态。
 
