@@ -26,7 +26,7 @@
   2. `fixedStorageSettings != null`（显式空固定筛选保持为空）；
   3. 真实父级 `GetParentStoreSettings()` 且允许项 > 0（跳过 `EverStorableFixedSettings()` 合成单例）；
   4. 仅核实过的原版 `ThingComp`（`CompChangeableProjectile` 迫击炮/炮塔、`CompBiosculpterPod`）按新建初始化逻辑生成默认，未知第三方 Comp 隔离跳过。
-  - 仅当 `ReferenceEquals(source, defaults)` 时取 `defaults.Priority`；解析不到有效数据严格 no-op。
+  - `defaults`、`fixedSettings`、`parentSettings` 三路来源均分别取对应的 `.Priority`（`StoragePriority.Unstored` 兜底为 `Normal`）；解析不到有效数据严格 no-op。
 - **储存区预设与共享组**：
   - `Patch_ZoneStockpile_RecordPreset` 记录 `zone.ID → preset` 并随存档持久化；未记录预设的旧区视为无数据。
   - `CopyPasteGizmosFor` Postfix（`Priority.Last`）将 `StorageSettings s` 传入命令，点击时若帧缓存已清仍可回退补全目标。

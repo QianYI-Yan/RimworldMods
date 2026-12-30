@@ -17,13 +17,13 @@
 
 1. **Waylith 透明输入框只读锁死（0.7.17 修复）**：
    - RimWorld 1.7 Waylith `GUI.cs:1138-1153` 中，多行框若 `style.name` 为 `"textfield"` 或 `"textarea"` 且 `normal/focused.background == null`，会被引擎强制设 `readOnly = true`（吞掉中英文、IME、退格、粘贴）。
-   - `UiDrawPrimitives` 必须显式设置 `name = "MLQ_TransparentTextField"` / `"MLQ_TransparentTextArea"`，并从 `Text.textFieldStyles[1]` / `Text.textAreaStyles[1]`（`GameFont.Small`）克隆。
+   - `UiDrawPrimitives` 必须显式设置 `name = "UiKit_TransparentTextField"` / `"UiKit_TransparentTextArea"`，并从 `Text.textFieldStyles[1]` / `Text.textAreaStyles[1]`（`GameFont.Small`）克隆。
    - 单行框只做水平内缩（常规 `10px` / 紧凑 `6px`），垂直保持完整绘制区避免裁字；`GUI.SetNextControlName` 必须紧贴滚动/非滚动分支内的 `GUI.TextArea` 前调用。
 2. **输入焦点退焦防护**：`UiWidgets` 点击框外退焦记录 `pendingFocusBlurControlName` 且仅在 `frameDiff <= 1` 时生效，避免控件隐藏/切页后误清下一个输入框焦点。
 3. **Tooltip 双通道（窗口 + HUD Overlay）**：
    - 窗口通道按 `UiTooltip.AllocateOwnerId()` 独立持有状态，避免主面板与弹窗同帧互相清 `HoverStartTime`。
    - HUD Overlay 通道（`Patch_UIRoot_UiTooltipOverlay`，`Priority.Last`）用于面板关闭时的世界 Gizmo 与 `ITab_Storage` 按钮：`RegisterOverlay` 经 `GUIUtility.GUIToScreenPoint` 转屏幕坐标，`EndOverlayFrame` 在 `Find.WindowStack.ImmediateWindow(..., WindowLayer.Super, ...)` 内渲染，稳浮于所有 `GUI.Window` 之上；面板/模态窗打开时通过 `RegisterOverlaySuppressor` 自动抑制。
-4. **`UiSliderWithInput` 无限上限防 NaN（0.7.17 修复）**：两套渲染器的 `DrawSlider` 入口对非有限 `min/max/value` 做归一化保护；`SliderWithInput` 对 `max = +∞` 使用有限 `visualMax` 并特判两侧同为 `+∞`。
+4. **`UiSliderWithInput` 无限上限防 NaN（0.7.17 修复）**：两套渲染器的 `DrawSlider` 入口对非有限 `min/max/value` 做归一化保护；`SliderWithInput` 对 `max = +∞` 使用有限 `sliderMax` 并特判两侧同为 `+∞`。
 5. **非模态自由窗口与系统菜单延迟关闭（0.7.17 修复）**：
    - `MoonLightQoLPanel` 在 `WindowLayer.GameUI`、`absorbInputAroundWindow = false`，拖动与八向缩放由 `WindowUpdate` 全局轮询鼠标驱动；`WindowUpdate` 严禁调用 `GUI.GetNameOfFocusedControl()`（非 OnGUI 会抛异常），改读取 `DoWindowContents` 缓存的 `textFieldFocused`。
    - `UiAnim.Enabled == false` 时 `BeginCloseAnimation()` 先 `SaveNormalRect()` 再直接 `Close()`（不闪缩 94%）。
