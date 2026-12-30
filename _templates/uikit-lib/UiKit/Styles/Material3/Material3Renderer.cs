@@ -418,7 +418,10 @@ namespace YourMod.UiKit.Styles.Material3
                 }
             }
 
-            float targetT = Mathf.Clamp01(Mathf.InverseLerp(min, max, value));
+            float safeMin = float.IsFinite(min) ? min : 0f;
+            float safeMax = float.IsFinite(max) && max > safeMin ? max : safeMin + 1f;
+            float safeVal = float.IsPositiveInfinity(value) ? safeMax : (float.IsFinite(value) ? value : safeMin);
+            float targetT = Mathf.Clamp01(Mathf.InverseLerp(safeMin, safeMax, safeVal));
             int animId = sliderId + 7700;
             if (isMouseDrag && draggingSliderId == sliderId)
             {
