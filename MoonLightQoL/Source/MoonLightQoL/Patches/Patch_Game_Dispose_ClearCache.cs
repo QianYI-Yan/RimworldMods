@@ -18,6 +18,7 @@ namespace MoonLightQoL.Patches
             QuitConfirmationGuard.Reset();
             MoonLightQoL.ManyCats.ManyCatsBridge.FlushPendingSaves(force: true);
             MoonLightQoL.NeedOverflow.NeedOverflowBridge.FlushPendingSaves(force: true);
+            MoonLightQoLMod.Instance?.SaveSettingsIfDirty();
             MoonLightQoL.SleepQoL.SleepQoLManager.ClearRuntime();
             WorkshopUpdateLogGuard.Reset();
         }

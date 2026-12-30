@@ -21,9 +21,11 @@ namespace MoonLightQoL.Notifications
     public static class NotificationCenter
     {
         private const int MaxMergedEntries = 8;
+        private const int MaxDedupEntries = 512;
         private const int OrphanWaitMilliseconds = 500;
         private const int OrphanMaxWaitMilliseconds = 2000;
-        private const int MinAnchorMaxWaitMilliseconds = 15000;
+        private const int MinAnchorMaxWaitMilliseconds = 3000;
+        private const int MaxAnchorMaxWaitMilliseconds = 15000;
         private const int DedupWindowMilliseconds = 200;
 
         private enum LetterCategory
@@ -49,6 +51,7 @@ namespace MoonLightQoL.Notifications
         {
             public string Title;
             public string Body;
+            public bool HasExplicitBody;
             public string Summary;
             public string Attribution;
             public bool IsMajorThreat;
@@ -296,6 +299,12 @@ namespace MoonLightQoL.Notifications
                     return;
                 }
 
+                if (IsDefNamed(message.def, "RejectInput")
+                    || IsDefNamed(message.def, "CautionInput")
+                    || IsDefNamed(message.def, "SilentInput"))
+                {
+                    return;
+                }
                 MessageCategory category = ClassifyMessage(message.def);
                 if (!IsMessageCategoryEnabled(settings, category))
                 {
@@ -343,17 +352,21 @@ namespace MoonLightQoL.Notifications
                 }
 
                 string body;
+                bool hasExplicitBody;
                 if (!string.IsNullOrEmpty(extraBody))
                 {
                     body = extraBody;
+                    hasExplicitBody = true;
                 }
                 else if (!string.IsNullOrEmpty(defLabel) && !string.Equals(defLabel, title, StringComparison.OrdinalIgnoreCase))
                 {
                     body = defLabel;
+                    hasExplicitBody = false;
                 }
                 else
                 {
                     body = categoryLabel;
+                    hasExplicitBody = false;
                 }
 
                 string summary = ToastXmlBuilder.TruncateSingleLine(cleaned, 240);
@@ -374,6 +387,7 @@ namespace MoonLightQoL.Notifications
                 {
                     Title = title,
                     Body = body,
+                    HasExplicitBody = hasExplicitBody,
                     Summary = summary,
                     Attribution = attribution,
                     IsMajorThreat = isMajorThreat,
@@ -677,7 +691,7 @@ namespace MoonLightQoL.Notifications
                 MoreItemsFormat = first.MoreItemsFormat,
                 OverflowCount = overflow
             };
-            if (!string.IsNullOrEmpty(first.Body) && !string.Equals(first.Body, first.Title, StringComparison.OrdinalIgnoreCase))
+            if (first.HasExplicitBody && !string.IsNullOrEmpty(first.Body) && !string.Equals(first.Body, first.Title, StringComparison.OrdinalIgnoreCase))
             {
                 AddGroupEntry(group, first.Body);
             }
@@ -801,7 +815,7 @@ namespace MoonLightQoL.Notifications
                 return null;
             }
             long now = Environment.TickCount64;
-            long maxWait = Math.Max((long)Math.Max(1, mergeWindowMilliseconds) * 2L, MinAnchorMaxWaitMilliseconds);
+            long maxWait = Math.Clamp((long)Math.Max(1, mergeWindowMilliseconds) * 2L, MinAnchorMaxWaitMilliseconds, MaxAnchorMaxWaitMilliseconds);
             long remaining = group.FirstArrivalTimeMs + maxWait - now;
             if (remaining <= 0)
             {
@@ -888,6 +902,10 @@ namespace MoonLightQoL.Notifications
                 {
                     return true;
                 }
+                if (RecentDedup.Count >= MaxDedupEntries)
+                {
+                    RecentDedup.Clear();
+                }
                 RecentDedup[fingerprint] = now;
                 return false;
             }
@@ -968,7 +986,7 @@ namespace MoonLightQoL.Notifications
 
         private static LetterCategory ClassifyLetter(LetterDef def)
         {
-            if (IsDefNamed(def, "ThreatBig") || IsDefNamed(def, "ThreatSmall"))
+            if (IsDefNamed(def, "ThreatBig") || IsDefNamed(def, "ThreatSmall") || IsDefNamed(def, "Bossgroup"))
             {
                 return LetterCategory.Threat;
             }

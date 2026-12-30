@@ -1,5 +1,8 @@
 using System;
 using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Xml.Linq;
 using MoonLightQoL.Patches;
 using MoonLightQoL.UiKit.Core;
 using Steamworks;
@@ -60,6 +63,8 @@ namespace MoonLightQoL.UI
         private bool uploadSucceeded;
         private WorkbenchPhase phase = WorkbenchPhase.Compose;
         private float uploadStartedRealtime;
+        private float bakeActiveLastRealtime;
+        private float lastProgressRealtime;
         private float uploadNoneObservedRealtime = -1f;
         private bool sawWorkshopActivity;
         private float uploadProgress;
@@ -88,14 +93,7 @@ namespace MoonLightQoL.UI
             openedRealtime = Time.realtimeSinceStartup;
             publishedFileId = mod.GetPublishedFileId();
             publishedFileIdText = publishedFileId.m_PublishedFileId.ToString(CultureInfo.InvariantCulture);
-            try
-            {
-                uploadDescription = mod.Description ?? string.Empty;
-            }
-            catch (Exception)
-            {
-                uploadDescription = string.Empty;
-            }
+            uploadDescription = ReadFreshDescriptionFromAboutXml(mod);
             translationMod = mod.translationMod;
             uploadBuildAssetPack = mod.uploadBuildAssetPack;
             uploadSkipSourceTextures = mod.uploadSkipSourceTextures;
@@ -128,8 +126,67 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private static int MeasureSteamUtf8Bytes(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return 0;
+            }
+            return Encoding.UTF8.GetByteCount(text.Replace("\r\n", "\n")) + 1;
+        }
+
+        private static string ReadFreshDescriptionFromAboutXml(ModMetaData mod)
+        {
+            if (mod != null && mod.RootDir != null)
+            {
+                try
+                {
+                    string aboutPath = Path.Combine(mod.RootDir.FullName, "About", "About.xml");
+                    if (File.Exists(aboutPath))
+                    {
+                        XDocument doc = XDocument.Load(aboutPath);
+                        XElement root = doc.Root;
+                        if (root != null)
+                        {
+                            XElement byVersion = root.Element("descriptionsByVersion");
+                            string currentVer = RimWorld.VersionControl.CurrentVersionStringWithoutBuild;
+                            if (byVersion != null && !string.IsNullOrEmpty(currentVer))
+                            {
+                                foreach (XElement el in byVersion.Elements())
+                                {
+                                    if (string.Equals(el.Name.LocalName, "v" + currentVer, StringComparison.OrdinalIgnoreCase)
+                                        || string.Equals(el.Name.LocalName, currentVer, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        return el.Value ?? string.Empty;
+                                    }
+                                }
+                            }
+                            XElement desc = root.Element("description");
+                            if (desc != null)
+                            {
+                                return desc.Value ?? string.Empty;
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // fall back to cached mod.Description
+                }
+            }
+            try
+            {
+                return mod?.Description ?? string.Empty;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
         protected override void OnDialogClosed()
         {
+            PersistDraft();
             if (phase != WorkbenchPhase.Completed)
             {
                 RollbackAdvancedOptions();
@@ -207,8 +264,10 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
-            int descLen = uploadDescription != null ? uploadDescription.Length : 0;
-            if (syncDescription && descLen > MoonLightQoLSettings.WorkshopDescriptionHardLimit)
+            int descBytes = MeasureSteamUtf8Bytes(uploadDescription);
+            int logBytes = MeasureSteamUtf8Bytes(draft);
+            if ((syncDescription && descBytes > MoonLightQoLSettings.WorkshopDescriptionHardLimit)
+                || logBytes > MoonLightQoLSettings.WorkshopDescriptionHardLimit)
             {
                 return;
             }
@@ -226,6 +285,8 @@ namespace MoonLightQoL.UI
             phase = WorkbenchPhase.Uploading;
             uploadSucceeded = false;
             uploadStartedRealtime = Time.realtimeSinceStartup;
+            bakeActiveLastRealtime = uploadStartedRealtime;
+            lastProgressRealtime = uploadStartedRealtime;
             uploadNoneObservedRealtime = -1f;
             sawWorkshopActivity = false;
             uploadProgress = 0f;
@@ -279,8 +340,18 @@ namespace MoonLightQoL.UI
                     NotifyUploadFailure("MLQ.WorkshopWorkbenchFailedUnknown".Translate());
                     return;
                 }
-                float elapsed = Time.realtimeSinceStartup - uploadStartedRealtime;
-                if (elapsed > BakeStallTimeoutSeconds)
+                if (LongEventHandler.AnyEventNowOrWaiting)
+                {
+                    bakeActiveLastRealtime = Time.realtimeSinceStartup;
+                    return;
+                }
+                float nowBake = Time.realtimeSinceStartup;
+                if (bakeActiveLastRealtime > uploadStartedRealtime && nowBake - bakeActiveLastRealtime < 15f)
+                {
+                    return;
+                }
+                float elapsed = nowBake - uploadStartedRealtime;
+                if (elapsed > BakeStallTimeoutSeconds || (bakeActiveLastRealtime > uploadStartedRealtime && nowBake - bakeActiveLastRealtime >= 15f))
                 {
                     NotifyUploadFailure("MLQ.WorkshopWorkbenchTimeout".Translate());
                 }
@@ -301,11 +372,22 @@ namespace MoonLightQoL.UI
             {
                 progress = 0f;
             }
+            float clampedProgress = Mathf.Max(uploadProgress, Mathf.Clamp01(progress));
+            float nowUpload = Time.realtimeSinceStartup;
+            if (stage != lastStage || status != lastUpdateStatus || clampedProgress > uploadProgress + 0.0001f)
+            {
+                lastProgressRealtime = nowUpload;
+            }
+            else if (nowUpload - lastProgressRealtime > UploadTimeoutSeconds)
+            {
+                NotifyUploadFailure("MLQ.WorkshopWorkbenchTimeout".Translate());
+                return;
+            }
             uploadNoneObservedRealtime = -1f;
             sawWorkshopActivity = true;
             lastStage = stage;
             lastUpdateStatus = status;
-            uploadProgress = Mathf.Max(uploadProgress, Mathf.Clamp01(progress));
+            uploadProgress = clampedProgress;
         }
 
         protected override float MeasureBannerHeight(float width)
@@ -391,11 +473,11 @@ namespace MoonLightQoL.UI
         private float MeasureSyncContentHeight(float width)
         {
             float innerWidth = Mathf.Max(60f, width - CardPad * 2f);
-            int len = uploadDescription != null ? uploadDescription.Length : 0;
+            int bytes = MeasureSteamUtf8Bytes(uploadDescription);
             float warningHeight = 0f;
-            if (len >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit)
+            if (bytes >= MoonLightQoLSettings.WorkshopDescriptionSoftLimit)
             {
-                string warning = DescriptionWarningText(len);
+                string warning = DescriptionWarningText(bytes);
                 warningHeight = Mathf.Max(18f, UiText.CalcCaptionHeight(warning, innerWidth)) + 6f;
             }
             return 12f + DescAreaHeight + 8f + 18f + warningHeight + 10f;
@@ -492,7 +574,7 @@ namespace MoonLightQoL.UI
             float innerWidth = Mathf.Max(60f, card.width - CardPad * 2f);
             float y = card.y + CardPad;
 
-            int count = draft != null ? draft.Length : 0;
+            int count = MeasureSteamUtf8Bytes(draft);
             string countText = "MLQ.WorkshopWorkbenchChangelogCount".Translate(count);
             float badgeWidth = UiWidgets.BadgeWidth(countText, 7f);
             Rect clearRect = new Rect(card.xMax - CardPad - 54f, y, 54f, 26f);
@@ -525,7 +607,7 @@ namespace MoonLightQoL.UI
             float innerWidth = Mathf.Max(80f, header.width - CardPad * 2f);
             float toggleWidth = Mathf.Min(UiTheme.ToggleReserveWidth, 88f);
             Rect toggleRect = new Rect(header.xMax - CardPad - toggleWidth, header.y + (header.height - 32f) * 0.5f, toggleWidth, 32f);
-            int len = uploadDescription != null ? uploadDescription.Length : 0;
+            int len = MeasureSteamUtf8Bytes(uploadDescription);
             string countText = "MLQ.WorkshopWorkbenchDescCountBadge".Translate(len, MoonLightQoLSettings.WorkshopDescriptionHardLimit);
             float badgeWidth = UiWidgets.BadgeWidth(countText, 7f);
             Rect badgeRect = new Rect(toggleRect.x - 8f - badgeWidth, header.y + (header.height - 22f) * 0.5f, badgeWidth, 22f);
@@ -553,6 +635,10 @@ namespace MoonLightQoL.UI
             if (newSync != syncDescription)
             {
                 syncDescription = newSync;
+                if (!syncDescription && GUI.GetNameOfFocusedControl() == UiWidgets.TextFieldControlName(DescriptionFieldId))
+                {
+                    GUI.FocusControl(string.Empty);
+                }
             }
         }
 
@@ -561,7 +647,7 @@ namespace MoonLightQoL.UI
             float innerX = content.x + CardPad;
             float innerWidth = Mathf.Max(60f, content.width - CardPad * 2f);
             float y = content.y + 12f;
-            int len = uploadDescription != null ? uploadDescription.Length : 0;
+            int len = MeasureSteamUtf8Bytes(uploadDescription);
             bool overHard = len > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
             uploadDescription = UiWidgets.MultilineTextField(
                 new Rect(innerX, y, innerWidth, DescAreaHeight),
@@ -787,8 +873,10 @@ namespace MoonLightQoL.UI
 
             float buttonY = footer.yMax - ButtonHeight;
             Rect cancelRect = new Rect(footer.x, buttonY, ButtonWidth, ButtonHeight);
-            int descLen = uploadDescription != null ? uploadDescription.Length : 0;
-            bool syncOver = syncDescription && descLen > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
+            int descBytes = MeasureSteamUtf8Bytes(uploadDescription);
+            int logBytes = MeasureSteamUtf8Bytes(draft);
+            bool syncOver = (syncDescription && descBytes > MoonLightQoLSettings.WorkshopDescriptionHardLimit)
+                || logBytes > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
             float remaining = skipUploadWait ? 0f : Mathf.Max(0f, LegalDelaySeconds - (Time.realtimeSinceStartup - openedRealtime));
             bool delayReady = remaining <= 0f;
             string startLabel = delayReady

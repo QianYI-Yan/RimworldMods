@@ -66,9 +66,11 @@ namespace MoonLightQoL.Notifications
         private static readonly BlockingCollection<WorkItem> Queue = new BlockingCollection<WorkItem>(MaxQueueLength);
         private static readonly object WorkerLock = new object();
         private static bool workerStarted;
+        private static bool shuttingDown;
+        private static Thread workerThread;
         private static IntPtr toastNotifier;
         private static string initializationError;
-        private static long lastInitializeAttemptMs;
+        private static long lastInitializeAttemptMs = -InitializeRetryIntervalMilliseconds;
 
         [ThreadStatic]
         private static bool roInitialized;
@@ -87,11 +89,56 @@ namespace MoonLightQoL.Notifications
                 callback?.Invoke(ToastSendResult.Failed("Toast XML is empty."));
                 return;
             }
+            if (shuttingDown)
+            {
+                callback?.Invoke(ToastSendResult.Failed("Toast runtime is shutting down."));
+                return;
+            }
 
             EnsureWorkerStarted();
-            if (!Queue.TryAdd(new WorkItem(xml, callback, forceReinitialize)))
+            try
             {
-                callback?.Invoke(ToastSendResult.Failed("Toast queue is full."));
+                if (!Queue.TryAdd(new WorkItem(xml, callback, forceReinitialize)))
+                {
+                    callback?.Invoke(ToastSendResult.Failed("Toast queue is full."));
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                callback?.Invoke(ToastSendResult.Failed("Toast runtime is shutting down."));
+            }
+        }
+
+        public static void Shutdown()
+        {
+            Thread toJoin = null;
+            lock (WorkerLock)
+            {
+                if (shuttingDown)
+                {
+                    return;
+                }
+                shuttingDown = true;
+                try
+                {
+                    Queue.CompleteAdding();
+                }
+                catch
+                {
+                    // ignore
+                }
+                toJoin = workerThread;
+            }
+            if (toJoin != null && toJoin.IsAlive && !ReferenceEquals(toJoin, Thread.CurrentThread))
+            {
+                try
+                {
+                    toJoin.Join(1500);
+                }
+                catch
+                {
+                    // ignore
+                }
             }
         }
 
@@ -99,68 +146,88 @@ namespace MoonLightQoL.Notifications
         {
             lock (WorkerLock)
             {
-                if (workerStarted)
+                if (workerStarted || shuttingDown)
                 {
                     return;
                 }
-                workerStarted = true;
                 Thread worker = new Thread(WorkerLoop)
                 {
                     IsBackground = true,
                     Name = "MoonLightQoL-WinRT-Toast"
                 };
                 worker.Start();
+                workerThread = worker;
+                workerStarted = true;
             }
         }
 
         private static void WorkerLoop()
         {
-            foreach (WorkItem item in Queue.GetConsumingEnumerable())
+            try
             {
-                bool initialized = toastNotifier != IntPtr.Zero && string.IsNullOrEmpty(initializationError);
-                if (!initialized || item.ForceReinitialize)
+                foreach (WorkItem item in Queue.GetConsumingEnumerable())
                 {
-                    long now = Environment.TickCount64;
-                    bool shouldAttempt = item.ForceReinitialize
-                        || now - lastInitializeAttemptMs >= InitializeRetryIntervalMilliseconds;
-                    if (shouldAttempt)
+                    bool initialized = toastNotifier != IntPtr.Zero && string.IsNullOrEmpty(initializationError);
+                    if (!initialized || item.ForceReinitialize)
                     {
-                        TryInitializeRuntime(now);
+                        long now = Environment.TickCount64;
+                        bool shouldAttempt = item.ForceReinitialize
+                            || now - lastInitializeAttemptMs >= InitializeRetryIntervalMilliseconds;
+                        if (shouldAttempt)
+                        {
+                            TryInitializeRuntime(now);
+                        }
+                    }
+
+                    ToastSendResult result;
+                    if (toastNotifier == IntPtr.Zero || !string.IsNullOrEmpty(initializationError))
+                    {
+                        result = ToastSendResult.Failed(string.IsNullOrEmpty(initializationError)
+                            ? "Toast runtime is not initialized."
+                            : initializationError);
+                    }
+                    else
+                    {
+                        try
+                        {
+                            ShowToastInternal(item.Xml);
+                            result = ToastSendResult.Sent();
+                        }
+                        catch (Exception exception)
+                        {
+                            SafeReleaseCom(ref toastNotifier);
+                            initializationError = exception.Message;
+                            lastInitializeAttemptMs = Environment.TickCount64;
+                            result = ToastSendResult.Failed(exception.Message);
+                        }
+                    }
+
+                    if (item.Callback != null)
+                    {
+                        try
+                        {
+                            item.Callback(result);
+                        }
+                        catch
+                        {
+                            // 回调只更新纯数据结构；异常不应影响后续通知发送。
+                        }
                     }
                 }
-
-                ToastSendResult result;
-                if (toastNotifier == IntPtr.Zero || !string.IsNullOrEmpty(initializationError))
+            }
+            finally
+            {
+                SafeReleaseCom(ref toastNotifier);
+                if (roInitialized)
                 {
-                    result = ToastSendResult.Failed(string.IsNullOrEmpty(initializationError)
-                        ? "Toast runtime is not initialized."
-                        : initializationError);
-                }
-                else
-                {
+                    roInitialized = false;
                     try
                     {
-                        ShowToastInternal(item.Xml);
-                        result = ToastSendResult.Sent();
-                    }
-                    catch (Exception exception)
-                    {
-                        SafeReleaseCom(ref toastNotifier);
-                        initializationError = null;
-                        lastInitializeAttemptMs = Environment.TickCount64;
-                        result = ToastSendResult.Failed(exception.Message);
-                    }
-                }
-
-                if (item.Callback != null)
-                {
-                    try
-                    {
-                        item.Callback(result);
+                        RoUninitialize();
                     }
                     catch
                     {
-                        // 回调只更新纯数据结构；异常不应影响后续通知发送。
+                        // ignore
                     }
                 }
             }
@@ -423,7 +490,7 @@ namespace MoonLightQoL.Notifications
         }
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        private delegate int ReleaseDelegate(IntPtr thisPointer);
+        private delegate uint ReleaseDelegate(IntPtr thisPointer);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int QueryInterfaceDelegate(IntPtr thisPointer, ref Guid iid, out IntPtr result);
@@ -459,6 +526,9 @@ namespace MoonLightQoL.Notifications
 
         [DllImport("combase.dll", ExactSpelling = true)]
         private static extern int RoInitialize(int initType);
+
+        [DllImport("combase.dll", ExactSpelling = true)]
+        private static extern void RoUninitialize();
 
         [DllImport("combase.dll", ExactSpelling = true)]
         private static extern int RoGetActivationFactory(IntPtr activatableClassId, ref Guid iid, out IntPtr factory);

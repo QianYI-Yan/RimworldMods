@@ -15,6 +15,7 @@ namespace MoonLightQoL.Patches
     {
         private static MethodBase targetMethod;
         private static MethodInfo selParentGetter;
+        private static MethodInfo isPriorityVisibleGetter;
         private static FieldInfo sizeField;
 
         private static MethodBase TargetMethod()
@@ -22,6 +23,9 @@ namespace MoonLightQoL.Patches
             targetMethod = AccessTools.Method(typeof(ITab_Storage), "FillTab");
             selParentGetter = AccessTools.PropertyGetter(typeof(ITab_Storage), "SelStoreSettingsParent")
                 ?? typeof(ITab_Storage).GetProperty("SelStoreSettingsParent",
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetGetMethod(true);
+            isPriorityVisibleGetter = AccessTools.PropertyGetter(typeof(ITab_Storage), "IsPrioritySettingVisible")
+                ?? typeof(ITab_Storage).GetProperty("IsPrioritySettingVisible",
                     BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetGetMethod(true);
             sizeField = AccessTools.Field(typeof(InspectTabBase), "size");
             return targetMethod;
@@ -84,7 +88,21 @@ namespace MoonLightQoL.Patches
                 // keep default tab size
             }
 
-            Rect buttonRect = new Rect(Mathf.Max(174f, size.x - 126f), 10f, 96f, 26f);
+            bool priorityVisible = true;
+            try
+            {
+                if (isPriorityVisibleGetter != null && isPriorityVisibleGetter.Invoke(__instance, null) is bool pv)
+                {
+                    priorityVisible = pv;
+                }
+            }
+            catch
+            {
+                priorityVisible = true;
+            }
+            float btnY = priorityVisible ? 10f : 8f;
+            float btnH = priorityVisible ? 26f : 20f;
+            Rect buttonRect = new Rect(Mathf.Max(174f, size.x - 126f), btnY, 96f, btnH);
             if (UiWidgets.Button(buttonRect, "MLQ.StorageResetTabButton".Translate(), false, 7301, true))
             {
                 bool applied = StorageResetUtility.ResetFromOwner(parent, out bool rollbackFailed);

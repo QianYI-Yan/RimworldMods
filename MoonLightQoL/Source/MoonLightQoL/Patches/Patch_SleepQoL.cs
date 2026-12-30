@@ -130,9 +130,9 @@ namespace MoonLightQoL.Patches
     public static class Patch_JobGiver_Work_TryIssueJobPackage_SleepQoL
     {
         [HarmonyPostfix]
-        private static void Postfix(Pawn pawn, ref ThinkResult __result)
+        private static void Postfix(JobGiver_Work __instance, Pawn pawn, ref ThinkResult __result)
         {
-            if (!__result.IsValid)
+            if (!__result.IsValid || (__instance != null && __instance.emergency))
             {
                 return;
             }

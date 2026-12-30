@@ -19,14 +19,20 @@ namespace MoonLightQoL.UiKit.Core
         private readonly string cancelLabel;
         private readonly Action onConfirm;
         private readonly Action onCancel;
+        private readonly bool allowAcceptKey;
         private bool closing;
 
         public Dialog_UiConfirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm)
-            : this(title, text, confirmLabel, cancelLabel, onConfirm, null)
+            : this(title, text, confirmLabel, cancelLabel, onConfirm, null, true)
         {
         }
 
         public Dialog_UiConfirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm, Action onCancel)
+            : this(title, text, confirmLabel, cancelLabel, onConfirm, onCancel, true)
+        {
+        }
+
+        public Dialog_UiConfirm(string title, string text, string confirmLabel, string cancelLabel, Action onConfirm, Action onCancel, bool allowAcceptKey)
         {
             this.title = title ?? string.Empty;
             this.text = text ?? string.Empty;
@@ -34,6 +40,7 @@ namespace MoonLightQoL.UiKit.Core
             this.cancelLabel = cancelLabel ?? string.Empty;
             this.onConfirm = onConfirm;
             this.onCancel = onCancel;
+            this.allowAcceptKey = allowAcceptKey;
             layer = WindowLayer.Dialog;
             forcePause = true;
             absorbInputAroundWindow = true;
@@ -109,6 +116,11 @@ namespace MoonLightQoL.UiKit.Core
 
         public override void OnAcceptKeyPressed()
         {
+            if (!allowAcceptKey)
+            {
+                Event.current?.Use();
+                return;
+            }
             if (!closing)
             {
                 BeginClose(onConfirm);

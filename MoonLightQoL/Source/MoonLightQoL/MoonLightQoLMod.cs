@@ -24,6 +24,7 @@ namespace MoonLightQoL
         private static Texture2D settingsPanelIcon;
         private static bool settingsPanelIconLoaded;
         private bool settingsDirty;
+        private float nextSettingsRetryUnscaledTime;
 
         public MoonLightQoLMod(ModContentPack content) : base(content)
         {
@@ -114,16 +115,19 @@ namespace MoonLightQoL
             if (Scribe.mode != LoadSaveMode.Inactive)
             {
                 settingsDirty = true;
+                nextSettingsRetryUnscaledTime = Time.unscaledTime + 1.5f;
                 return;
             }
             try
             {
                 WriteSettings();
                 settingsDirty = false;
+                nextSettingsRetryUnscaledTime = 0f;
             }
             catch (Exception ex)
             {
                 settingsDirty = true;
+                nextSettingsRetryUnscaledTime = Time.unscaledTime + 1.5f;
                 Log.Warning("[MoonLightQoL] Failed to save mod settings; will retry later: " + ex.Message);
             }
         }
@@ -134,6 +138,19 @@ namespace MoonLightQoL
             {
                 SaveSettings();
             }
+        }
+
+        public void TickSettingsRetry()
+        {
+            if (!settingsDirty || Scribe.mode != LoadSaveMode.Inactive || LongEventHandler.AnyEventNowOrWaiting)
+            {
+                return;
+            }
+            if (Time.unscaledTime < nextSettingsRetryUnscaledTime)
+            {
+                return;
+            }
+            SaveSettings();
         }
 
         public static void OpenPanel()

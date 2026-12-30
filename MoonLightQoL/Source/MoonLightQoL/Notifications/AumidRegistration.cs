@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
+using System.Threading;
 
 namespace MoonLightQoL.Notifications
 {
@@ -21,7 +22,6 @@ namespace MoonLightQoL.Notifications
 
         private static readonly Guid ShellLinkClassId = new Guid("00021401-0000-0000-C000-000000000046");
         private static readonly Guid ShellLinkInterfaceId = new Guid("000214F9-0000-0000-C000-000000000046");
-        private static readonly Guid PersistFileInterfaceId = new Guid("0000010B-0000-0000-C000-000000000046");
 
         private const int ClsContextInprocServer = 1;
 
@@ -46,16 +46,70 @@ namespace MoonLightQoL.Notifications
 
             try
             {
-                string startMenuDirectory = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "Microsoft",
-                    "Windows",
-                    "Start Menu",
-                    "Programs");
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (string.IsNullOrWhiteSpace(appData))
+                {
+                    error = "ApplicationData path is unavailable.";
+                    return false;
+                }
+                string startMenuDirectory = Path.Combine(appData, "Microsoft", "Windows", "Start Menu", "Programs");
                 Directory.CreateDirectory(startMenuDirectory);
 
                 string fileName = string.IsNullOrWhiteSpace(shortcutFileName) ? ShortcutFileName : shortcutFileName;
                 string shortcutPath = Path.Combine(startMenuDirectory, fileName);
+                bool ok = false;
+                string threadError = string.Empty;
+                Action registerAction = () =>
+                {
+                    ok = RegisterShortcutCore(startMenuDirectory, fileName, shortcutPath, aumid, executablePath, out threadError);
+                };
+                if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
+                {
+                    registerAction();
+                }
+                else
+                {
+                    Thread sta = new Thread(() => registerAction())
+                    {
+                        IsBackground = true,
+                        Name = "MoonLightQoL-AUMID-STA"
+                    };
+                    sta.SetApartmentState(ApartmentState.STA);
+                    sta.Start();
+                    if (!sta.Join(5000))
+                    {
+                        error = "Timed out registering AUMID shortcut on STA thread.";
+                        return false;
+                    }
+                }
+                error = threadError;
+                return ok;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return false;
+            }
+        }
+
+        [SupportedOSPlatform("windows")]
+        private static bool RegisterShortcutCore(
+            string startMenuDirectory,
+            string fileName,
+            string shortcutPath,
+            string aumid,
+            string executablePath,
+            out string error)
+        {
+            error = string.Empty;
+            try
+            {
+                if (File.Exists(shortcutPath)
+                    && VerifyAppUserModelId(shortcutPath, aumid, out _)
+                    && VerifyShortcutTargetPath(shortcutPath, executablePath))
+                {
+                    return true;
+                }
                 string tempFileName = Path.GetFileNameWithoutExtension(fileName)
                     + ".tmp-" + Environment.ProcessId + "-" + Environment.TickCount64 + ".lnk";
                 string tempShortcutPath = Path.Combine(startMenuDirectory, tempFileName);
@@ -97,6 +151,49 @@ namespace MoonLightQoL.Notifications
         }
 
         [SupportedOSPlatform("windows")]
+        private static bool VerifyShortcutTargetPath(string shortcutPath, string expectedExecutablePath)
+        {
+            Guid shellLinkInterfaceId = ShellLinkInterfaceId;
+            Guid shellLinkClassId = ShellLinkClassId;
+            int result = CoCreateInstance(
+                ref shellLinkClassId,
+                IntPtr.Zero,
+                ClsContextInprocServer,
+                ref shellLinkInterfaceId,
+                out IntPtr shellLinkPointer);
+            if (result < 0 || shellLinkPointer == IntPtr.Zero)
+            {
+                return false;
+            }
+            try
+            {
+                IShellLinkW shellLink = (IShellLinkW)Marshal.GetObjectForIUnknown(shellLinkPointer);
+                try
+                {
+                    IPersistFile persistFile = (IPersistFile)shellLink;
+                    persistFile.Load(shortcutPath, 0);
+                    StringBuilder path = new StringBuilder(1024);
+                    shellLink.GetPath(path, path.Capacity, IntPtr.Zero, 0);
+                    string actual = path.ToString().Trim();
+                    return !string.IsNullOrEmpty(actual)
+                        && string.Equals(actual, expectedExecutablePath.Trim(), StringComparison.OrdinalIgnoreCase);
+                }
+                finally
+                {
+                    Marshal.FinalReleaseComObject(shellLink);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                Marshal.Release(shellLinkPointer);
+            }
+        }
+
+        [SupportedOSPlatform("windows")]
         private static void ReplaceShortcutFile(string tempShortcutPath, string shortcutPath)
         {
             if (File.Exists(shortcutPath))
@@ -128,7 +225,7 @@ namespace MoonLightQoL.Notifications
                 ClsContextInprocServer,
                 ref shellLinkInterfaceId,
                 out IntPtr shellLinkPointer);
-            if (result != 0)
+            if (result < 0 || shellLinkPointer == IntPtr.Zero)
             {
                 throw new COMException("CoCreateInstance(ShellLink) failed: 0x" + result.ToString("X8"));
             }
@@ -173,7 +270,7 @@ namespace MoonLightQoL.Notifications
                 gpsReadWrite,
                 ref propertyStoreInterfaceId,
                 out IntPtr storePointer);
-            if (result != 0)
+            if (result < 0 || storePointer == IntPtr.Zero)
             {
                 throw new COMException("SHGetPropertyStoreFromParsingName failed: 0x" + result.ToString("X8"));
             }
@@ -224,7 +321,7 @@ namespace MoonLightQoL.Notifications
                 0,
                 ref propertyStoreInterfaceId,
                 out IntPtr storePointer);
-            if (result != 0)
+            if (result < 0 || storePointer == IntPtr.Zero)
             {
                 error = "SHGetPropertyStoreFromParsingName failed: 0x" + result.ToString("X8");
                 return false;

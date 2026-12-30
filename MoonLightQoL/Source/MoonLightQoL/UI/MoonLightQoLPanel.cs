@@ -128,6 +128,7 @@ namespace MoonLightQoL.UI
         public override void WindowUpdate()
         {
             base.WindowUpdate();
+            MoonLightQoL.NeedOverflow.NeedOverflowBridge.FlushPendingSaves(force: false);
             Vector2 mouse = Verse.UI.MousePositionOnUIInverted;
 
             if (windowAnimating)

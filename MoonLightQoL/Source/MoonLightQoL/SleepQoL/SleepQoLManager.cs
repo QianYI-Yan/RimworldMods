@@ -172,6 +172,33 @@ namespace MoonLightQoL.SleepQoL
                         }
                     }
                 }
+                // 休眠舱、生物舱、空投舱等容器内小人不在 AllPawns / WorldPawns 中，补充收集 IThingHolder 内活体 Pawn。
+                List<Thing> holderScratch = new List<Thing>();
+                for (int i = 0; i < Find.Maps.Count; i++)
+                {
+                    List<Thing> holders = Find.Maps[i]?.listerThings?.ThingsInGroup(ThingRequestGroup.ThingHolder);
+                    if (holders == null)
+                    {
+                        continue;
+                    }
+                    for (int h = 0; h < holders.Count; h++)
+                    {
+                        IThingHolder holder = holders[h] as IThingHolder;
+                        if (holder == null)
+                        {
+                            continue;
+                        }
+                        holderScratch.Clear();
+                        ThingOwnerUtility.GetAllThingsRecursively(holder, holderScratch, allowUnreal: true);
+                        for (int t = 0; t < holderScratch.Count; t++)
+                        {
+                            if (holderScratch[t] is Pawn contained && !contained.Dead)
+                            {
+                                valid.Add(contained.thingIDNumber);
+                            }
+                        }
+                    }
+                }
                 if (pruneRecords && component != null && component.sleepQoLRecords != null)
                 {
                     component.sleepQoLRecords.RemoveAll(r => r == null || !valid.Contains(r.pawnId));
@@ -359,18 +386,15 @@ namespace MoonLightQoL.SleepQoL
             int toEnd = Mathf.Max(0, window.EndTick - now);
             if (sleepTarget > 0f)
             {
-                float lossToEnd = SleepQoLSchedule.PredictLoss(pawn, rest, sleepTarget, toEnd);
-                required = Mathf.Max(required, sleepTarget + lossToEnd);
+                required = Mathf.Max(required, SleepQoLSchedule.RequiredStartLevel(pawn, rest, sleepTarget, toEnd));
             }
             if (smart)
             {
-                float lossToEndSmart = SleepQoLSchedule.PredictLoss(pawn, rest, 1f, toEnd);
-                required = Mathf.Max(required, 1f + lossToEndSmart);
+                required = Mathf.Max(required, SleepQoLSchedule.RequiredStartLevel(pawn, rest, 1f, toEnd));
                 if (window.HasWork && window.WorkStartTick > now)
                 {
                     int toWork = window.WorkStartTick - now;
-                    float lossToWork = SleepQoLSchedule.PredictLoss(pawn, rest, 0.75f, toWork);
-                    required = Mathf.Max(required, 0.75f + lossToWork);
+                    required = Mathf.Max(required, SleepQoLSchedule.RequiredStartLevel(pawn, rest, 0.75f, toWork));
                 }
             }
             float maxRest = GetEffectiveMaxRest(rest);
@@ -591,7 +615,7 @@ namespace MoonLightQoL.SleepQoL
             }
             if (maintain > 0f && assignment != TimeAssignmentDefOf.Work
                 && runtime.maintainSatisfied
-                && rest.CurLevel >= maintain - 0.0005f
+                && rest.CurLevel >= Mathf.Max(0f, maintain - GetHysteresis()) - 0.0005f
                 && runtime.lastMode == SleepQoLMode.Maintain)
             {
                 g.HasQoL = true;
@@ -930,16 +954,23 @@ namespace MoonLightQoL.SleepQoL
             {
                 return true;
             }
+            if (!IsKnownDiscardableWorkJob(job))
+            {
+                return false;
+            }
             if (!SleepJobProgress.TryEstimateNewJobTicks(pawn, job, out int workTicks, out bool superProject))
             {
                 return false;
             }
-            if (workTicks < SleepQoLSchedule.HourTicks || !IsKnownDiscardableWorkJob(job))
+            int travel = EstimateTicksToTarget(pawn, job);
+            // 仅放行极短原地活，避免硬放行 400 工作量但跨图往返数千 tick 的长路程任务。
+            if (travel + workTicks < 150)
             {
                 return false;
             }
-            int travel = EstimateTicksToTarget(pawn, job);
-            if (!JobWouldEndangerSleep(pawn, travel + workTicks, superProject))
+            LocalTargetInfo targetA = job.GetTarget(TargetIndex.A);
+            IntVec3 jobEndCell = targetA.IsValid ? (targetA.HasThing ? targetA.Thing.Position : targetA.Cell) : pawn.Position;
+            if (!JobWouldEndangerSleep(pawn, travel + workTicks, superProject, jobEndCell))
             {
                 return false;
             }
@@ -956,6 +987,7 @@ namespace MoonLightQoL.SleepQoL
             }
             JobDef def = job.def;
             return def == JobDefOf.DoBill
+                || def == JobDefOf.FinishFrame
                 || def == JobDefOf.Mine
                 || def == JobDefOf.Harvest
                 || def == JobDefOf.Sow
@@ -1011,7 +1043,7 @@ namespace MoonLightQoL.SleepQoL
             return found;
         }
 
-        private static int EstimateTicksToBed(Pawn pawn, PawnRuntime runtime, int now)
+        private static int EstimateTicksToBedFrom(Pawn pawn, IntVec3 fromCell, PawnRuntime runtime, int now)
         {
             if (pawn?.Map == null)
             {
@@ -1022,10 +1054,10 @@ namespace MoonLightQoL.SleepQoL
             {
                 return 45;
             }
-            return SleepQoLSchedule.TicksToWalk(pawn, pawn.Position, bed.Position, true);
+            return SleepQoLSchedule.TicksToWalk(pawn, fromCell.IsValid ? fromCell : pawn.Position, bed.Position, true);
         }
 
-        private static bool JobWouldEndangerSleep(Pawn pawn, int workTicks, bool isSuperProject)
+        private static bool JobWouldEndangerSleep(Pawn pawn, int workTicks, bool isSuperProject, IntVec3 jobEndCell)
         {
             if (!IsEligiblePawn(pawn))
             {
@@ -1043,9 +1075,29 @@ namespace MoonLightQoL.SleepQoL
                 return false;
             }
             PawnRuntime runtime = GetRuntime(pawn);
-            int toBed = EstimateTicksToBed(pawn, runtime, now);
+            int toBed = EstimateTicksToBedFrom(pawn, jobEndCell, runtime, now);
             int estimatedBedTick = now + Mathf.Max(0, workTicks) + toBed;
             if (now < window.StartTick && estimatedBedTick <= window.StartTick)
+            {
+                return false;
+            }
+            Need_Rest rest = pawn.needs.rest;
+            float predicted = rest.CurLevel - SleepQoLSchedule.PredictLoss(pawn, rest, rest.CurLevel, estimatedBedTick - now);
+            PawnSleepQoLRecord record = GetRecord(pawn, false);
+            float sleepTarget = GetSleepTargetEffective(record, pawn, rest);
+            bool smart = GetSmartEffective(record);
+            float targetAtEnd = Mathf.Max(sleepTarget, smart ? 1f : 0f);
+            if (smart && window.HasWork)
+            {
+                int gap = Mathf.Max(0, window.WorkStartTick - window.EndTick);
+                targetAtEnd = Mathf.Max(targetAtEnd, SleepQoLSchedule.RequiredStartLevel(pawn, rest, 0.75f, gap));
+            }
+            if (targetAtEnd <= 0f)
+            {
+                return false;
+            }
+            targetAtEnd = Mathf.Min(targetAtEnd, GetEffectiveMaxRest(rest));
+            if (predicted >= targetAtEnd - 0.0005f)
             {
                 return false;
             }
@@ -1060,27 +1112,10 @@ namespace MoonLightQoL.SleepQoL
             {
                 return false;
             }
-            Need_Rest rest = pawn.needs.rest;
-            float predicted = rest.CurLevel - SleepQoLSchedule.PredictLoss(pawn, rest, rest.CurLevel, estimatedBedTick - now);
             if (predicted <= 0f)
             {
                 return true;
             }
-            PawnSleepQoLRecord record = GetRecord(pawn, false);
-            float sleepTarget = GetSleepTargetEffective(record, pawn, rest);
-            bool smart = GetSmartEffective(record);
-            float targetAtEnd = Mathf.Max(sleepTarget, smart ? 1f : 0f);
-            if (smart && window.HasWork)
-            {
-                int gap = Mathf.Max(0, window.WorkStartTick - window.EndTick);
-                float gapLoss = SleepQoLSchedule.PredictLoss(pawn, rest, targetAtEnd, gap);
-                targetAtEnd = Mathf.Max(targetAtEnd, 0.75f + gapLoss);
-            }
-            if (targetAtEnd <= 0f)
-            {
-                return false;
-            }
-            targetAtEnd = Mathf.Min(targetAtEnd, GetEffectiveMaxRest(rest));
             Building_Bed bed = GetCachedBed(pawn, runtime, now);
             int sleepNeed = SleepQoLSchedule.TicksToRest(pawn, rest, predicted, targetAtEnd, bed);
             int available = window.EndTick - estimatedBedTick;
@@ -1128,13 +1163,27 @@ namespace MoonLightQoL.SleepQoL
             {
                 return;
             }
+            LocalTargetInfo targetA = job.GetTarget(TargetIndex.A);
+            IntVec3 jobEndCell = targetA.IsValid ? (targetA.HasThing ? targetA.Thing.Position : targetA.Cell) : pawn.Position;
             if (progress >= 0.75f)
             {
-                runtime.allowedJobId = job.loadID;
-                return;
+                int capTicks = settings.sleepQolMaxOvertimeHours > 0f
+                    ? Mathf.RoundToInt(settings.sleepQolMaxOvertimeHours * SleepQoLSchedule.HourTicks)
+                    : 0;
+                if (capTicks <= 0)
+                {
+                    runtime.allowedJobId = job.loadID;
+                    return;
+                }
+                int estimatedBedTick = now + Mathf.Max(0, remainingTicks) + EstimateTicksToBedFrom(pawn, jobEndCell, runtime, now);
+                if (estimatedBedTick <= nearWindow.StartTick + capTicks)
+                {
+                    runtime.allowedJobId = job.loadID;
+                    return;
+                }
             }
             bool superProject = remainingTicks > SuperProjectWorkTicks;
-            if (!JobWouldEndangerSleep(pawn, remainingTicks, superProject))
+            if (!JobWouldEndangerSleep(pawn, remainingTicks, superProject, jobEndCell))
             {
                 return;
             }

@@ -4,3 +4,6 @@ Source/**/obj/
 
 # 调试符号
 Assemblies/*.pdb
+
+GPT6.3Astra/
+antigravity/

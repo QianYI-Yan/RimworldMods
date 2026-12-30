@@ -38,6 +38,7 @@ namespace MoonLightQoL.Policies
         private static volatile bool disposedOriginalGame;
         private static volatile bool pendingOriginalGameRecovery;
         private static volatile string pendingRecoveryTarget = string.Empty;
+        private static volatile bool pendingRecoveryNotice;
 
         public static string LastKnownSaveFileName => lastKnownSaveFileName ?? string.Empty;
 
@@ -52,7 +53,7 @@ namespace MoonLightQoL.Policies
             return id;
         }
 
-        public static bool IsIdle => state == WorkflowState.Idle;
+        public static bool IsIdle => state == WorkflowState.Idle && !pendingOriginalGameRecovery;
 
         public static bool ShouldSaveNewGameSnapshot()
         {
@@ -78,7 +79,7 @@ namespace MoonLightQoL.Policies
 
         public static void NotifyMainMenu()
         {
-            if (state != WorkflowState.Idle)
+            if (state != WorkflowState.Idle || pendingOriginalGameRecovery)
             {
                 Log.Warning("[MoonLightQoL] Auto policy capture canceled because the game returned to the main menu.");
                 Reset();
@@ -152,6 +153,7 @@ namespace MoonLightQoL.Policies
             disposedOriginalGame = false;
             pendingOriginalGameRecovery = false;
             pendingRecoveryTarget = string.Empty;
+            pendingRecoveryNotice = false;
             state = WorkflowState.WaitingForCapture;
             Log.Message("[MoonLightQoL] Auto new-game policy capture started; target save=" + targetSaveFileName);
             // 同步长事件在主线程执行（LongEventsUpdate），避免在 OnGUI 中销毁旧游戏或从后台线程调用 Unity API。
@@ -183,9 +185,9 @@ namespace MoonLightQoL.Policies
                 {
                     if (Current.Game != null)
                     {
+                        disposedOriginalGame = true;
                         Current.Game.Dispose();
                     }
-                    disposedOriginalGame = true;
                 }
                 catch (Exception ex)
                 {
@@ -468,7 +470,7 @@ namespace MoonLightQoL.Policies
         {
             if (pendingOriginalGameRecovery)
             {
-                if (!LongEventHandler.AnyEventNowOrWaiting)
+                if (!LongEventHandler.AnyEventNowOrWaiting && Scribe.mode == LoadSaveMode.Inactive)
                 {
                     pendingOriginalGameRecovery = false;
                     string target = pendingRecoveryTarget;
@@ -476,6 +478,21 @@ namespace MoonLightQoL.Policies
                     RecoverOriginalGame(target);
                 }
                 return;
+            }
+            if (pendingRecoveryNotice && !LongEventHandler.AnyEventNowOrWaiting && Scribe.mode == LoadSaveMode.Inactive)
+            {
+                try
+                {
+                    if (Find.WindowStack != null)
+                    {
+                        pendingRecoveryNotice = false;
+                        Messages.Message("MLQ.SnapshotAutoFailed".Translate(), MessageTypeDefOf.RejectInput, false);
+                    }
+                }
+                catch
+                {
+                    // ignored
+                }
             }
             if (state == WorkflowState.Idle)
             {
@@ -551,6 +568,10 @@ namespace MoonLightQoL.Policies
             {
                 if (loadedGameReadyForSnapshot)
                 {
+                    if (LongEventHandler.AnyEventNowOrWaiting || Scribe.mode != LoadSaveMode.Inactive)
+                    {
+                        return;
+                    }
                     loadedGameReadyForSnapshot = false;
                     ProcessLoadedGameSnapshot();
                     return;
@@ -643,8 +664,8 @@ namespace MoonLightQoL.Policies
                     FormatScenarioName(currentScenario)).ToString(), MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            ApplySnapshotAndNotify(true);
-            if (ideoDegraded)
+            bool applied = ApplySnapshotAndNotify(true);
+            if (applied && ideoDegraded)
             {
                 Log.Warning("[MoonLightQoL] Auto policy capture completed with ideoligion fallback: " + (ideoDegradeReason ?? "unknown reason"));
                 Messages.Message("MLQ.SnapshotAutoIdeoDegraded".Translate(), MessageTypeDefOf.RejectInput, false);
@@ -663,7 +684,7 @@ namespace MoonLightQoL.Policies
             return true;
         }
 
-        private static void ApplySnapshotAndNotify(bool showMessage)
+        private static bool ApplySnapshotAndNotify(bool showMessage)
         {
             if (!ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error))
             {
@@ -671,7 +692,7 @@ namespace MoonLightQoL.Policies
                 {
                     Messages.Message(error, MessageTypeDefOf.RejectInput, false);
                 }
-                return;
+                return false;
             }
             if (result.AddedCount > 0)
             {
@@ -690,6 +711,7 @@ namespace MoonLightQoL.Policies
                     Messages.Message("MLQ.SnapshotNoDifference".Translate(result.SnapshotTotal), MessageTypeDefOf.NeutralEvent, false);
                 }
             }
+            return true;
         }
 
         public static bool ScenarioNamesMatch(string a, string b)
@@ -727,7 +749,8 @@ namespace MoonLightQoL.Policies
             Log.Warning("[MoonLightQoL] " + message);
             if (needRecovery)
             {
-                if (LongEventHandler.AnyEventNowOrWaiting)
+                pendingRecoveryNotice = shouldNotify;
+                if (LongEventHandler.AnyEventNowOrWaiting || Scribe.mode != LoadSaveMode.Inactive)
                 {
                     pendingOriginalGameRecovery = true;
                     pendingRecoveryTarget = recoveryTarget ?? string.Empty;
@@ -736,6 +759,7 @@ namespace MoonLightQoL.Policies
                 {
                     RecoverOriginalGame(recoveryTarget);
                 }
+                return;
             }
             if (shouldNotify)
             {
@@ -770,6 +794,7 @@ namespace MoonLightQoL.Policies
             disposedOriginalGame = false;
             pendingOriginalGameRecovery = false;
             pendingRecoveryTarget = string.Empty;
+            pendingRecoveryNotice = false;
         }
     }
 }

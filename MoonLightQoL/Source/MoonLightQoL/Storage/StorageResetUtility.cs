@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -334,6 +336,13 @@ namespace MoonLightQoL.Storage
             return count;
         }
 
+        private static readonly FieldInfo FilterSettingsChangedCallbackField =
+            AccessTools.Field(typeof(ThingFilter), "settingsChangedCallback");
+        private static readonly FieldInfo FilterDisallowedSpecialFiltersField =
+            AccessTools.Field(typeof(ThingFilter), "disallowedSpecialFilters");
+        private static readonly FieldInfo StoragePriorityIntField =
+            AccessTools.Field(typeof(StorageSettings), "priorityInt");
+
         private static bool TryRestoreStorageSettings(StorageSettings target, StorageSettings backup, out string error)
         {
             error = null;
@@ -342,24 +351,129 @@ namespace MoonLightQoL.Storage
                 error = "missing target or backup settings";
                 return false;
             }
+            ThingFilter targetFilter = target.filter;
+            Action savedCallback = null;
+            bool callbackDetached = false;
             try
             {
-                target.CopyFrom(backup);
-                if (target.Priority == backup.Priority
-                    && target.filter != null
-                    && backup.filter != null
-                    && target.filter.AllowedDefCount == backup.filter.AllowedDefCount)
+                if (targetFilter != null && FilterSettingsChangedCallbackField != null)
                 {
-                    return true;
+                    savedCallback = FilterSettingsChangedCallbackField.GetValue(targetFilter) as Action;
+                    FilterSettingsChangedCallbackField.SetValue(targetFilter, null);
+                    callbackDetached = true;
                 }
-                error = "restored settings did not match the pre-write snapshot";
-                return false;
+                try
+                {
+                    target.Priority = backup.Priority;
+                }
+                catch
+                {
+                    if (StoragePriorityIntField != null)
+                    {
+                        StoragePriorityIntField.SetValue(target, backup.Priority);
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
+                if (targetFilter != null && backup.filter != null)
+                {
+                    targetFilter.CopyAllowancesFrom(backup.filter);
+                }
             }
             catch (Exception ex)
             {
                 error = ex.Message;
                 return false;
             }
+            finally
+            {
+                if (callbackDetached && targetFilter != null && FilterSettingsChangedCallbackField != null)
+                {
+                    try
+                    {
+                        FilterSettingsChangedCallbackField.SetValue(targetFilter, savedCallback);
+                    }
+                    catch
+                    {
+                        // ignore callback restore failure
+                    }
+                }
+            }
+            if (!StorageSettingsEqual(target, backup))
+            {
+                error = "restored settings did not match the pre-write snapshot";
+                return false;
+            }
+            if (savedCallback != null)
+            {
+                try
+                {
+                    savedCallback.Invoke();
+                }
+                catch (Exception notifyEx)
+                {
+                    Log.Warning("[MoonLightQoL] Storage settings restored cleanly, but Notify_SettingsChanged threw: " + notifyEx.Message);
+                }
+            }
+            return true;
+        }
+
+        private static bool StorageSettingsEqual(StorageSettings a, StorageSettings b)
+        {
+            if (ReferenceEquals(a, b))
+            {
+                return true;
+            }
+            if (a == null || b == null || a.Priority != b.Priority)
+            {
+                return false;
+            }
+            ThingFilter fa = a.filter;
+            ThingFilter fb = b.filter;
+            if (ReferenceEquals(fa, fb))
+            {
+                return true;
+            }
+            if (fa == null || fb == null)
+            {
+                return false;
+            }
+            if (fa.AllowedDefCount != fb.AllowedDefCount
+                || !fa.AllowedHitPointsPercents.Equals(fb.AllowedHitPointsPercents)
+                || !fa.AllowedMentalBreakChance.Equals(fb.AllowedMentalBreakChance)
+                || !fa.AllowedQualityLevels.Equals(fb.AllowedQualityLevels))
+            {
+                return false;
+            }
+            foreach (ThingDef def in fa.AllowedThingDefs)
+            {
+                if (!fb.Allows(def))
+                {
+                    return false;
+                }
+            }
+            if (FilterDisallowedSpecialFiltersField != null)
+            {
+                var sa = FilterDisallowedSpecialFiltersField.GetValue(fa) as ICollection<SpecialThingFilterDef>;
+                var sb = FilterDisallowedSpecialFiltersField.GetValue(fb) as ICollection<SpecialThingFilterDef>;
+                if (sa != null || sb != null)
+                {
+                    if (sa == null || sb == null || sa.Count != sb.Count)
+                    {
+                        return false;
+                    }
+                    foreach (SpecialThingFilterDef spec in sa)
+                    {
+                        if (!sb.Contains(spec))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
         }
 
         private static string DescribeReason(string reasonKey)
@@ -384,6 +498,108 @@ namespace MoonLightQoL.Storage
                 skipReasonKey = "MLQ.StorageSkipNoDefaultData";
                 return false;
             }
+            StorageGroup group = target.Parent as StorageGroup ?? target.Settings.owner as StorageGroup;
+            if (group != null)
+            {
+                return TryApplyStorageGroupDefault(group, target.Settings, out skipReasonKey);
+            }
+            if (!TryResolveSingleDefaultTemplate(target, out StorageSettings template, out skipReasonKey))
+            {
+                return false;
+            }
+            target.Settings.CopyFrom(template);
+            return true;
+        }
+
+        private static bool TryApplyStorageGroupDefault(StorageGroup group, StorageSettings groupSettings, out string skipReasonKey)
+        {
+            skipReasonKey = null;
+            if (group?.members == null || group.members.Count == 0 || groupSettings == null)
+            {
+                skipReasonKey = "MLQ.StorageSkipNoDefaultData";
+                return false;
+            }
+            StorageSettings agreedTemplate = null;
+            for (int i = 0; i < group.members.Count; i++)
+            {
+                IStorageGroupMember member = group.members[i];
+                if (member == null)
+                {
+                    continue;
+                }
+                StorageResetTarget memberTarget = CreateGroupMemberTarget(member, groupSettings);
+                string memberReason = null;
+                if (memberTarget == null || !TryResolveSingleDefaultTemplate(memberTarget, out StorageSettings memberTemplate, out memberReason))
+                {
+                    skipReasonKey = string.IsNullOrEmpty(memberReason) ? "MLQ.StorageSkipNoDefaultData" : memberReason;
+                    return false;
+                }
+                if (agreedTemplate == null)
+                {
+                    agreedTemplate = memberTemplate;
+                }
+                else if (!StorageSettingsEqual(agreedTemplate, memberTemplate))
+                {
+                    skipReasonKey = "MLQ.StorageSkipNoDefaultData";
+                    return false;
+                }
+            }
+            if (agreedTemplate == null)
+            {
+                skipReasonKey = "MLQ.StorageSkipNoDefaultData";
+                return false;
+            }
+            groupSettings.CopyFrom(agreedTemplate);
+            return true;
+        }
+
+        private static StorageResetTarget CreateGroupMemberTarget(IStorageGroupMember member, StorageSettings groupSettings)
+        {
+            if (member is Zone memberZone)
+            {
+                return new StorageResetTarget
+                {
+                    Zone = memberZone,
+                    Parent = memberZone as IStoreSettingsParent,
+                    Settings = groupSettings
+                };
+            }
+            if (member is Thing memberThing)
+            {
+                ThingDef buildDef = GetBuildDef(memberThing);
+                return new StorageResetTarget
+                {
+                    Thing = memberThing,
+                    Parent = memberThing as IStoreSettingsParent,
+                    Settings = groupSettings,
+                    BuildDef = buildDef,
+                    SettingsDef = GetSettingsOwnerDef(memberThing as IStoreSettingsParent, buildDef)
+                };
+            }
+            if (member is ThingComp comp)
+            {
+                ThingDef buildDef = GetBuildDef(comp.parent);
+                return new StorageResetTarget
+                {
+                    Thing = comp.parent,
+                    Parent = comp as IStoreSettingsParent,
+                    Settings = groupSettings,
+                    BuildDef = buildDef,
+                    SettingsDef = GetSettingsOwnerDef(comp as IStoreSettingsParent, buildDef)
+                };
+            }
+            return null;
+        }
+
+        private static bool TryResolveSingleDefaultTemplate(StorageResetTarget target, out StorageSettings template, out string skipReasonKey)
+        {
+            template = null;
+            skipReasonKey = null;
+            if (target == null)
+            {
+                skipReasonKey = "MLQ.StorageSkipNoDefaultData";
+                return false;
+            }
             if (target.Zone != null)
             {
                 Zone_Stockpile stockpile = target.Zone as Zone_Stockpile;
@@ -394,13 +610,13 @@ namespace MoonLightQoL.Storage
                 }
                 StorageSettings zoneTemplate = new StorageSettings();
                 zoneTemplate.SetFromPreset(preset);
-                target.Settings.CopyFrom(zoneTemplate);
+                template = zoneTemplate;
                 return true;
             }
 
             if (target.Parent is ThingComp thingComp)
             {
-                return TryApplyThingCompDefault(target, thingComp, out skipReasonKey);
+                return TryResolveThingCompDefaultTemplate(target, thingComp, out template, out skipReasonKey);
             }
 
             StorageSettings defaults = target.SettingsDef?.building?.defaultStorageSettings ?? target.BuildDef?.building?.defaultStorageSettings;
@@ -462,12 +678,13 @@ namespace MoonLightQoL.Storage
             StorageSettings pristine = new StorageSettings();
             pristine.CopyFrom(source);
             pristine.Priority = priority;
-            target.Settings.CopyFrom(pristine);
+            template = pristine;
             return true;
         }
 
-        private static bool TryApplyThingCompDefault(StorageResetTarget target, ThingComp comp, out string skipReasonKey)
+        private static bool TryResolveThingCompDefaultTemplate(StorageResetTarget target, ThingComp comp, out StorageSettings template, out string skipReasonKey)
         {
+            template = null;
             skipReasonKey = null;
             // 仅对已核实原版新建初始化逻辑的储物组件生成默认模板：
             // CompChangeableProjectile / CompBiosculpterPod 在 Initialize/PostExposeData 中都执行
@@ -506,7 +723,7 @@ namespace MoonLightQoL.Storage
                 pristine = new StorageSettings();
             }
             pristine.Priority = priority;
-            target.Settings.CopyFrom(pristine);
+            template = pristine;
             return true;
         }
 
@@ -652,6 +869,15 @@ namespace MoonLightQoL.Storage
                 {
                     return;
                 }
+                if (settings.owner is StorageGroup group)
+                {
+                    targets.Add(new StorageResetTarget
+                    {
+                        Parent = group,
+                        Settings = settings
+                    });
+                    return;
+                }
                 targets.Add(new StorageResetTarget
                 {
                     Zone = zone,
@@ -731,6 +957,15 @@ namespace MoonLightQoL.Storage
                 StorageSettings settings = parent.GetStoreSettings();
                 if (settings == null || !cachedTargetSettings.Add(settings))
                 {
+                    return;
+                }
+                if (settings.owner is StorageGroup group)
+                {
+                    targets.Add(new StorageResetTarget
+                    {
+                        Parent = group,
+                        Settings = settings
+                    });
                     return;
                 }
                 targets.Add(new StorageResetTarget

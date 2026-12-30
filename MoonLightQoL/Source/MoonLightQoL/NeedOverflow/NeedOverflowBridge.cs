@@ -52,10 +52,13 @@ namespace MoonLightQoL.NeedOverflow
 
         private static FieldInfo overflowField;
         private static FieldInfo foodStatsField;
+        private static FieldInfo foodDfltStatsField;
         private static FieldInfo healthStatsField;
         private static FieldInfo healthShowDetailsField;
         private static FieldInfo membershipField;
+        private static FieldInfo membershipDfltField;
         private static FieldInfo disablingStringsField;
+        private static FieldInfo disablingDfltStringsField;
         private static PropertyInfo needDefByTypeProperty;
         private static PropertyInfo healthAffectProperty;
         private static PropertyInfo modInstanceProperty;
@@ -78,6 +81,7 @@ namespace MoonLightQoL.NeedOverflow
         private static float[] workingFoodStats;
         private static readonly float[][] workingDrainStats = new float[3][];
         private static readonly FieldInfo[] drainStatsFields = new FieldInfo[3];
+        private static readonly FieldInfo[] drainDfltStatsFields = new FieldInfo[3];
         private static readonly Type[] drainNeedTypes = { typeof(Need_Rest), typeof(Need_Joy), typeof(Need_KillThirst) };
         private static bool[] workingMembership;
         private static string[] workingDisablingStrings;
@@ -271,11 +275,14 @@ namespace MoonLightQoL.NeedOverflow
                 setOverflowMethod = commonType.GetMethod("SetOverflow", StaticAny, null, new[] { typeof(Type), typeof(float) }, null);
                 needDefByTypeProperty = commonType.GetProperty("NeedDefByType", StaticAny);
                 foodStatsField = foodStatsType?.GetField("overflowStats", StaticAny);
+                foodDfltStatsField = foodStatsType?.GetField("dfltStats", StaticAny);
                 healthStatsField = healthStatsType?.GetField("healthStats", StaticAny);
                 healthShowDetailsField = healthStatsType?.GetField("showDetails", StaticAny);
                 healthAffectProperty = healthStatsType?.GetProperty("AffectHealth", StaticAny);
                 membershipField = checksType?.GetField("membershipSetting", StaticAny);
+                membershipDfltField = checksType?.GetField("dfltSetting", StaticAny);
                 disablingStringsField = manualType?.GetField("disablingDefs_str", StaticAny);
+                disablingDfltStringsField = manualType?.GetField("dflt_disablingDefs_str", StaticAny);
                 parseDisablingDefsMethod = manualType?.GetMethod("ParseDisablingDefs", StaticAny, null, Type.EmptyTypes, null);
                 FieldInfo suffixField = manualType?.GetField("suffix", StaticAny);
                 if (suffixField != null && suffixField.FieldType == typeof(string))
@@ -296,6 +303,7 @@ namespace MoonLightQoL.NeedOverflow
                     {
                         Type closed = drainGenericType.MakeGenericType(drainNeedTypes[i]);
                         drainStatsFields[i] = closed.GetField("overflowStats", StaticAny);
+                        drainDfltStatsFields[i] = closed.GetField("dfltStats", StaticAny);
                     }
                 }
                 available = overflowField != null || foodStatsField != null || membershipField != null;
@@ -693,7 +701,7 @@ namespace MoonLightQoL.NeedOverflow
             {
                 return;
             }
-            text = text ?? string.Empty;
+            text = (text ?? string.Empty).Replace('，', ',');
             string raw = enabled ? text : text + disablingSuffix;
             if (string.Equals(workingDisablingStrings[index], raw, StringComparison.Ordinal))
             {
@@ -919,8 +927,44 @@ namespace MoonLightQoL.NeedOverflow
             CommitWorkingState();
         }
 
+        private static bool TryWriteStaticArrayInPlace<T>(FieldInfo liveField, FieldInfo dfltField, T[] source)
+        {
+            if (liveField == null || source == null)
+            {
+                return false;
+            }
+            T[] live = liveField.GetValue(null) as T[];
+            if (live != null && live.Length == source.Length)
+            {
+                // .NET 10 RyuJIT 可能内联 static readonly 数组引用：原地 Copy 保证热路径立即生效；
+                // 若 live 与 dflt 备份槽共享同一实例，先克隆并仅替换冷路径 dflt 槽以保护默认值。
+                if (dfltField != null)
+                {
+                    try
+                    {
+                        if (ReferenceEquals(live, dfltField.GetValue(null)))
+                        {
+                            StaticArraySlot.TryReplace(dfltField, (T[])live.Clone());
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        WarnOnce("dflt-clone:" + dfltField.Name, "Could not detach NBO default backup array '" + dfltField.Name + "': " + ex.Message);
+                    }
+                }
+                Array.Copy(source, live, source.Length);
+                return true;
+            }
+            return StaticArraySlot.TryReplace(liveField, (T[])source.Clone());
+        }
+
         private static void CommitWorkingState()
         {
+            if (Scribe.mode != LoadSaveMode.Inactive)
+            {
+                nextFlushAttemptUnscaledTime = Time.unscaledTime + 0.5f;
+                return;
+            }
             bool ok = true;
             try
             {
@@ -949,8 +993,7 @@ namespace MoonLightQoL.NeedOverflow
 
                 if ((dirtyMask & DirtyMask.Food) != 0 && foodStatsField != null && workingFoodStats != null)
                 {
-                    float[] clone = (float[])workingFoodStats.Clone();
-                    if (!StaticArraySlot.TryReplace(foodStatsField, clone))
+                    if (!TryWriteStaticArrayInPlace(foodStatsField, foodDfltStatsField, workingFoodStats))
                     {
                         ok = false;
                     }
@@ -964,8 +1007,7 @@ namespace MoonLightQoL.NeedOverflow
                         {
                             continue;
                         }
-                        float[] clone = (float[])workingDrainStats[i].Clone();
-                        if (!StaticArraySlot.TryReplace(drainStatsFields[i], clone))
+                        if (!TryWriteStaticArrayInPlace(drainStatsFields[i], drainDfltStatsFields[i], workingDrainStats[i]))
                         {
                             ok = false;
                         }
@@ -974,8 +1016,7 @@ namespace MoonLightQoL.NeedOverflow
 
                 if ((dirtyMask & DirtyMask.Membership) != 0 && membershipField != null && workingMembership != null)
                 {
-                    bool[] clone = (bool[])workingMembership.Clone();
-                    if (!StaticArraySlot.TryReplace(membershipField, clone))
+                    if (!TryWriteStaticArrayInPlace(membershipField, membershipDfltField, workingMembership))
                     {
                         ok = false;
                     }
@@ -983,10 +1024,9 @@ namespace MoonLightQoL.NeedOverflow
 
                 if ((dirtyMask & DirtyMask.Disabling) != 0 && disablingStringsField != null && workingDisablingStrings != null)
                 {
-                    string[] clone = (string[])workingDisablingStrings.Clone();
-                    if (!StaticArraySlot.TryReplace(disablingStringsField, clone) && disablingStringsField.GetValue(null) is string[] target)
+                    if (!TryWriteStaticArrayInPlace(disablingStringsField, disablingDfltStringsField, workingDisablingStrings))
                     {
-                        Array.Copy(workingDisablingStrings, target, Mathf.Min(target.Length, workingDisablingStrings.Length));
+                        ok = false;
                     }
                     try
                     {

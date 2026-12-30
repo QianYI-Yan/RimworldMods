@@ -1,4 +1,7 @@
 using System;
+using MoonLightQoL.ManyCats;
+using MoonLightQoL.NeedOverflow;
+using MoonLightQoL.Notifications;
 using MoonLightQoL.UiKit.Core;
 using UnityEngine;
 using Verse;
@@ -29,6 +32,11 @@ namespace MoonLightQoL.Patches
             initialized = true;
             // 兼容仍走 Unity wantsToQuit 的退出路径；Waylith 1.7 主路径为 EngineApplication.RequestShutdown("WindowClose")。
             Application.wantsToQuit += OnWantsToQuit;
+            AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+            {
+                NotificationCenter.CancelPending();
+                WinRtToastNative.Shutdown();
+            };
         }
 
         public static void BypassNextQuit()
@@ -141,6 +149,11 @@ namespace MoonLightQoL.Patches
         {
             if (LongEventHandler.AnyEventNowOrWaiting)
             {
+                lock (Sync)
+                {
+                    pendingDialog = false;
+                    pendingApplication = null;
+                }
                 return;
             }
             Dialog_UiConfirm currentDialog = activeDialog;
@@ -199,6 +212,9 @@ namespace MoonLightQoL.Patches
                     {
                         activeDialog = null;
                     }
+                    ManyCatsBridge.FlushPendingSaves(force: true);
+                    NeedOverflowBridge.FlushPendingSaves(force: true);
+                    MoonLightQoLMod.Instance?.SaveSettingsIfDirty();
                     BypassNextQuit();
                     try
                     {
@@ -223,7 +239,8 @@ namespace MoonLightQoL.Patches
                     {
                         activeDialog = null;
                     }
-                });
+                },
+                allowAcceptKey: false);
             lock (Sync)
             {
                 activeDialog = dialog;
@@ -267,6 +284,11 @@ namespace MoonLightQoL.Patches
         private static void Prefix()
         {
             QuitConfirmationGuard.BypassNextQuit();
+            ManyCatsBridge.FlushPendingSaves(force: true);
+            NeedOverflowBridge.FlushPendingSaves(force: true);
+            MoonLightQoLMod.Instance?.SaveSettingsIfDirty();
+            NotificationCenter.CancelPending();
+            WinRtToastNative.Shutdown();
         }
     }
 
@@ -277,6 +299,7 @@ namespace MoonLightQoL.Patches
         private static void Postfix()
         {
             QuitConfirmationGuard.OnRootUpdate();
+            MoonLightQoLMod.Instance?.TickSettingsRetry();
         }
     }
 }

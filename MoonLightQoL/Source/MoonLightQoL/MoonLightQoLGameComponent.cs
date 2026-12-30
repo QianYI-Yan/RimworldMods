@@ -29,8 +29,12 @@ namespace MoonLightQoL
 
         public MoonLightQoLGameComponent(Game game)
         {
-            StorageResetUtility.ClearGameState();
-            PolicyRegenerator.ClearBaselineState();
+            // 异步读档会多次 new Game()；全局静态字典清理统一由主线程 Patch_Game_Dispose_ClearCache 负责，
+            // SleepQoL 组件绑定延后到 StartedNewGame / PostLoadInit，避免打断主线程 UI。
+        }
+
+        public override void StartedNewGame()
+        {
             SleepQoLManager.BindComponent(this);
         }
 

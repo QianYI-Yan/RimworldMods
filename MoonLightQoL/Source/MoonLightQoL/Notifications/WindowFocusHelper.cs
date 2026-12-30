@@ -19,6 +19,10 @@ namespace MoonLightQoL.Notifications
                 {
                     return false;
                 }
+                if (!IsWindowVisible(foreground) || IsIconic(foreground))
+                {
+                    return false;
+                }
                 GetWindowThreadProcessId(foreground, out uint processId);
                 return processId == (uint)Environment.ProcessId;
             }
@@ -33,5 +37,13 @@ namespace MoonLightQoL.Notifications
 
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr windowHandle, out uint processId);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsIconic(IntPtr windowHandle);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindowVisible(IntPtr windowHandle);
     }
 }

@@ -8,7 +8,7 @@
 | --- | --- |
 | 目录 | `MoonLightQoL/` |
 | Package ID | `yintx.deepseek.moonlightqol` |
-| 当前版本 | `0.7.17`（`AssemblyVersion 0.7.17.0`） |
+| 当前版本 | `0.7.18`（`AssemblyVersion 0.7.18.0`） |
 | 目标环境 | RimWorld `1.7`（Waylith / `net10.0` / `Krafs.Rimworld.Ref 1.7.5041` / `Lib.Harmony 2.4.3`） |
 | 构建脚本 | `MoonLightQoL\build.bat`（设 `MLQ_NO_PAUSE=1` 无暂停部署至游戏 `Mods\MoonLightQoL`） |
 | 工程约束 | `MoonLightQoL.csproj` 设 `<EnableDefaultItems>false</EnableDefaultItems>`，增删 `.cs` 必须手动登记 `<Compile Include>` |
@@ -44,7 +44,7 @@
 | UiKit / 双风格 / 主面板 / 弹窗 | [modules/uikit-panel.md](modules/uikit-panel.md) | 24 文件底盘架构、MD3 vs Win10、Waylith 只读坑、系统菜单延迟关闭、Tooltip 双通道 |
 | NBO 桥接 / 智能睡眠 / YAOPT 兼容 | [modules/sleep-nbo-yaopt.md](modules/sleep-nbo-yaopt.md) | 强类型委托与 `∞` 哨兵、2×2 Gizmo 状态机、防拖堂、零反射 `YaOptBridge` 与双护栏 |
 | 创意工坊工作台 / 系统通知 / ManyCats | [modules/workshop-notifications-mct.md](modules/workshop-notifications-mct.md) | 原生 WinRT Toast 与 AUMID、统一发布工作台状态机、ManyCats 反射与拼音搜索 |
-| 历史版本年表（冷归档） | [changelog.md](changelog.md) | `v0.1.0`–`v0.7.17` 简明里程碑（**日常开发无需读取**） |
+| 历史版本年表（冷归档） | [changelog.md](changelog.md) | `v0.1.0`–`v0.7.18` 简明里程碑（**日常开发无需读取**） |
 | 废弃成员留存区 | [_deadfiles/README.md](_deadfiles/README.md) | 历史清理成员存档说明（不参与编译部署） |
 
 ## 常用仓库规则

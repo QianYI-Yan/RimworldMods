@@ -103,7 +103,7 @@ namespace MoonLightQoL.SleepQoL
             {
                 speed = 1f;
             }
-            int damagePerHit = 80;
+            int damagePerHit = (target.def?.building?.isNaturalRock ?? true) ? 80 : 40;
             int hits = Mathf.Max(1, Mathf.CeilToInt((float)hp / damagePerHit));
             float ticksPerHit = 100f / speed;
             remainingTicks = Mathf.CeilToInt(hits * ticksPerHit);
@@ -177,6 +177,10 @@ namespace MoonLightQoL.SleepQoL
             {
                 giver = job.GetTarget(TargetIndex.A).Thing;
                 ingredient = job.GetTarget(TargetIndex.B).Thing;
+                if (ingredient == null && job.targetQueueB != null && job.targetQueueB.Count > 0)
+                {
+                    ingredient = job.targetQueueB[0].Thing;
+                }
                 total = job.bill.GetWorkAmount(ingredient);
             }
             catch
@@ -187,7 +191,19 @@ namespace MoonLightQoL.SleepQoL
             {
                 return false;
             }
-            float left = hasWorkLeft ? Mathf.Clamp(workLeft, 0f, total) : total;
+            float left;
+            if (hasWorkLeft)
+            {
+                left = Mathf.Clamp(workLeft, 0f, total);
+            }
+            else if (ingredient is UnfinishedThing uft && uft.Initialized)
+            {
+                left = Mathf.Clamp(uft.workLeft, 0f, total);
+            }
+            else
+            {
+                left = total;
+            }
             progress = 1f - left / total;
             float speed = 1f;
             try
@@ -196,15 +212,15 @@ namespace MoonLightQoL.SleepQoL
                 StatDef workSpeedStat = recipe?.workSpeedStat;
                 speed = workSpeedStat != null
                     ? Mathf.Max(0.05f, pawn.GetStatValue(workSpeedStat))
-                    : WorkSpeed(pawn);
-                if (giver is Building_WorkTable workTable)
+                    : 1f;
+                if (recipe?.workTableSpeedStat != null && giver != null)
                 {
-                    speed *= Mathf.Max(0.05f, workTable.GetStatValue(StatDefOf.WorkTableWorkSpeedFactor));
+                    speed *= Mathf.Max(0.05f, giver.GetStatValue(recipe.workTableSpeedStat));
                 }
             }
             catch
             {
-                speed = Mathf.Max(0.05f, WorkSpeed(pawn));
+                speed = 1f;
             }
             remainingTicks = Mathf.CeilToInt(left / Mathf.Max(0.05f, speed));
             return true;
@@ -253,7 +269,21 @@ namespace MoonLightQoL.SleepQoL
                         return false;
                     }
                     JobDriver_DoBill doBill = (JobDriver_DoBill)driver;
-                    return TryEstimateBill(pawn, job, doBill.workLeft, true, out remainingTicks, out progress);
+                    bool started = doBill.billStartTick > 0 || doBill.ticksSpentDoingRecipeWork > 0;
+                    if (started && doBill.workLeft > 0f)
+                    {
+                        return TryEstimateBill(pawn, job, doBill.workLeft, true, out remainingTicks, out progress);
+                    }
+                    Thing bThing = job.GetTarget(TargetIndex.B).Thing;
+                    if (bThing == null && job.targetQueueB != null && job.targetQueueB.Count > 0)
+                    {
+                        bThing = job.targetQueueB[0].Thing;
+                    }
+                    if (bThing is UnfinishedThing uft && uft.Initialized)
+                    {
+                        return TryEstimateBill(pawn, job, uft.workLeft, true, out remainingTicks, out progress);
+                    }
+                    return TryEstimateBill(pawn, job, 0f, false, out remainingTicks, out progress);
                 }
             }
             catch

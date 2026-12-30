@@ -135,7 +135,31 @@ namespace MoonLightQoL.Patches
                 return text.StartsWith(prefix, StringComparison.Ordinal);
             }
             string suffix = sample.Substring(markerIndex + marker.Length);
-            return suffix.Length > 0 && text.EndsWith(suffix, StringComparison.Ordinal);
+            if (suffix.Length == 0)
+            {
+                return false;
+            }
+            if (text.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+            int lineBreak = suffix.IndexOf('\n');
+            string anchor = (lineBreak >= 0 ? suffix.Substring(0, lineBreak) : suffix).Trim();
+            return anchor.Length >= 4 && text.IndexOf(anchor, StringComparison.Ordinal) >= 0;
+        }
+
+        internal static string FormatEResult(EResult result, bool ioFailure)
+        {
+            if (ioFailure)
+            {
+                return "IOFailure";
+            }
+            string raw = result.ToString();
+            if (raw.StartsWith("k_EResult", StringComparison.Ordinal))
+            {
+                raw = raw.Substring(9);
+            }
+            return GenText.SplitCamelCase(raw);
         }
 
         private static ModMetaData GetConfirmDialogMod(Dialog_ConfirmModUpload dialog)
@@ -440,7 +464,11 @@ namespace MoonLightQoL.Patches
             try
             {
                 string finalDescription = description ?? hook.Description ?? string.Empty;
-                SteamUGC.SetItemDescription(updateHandle, finalDescription);
+                bool ok = SteamUGC.SetItemDescription(updateHandle, finalDescription);
+                if (!ok)
+                {
+                    Log.Warning("[MoonLightQoL] SteamUGC.SetItemDescription returned false; description sync may have failed or exceeded Steam limits.");
+                }
             }
             catch (Exception ex)
             {
@@ -488,8 +516,8 @@ namespace MoonLightQoL.Patches
             }
             if (workbench.IsUploading)
             {
-                string label = IOFailure ? "IOFailure" : result.m_eResult.ToString();
-                workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(GenText.SplitCamelCase(label)));
+                string label = WorkshopUpdateLogGuard.FormatEResult(result.m_eResult, IOFailure);
+                workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(label));
             }
         }
     }

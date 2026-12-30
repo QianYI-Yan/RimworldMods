@@ -247,6 +247,31 @@ namespace MoonLightQoL.SleepQoL
             return Mathf.Max(0f, amount);
         }
 
+        public static float RequiredStartLevel(Pawn pawn, Need_Rest rest, float targetEndLevel, int ticks)
+        {
+            if (pawn == null || rest == null || ticks <= 0 || targetEndLevel <= 0f)
+            {
+                return Mathf.Max(0f, targetEndLevel);
+            }
+            float level = targetEndLevel;
+            int remaining = ticks;
+            int guard = 0;
+            float restFallFactor = pawn.health?.hediffSet?.RestFallFactor ?? 1f;
+            float rateFactor = GetRestFallRateFactor(pawn);
+            float fast = NeedOverflowBridge.GetRestFastDrainMultiplier();
+            while (remaining > 0 && level < 1000000f && guard++ < 100000)
+            {
+                int step = Mathf.Min(NeedIntervalTicks, remaining);
+                float ratio = (float)step / NeedIntervalTicks;
+                float loss0 = FallPerInterval(rest, level, restFallFactor, rateFactor, fast) * ratio;
+                float mid = level + loss0 * 0.5f;
+                float loss = FallPerInterval(rest, mid, restFallFactor, rateFactor, fast) * ratio;
+                level += loss;
+                remaining -= step;
+            }
+            return Mathf.Max(targetEndLevel, level);
+        }
+
         public static float PredictLoss(Pawn pawn, Need_Rest rest, float startLevel, int ticks)
         {
             if (pawn == null || rest == null || ticks <= 0 || startLevel <= 0f)
