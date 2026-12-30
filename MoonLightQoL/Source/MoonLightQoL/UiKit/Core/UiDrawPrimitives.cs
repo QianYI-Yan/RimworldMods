@@ -133,7 +133,7 @@ namespace MoonLightQoL.UiKit.Core
             Rect snapped = SnapRect(rect);
             float snappedRadius = SnapRadius(radius, snapped);
             int inset = Mathf.Max(1, Mathf.RoundToInt(thickness));
-            if (fillColor.a < 0.999f)
+            if (fillColor.a < 0.999f || outlineColor.a < 0.999f || UiTheme.GlobalAlpha < 0.999f)
             {
                 if (fillColor.a > 0.001f)
                 {
@@ -387,8 +387,9 @@ namespace MoonLightQoL.UiKit.Core
                     return;
                 }
 
+                float safeRadius = Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * 0.5f);
                 GUI.color = color;
-                DrawNineSlice(roundedRectTexture, rect, radius);
+                DrawNineSlice(roundedRectTexture, rect, safeRadius);
             }
             finally
             {
@@ -524,13 +525,13 @@ namespace MoonLightQoL.UiKit.Core
                 && Event.current.type == EventType.ScrollWheel
                 && Mouse.IsOver(viewRect)
                 && maxScroll > 0.5f;
+            Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect, showScrollbars: false);
             scrollFrames.Push(new ScrollFrame
             {
                 Id = scrollViewId,
                 MaxScroll = maxScroll,
                 WheelOver = wheelOver
             });
-            Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect, showScrollbars: false);
             state.DisplayY = scrollPosition.y;
             state.LastWrittenY = scrollPosition.y;
             scrollViewStates[scrollViewId] = state;
@@ -678,13 +679,23 @@ namespace MoonLightQoL.UiKit.Core
             return GUI.skin.textArea;
         }
 
-        private static void SyncTransparentTextStyle(GUIStyle style)
+        private static void SyncTransparentTextStyle(GUIStyle style, GUIStyle source)
         {
             Color text = UiTheme.ApplyAlpha(UiTheme.OnSurface);
+            if (source != null)
+            {
+                style.font = source.font;
+                style.fontSize = source.fontSize;
+                style.clipping = source.clipping;
+            }
             style.normal.background = null;
             style.hover.background = null;
             style.active.background = null;
             style.focused.background = null;
+            style.onNormal.background = null;
+            style.onHover.background = null;
+            style.onActive.background = null;
+            style.onFocused.background = null;
             style.normal.textColor = text;
             style.hover.textColor = text;
             style.active.textColor = text;
@@ -693,9 +704,10 @@ namespace MoonLightQoL.UiKit.Core
 
         public static GUIStyle GetTransparentTextFieldStyle(TextAnchor alignment = TextAnchor.MiddleLeft)
         {
+            GUIStyle source = GetNativeTextFieldStyleSource();
             if (transparentTextFieldStyle == null)
             {
-                transparentTextFieldStyle = new GUIStyle(GetNativeTextFieldStyleSource())
+                transparentTextFieldStyle = new GUIStyle(source)
                 {
                     name = "UiKit_TransparentTextField",
                     border = new RectOffset(0, 0, 0, 0),
@@ -705,15 +717,16 @@ namespace MoonLightQoL.UiKit.Core
                 };
             }
             transparentTextFieldStyle.alignment = alignment;
-            SyncTransparentTextStyle(transparentTextFieldStyle);
+            SyncTransparentTextStyle(transparentTextFieldStyle, source);
             return transparentTextFieldStyle;
         }
 
         public static GUIStyle GetTransparentTextAreaStyle()
         {
+            GUIStyle source = GetNativeTextAreaStyleSource();
             if (transparentTextAreaStyle == null)
             {
-                transparentTextAreaStyle = new GUIStyle(GetNativeTextAreaStyleSource())
+                transparentTextAreaStyle = new GUIStyle(source)
                 {
                     name = "UiKit_TransparentTextArea",
                     border = new RectOffset(0, 0, 0, 0),
@@ -723,7 +736,7 @@ namespace MoonLightQoL.UiKit.Core
                     wordWrap = true
                 };
             }
-            SyncTransparentTextStyle(transparentTextAreaStyle);
+            SyncTransparentTextStyle(transparentTextAreaStyle, source);
             return transparentTextAreaStyle;
         }
     }

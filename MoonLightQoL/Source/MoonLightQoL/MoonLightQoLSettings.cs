@@ -215,7 +215,7 @@ namespace MoonLightQoL
             Scribe_Values.Look(ref sleepQolShowCompactGizmo, "sleepQolShowCompactGizmo", true);
             Scribe_Values.Look(ref sleepQolAntiProcrastination, "sleepQolAntiProcrastination", false);
             Scribe_Values.Look(ref sleepQolMaxOvertimeHours, "sleepQolMaxOvertimeHours", 0f);
-            sleepQolDefaultSleepTarget = SafeClampSetting(sleepQolDefaultSleepTarget, 0f, 2f, 1f);
+            sleepQolDefaultSleepTarget = SafeClampSetting(sleepQolDefaultSleepTarget, 0f, 10f, 1f);
             sleepQolHysteresis = SafeClampSetting(sleepQolHysteresis, 0.05f, 0.35f, 0.15f);
             sleepQolMaxOvertimeHours = SafeClampSetting(sleepQolMaxOvertimeHours, 0f, 8f, 0f);
             Scribe_Values.Look(ref enableWindowsNotifications, "enableWindowsNotifications", false);

@@ -62,6 +62,9 @@ namespace MoonLightQoL.UiKit.Core
 
         public static bool IsRepaint => Event.current != null && Event.current.type == EventType.Repaint;
 
+        private static bool ShouldAdvanceThisEvent =>
+            Event.current != null && (Event.current.type == EventType.Layout || Event.current.type == EventType.Repaint);
+
         /// <summary>每帧调用一次：按 Time.frameCount 幂等清理长期未访问的动画状态（不依赖主面板打开）。</summary>
         public static void BeginFrame()
         {
@@ -249,7 +252,7 @@ namespace MoonLightQoL.UiKit.Core
             {
                 track.Value = clamp01 ? Mathf.Clamp01(target) : target;
             }
-            else if (IsRepaint && track.LastAdvanceFrame != frame)
+            else if (ShouldAdvanceThisEvent && track.LastAdvanceFrame != frame)
             {
                 track.LastAdvanceFrame = frame;
                 track.Value = Toward(track.Value, target, speed, Dt);
@@ -285,7 +288,7 @@ namespace MoonLightQoL.UiKit.Core
             {
                 track.Value = target;
             }
-            else if (IsRepaint && track.LastAdvanceFrame != frame)
+            else if (ShouldAdvanceThisEvent && track.LastAdvanceFrame != frame)
             {
                 track.LastAdvanceFrame = frame;
                 track.Value = TowardColor(track.Value, target, speed, Dt);
@@ -317,7 +320,7 @@ namespace MoonLightQoL.UiKit.Core
             {
                 track.Value = target;
             }
-            else if (IsRepaint && track.LastAdvanceFrame != frame)
+            else if (ShouldAdvanceThisEvent && track.LastAdvanceFrame != frame)
             {
                 track.LastAdvanceFrame = frame;
                 float dt = Dt;

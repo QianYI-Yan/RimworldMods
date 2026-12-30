@@ -405,7 +405,7 @@ namespace MoonLightQoL.UI
                         continue;
                     }
                     Rect shiftedDraw = new Rect(Mathf.Round(drawRect.x + slideX), drawRect.y, drawRect.width, drawRect.height);
-                    DrawManyCatsRowClipped(shiftedDraw, targetRect, manyCatsDrawRows[i], manyCatsDrawIndices[i]);
+                    DrawManyCatsRowClipped(shiftedDraw, targetRect, manyCatsDrawRows[i], manyCatsDrawIndices[i], tabIndex);
                 }
                 if (fadeAlpha > 0.004f)
                 {
@@ -420,11 +420,11 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private void DrawManyCatsRowClipped(Rect drawRect, Rect targetRect, ManyCatsRow row, int index)
+        private void DrawManyCatsRowClipped(Rect drawRect, Rect targetRect, ManyCatsRow row, int index, int tabIndex)
         {
             if (!UiFlowLayout.NeedsClip(drawRect, targetRect))
             {
-                DrawManyCatsRow(drawRect, row, index);
+                DrawManyCatsRow(drawRect, row, index, tabIndex);
                 return;
             }
             bool hasSurface = row.Kind != ManyCatsRowKind.Header
@@ -442,7 +442,7 @@ namespace MoonLightQoL.UI
             GUI.BeginGroup(drawRect);
             try
             {
-                DrawManyCatsRow(UiFlowLayout.LocalContentRect(targetRect), row, index);
+                DrawManyCatsRow(UiFlowLayout.LocalContentRect(targetRect), row, index, tabIndex);
             }
             finally
             {

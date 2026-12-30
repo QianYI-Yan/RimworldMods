@@ -171,7 +171,9 @@ namespace MoonLightQoL.UI
                             UiFlowLayout.LocalContentRect(targetRect),
                             card,
                             value,
-                            76010 + i);
+                            76010 + tabIndex * 20 + i,
+                            tabIndex,
+                            i);
                     }
                     finally
                     {
@@ -310,7 +312,7 @@ namespace MoonLightQoL.UI
             return y + FeatureCardPadding;
         }
 
-        private bool DrawFeatureCardContent(Rect card, FeatureCardDef cardDef, bool value, int switchId)
+        private bool DrawFeatureCardContent(Rect card, FeatureCardDef cardDef, bool value, int switchId, int tabIndex, int cardIndex)
         {
             float innerX = card.x + FeatureCardPadding;
             float innerWidth = Mathf.Max(40f, card.width - FeatureCardPadding * 2f);
@@ -322,9 +324,9 @@ namespace MoonLightQoL.UI
             float toggleRowHeight = Mathf.Max(FeatureToggleRowHeight, labelHeight + 16f);
             Rect row = new Rect(innerX, y, innerWidth, toggleRowHeight);
             UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
-            int rowAnimId = 76200 + Mathf.Max(0, switchId - 76010);
+            int rowAnimId = 76200 + tabIndex * 40 + cardIndex * 2;
             float rowHover = UiAnim.State(rowAnimId, Mouse.IsOver(row), 22f);
-            float rowPressed = UiAnim.State(rowAnimId + 10, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
+            float rowPressed = UiAnim.State(rowAnimId + 1, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
             UiWidgets.DrawInteractiveHover(row, UiTheme.ControlCornerRadius, rowHover, rowPressed);
             float toggleWidth = FeatureToggleWidth(innerWidth);
             DrawWrappedText(
@@ -358,54 +360,71 @@ namespace MoonLightQoL.UI
         private void DrawFeatureAnimationSpeedRow(float x, float y, float width, int controlId)
         {
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
-            UiText.DrawLabel(
-                new Rect(x, y, width, 16f),
-                "MLQ.FeatureUiAnimationSpeed".Translate(),
-                UiTheme.OnSurfaceVariant,
-                TextAnchor.MiddleLeft,
-                GameFont.Tiny);
-            y += 18f;
-            int index = settings != null ? settings.UiAnimationSpeedIndex : 0;
-            int newIndex = UiWidgets.SegmentSlider(new Rect(x, y, width, 30f), index, UiAnimationSpeedLabelKeys.Length, 76080);
-            if (newIndex != index && settings != null)
+            bool animEnabled = settings == null || settings.enableUiAnimations;
+            float enabledT = UiAnim.State(76085, animEnabled, 18f);
+            bool prevGuiEnabled = GUI.enabled;
+            float prevAlpha = UiTheme.GlobalAlpha;
+            if (!animEnabled)
             {
-                settings.UiAnimationSpeedIndex = newIndex;
-                MoonLightQoLMod.ApplyUiAnimationsFromSettings();
-                MoonLightQoLMod.Instance?.MarkSettingsDirty();
-                MoonLightQoLMod.Instance?.SaveSettings();
-                index = newIndex;
+                GUI.enabled = false;
             }
-            y += 32f;
-            const float padX = 10f;
-            float trackX = x + padX;
-            float trackWidth = Mathf.Max(1f, width - padX * 2f);
-            float step = trackWidth / Mathf.Max(1, UiAnimationSpeedLabelKeys.Length - 1);
-            for (int i = 0; i < UiAnimationSpeedLabelKeys.Length; i++)
+            UiTheme.GlobalAlpha = prevAlpha * Mathf.Lerp(0.45f, 1f, enabledT);
+            try
             {
-                float centerX = trackX + step * i;
-                Rect labelRect;
-                TextAnchor anchor;
-                if (i == 0)
-                {
-                    labelRect = new Rect(trackX, y, 86f, 16f);
-                    anchor = TextAnchor.MiddleLeft;
-                }
-                else if (i == UiAnimationSpeedLabelKeys.Length - 1)
-                {
-                    labelRect = new Rect(trackX + trackWidth - 86f, y, 86f, 16f);
-                    anchor = TextAnchor.MiddleRight;
-                }
-                else
-                {
-                    labelRect = new Rect(centerX - 43f, y, 86f, 16f);
-                    anchor = TextAnchor.MiddleCenter;
-                }
                 UiText.DrawLabel(
-                    labelRect,
-                    UiAnimationSpeedLabelKeys[i].Translate(),
-                    i == index ? UiTheme.Primary : UiTheme.OnSurfaceVariant,
-                    anchor,
+                    new Rect(x, y, width, 16f),
+                    "MLQ.FeatureUiAnimationSpeed".Translate(),
+                    UiTheme.OnSurfaceVariant,
+                    TextAnchor.MiddleLeft,
                     GameFont.Tiny);
+                y += 18f;
+                int index = settings != null ? settings.UiAnimationSpeedIndex : 0;
+                int newIndex = UiWidgets.SegmentSlider(new Rect(x, y, width, 30f), index, UiAnimationSpeedLabelKeys.Length, 76080);
+                if (animEnabled && newIndex != index && settings != null)
+                {
+                    settings.UiAnimationSpeedIndex = newIndex;
+                    MoonLightQoLMod.ApplyUiAnimationsFromSettings();
+                    MoonLightQoLMod.Instance?.MarkSettingsDirty();
+                    MoonLightQoLMod.Instance?.SaveSettings();
+                    index = newIndex;
+                }
+                y += 32f;
+                const float padX = 10f;
+                float trackX = x + padX;
+                float trackWidth = Mathf.Max(1f, width - padX * 2f);
+                float step = trackWidth / Mathf.Max(1, UiAnimationSpeedLabelKeys.Length - 1);
+                for (int i = 0; i < UiAnimationSpeedLabelKeys.Length; i++)
+                {
+                    float centerX = trackX + step * i;
+                    Rect labelRect;
+                    TextAnchor anchor;
+                    if (i == 0)
+                    {
+                        labelRect = new Rect(trackX, y, 86f, 16f);
+                        anchor = TextAnchor.MiddleLeft;
+                    }
+                    else if (i == UiAnimationSpeedLabelKeys.Length - 1)
+                    {
+                        labelRect = new Rect(trackX + trackWidth - 86f, y, 86f, 16f);
+                        anchor = TextAnchor.MiddleRight;
+                    }
+                    else
+                    {
+                        labelRect = new Rect(centerX - 43f, y, 86f, 16f);
+                        anchor = TextAnchor.MiddleCenter;
+                    }
+                    UiText.DrawLabel(
+                        labelRect,
+                        UiAnimationSpeedLabelKeys[i].Translate(),
+                        i == index ? UiTheme.Primary : UiTheme.OnSurfaceVariant,
+                        anchor,
+                        GameFont.Tiny);
+                }
+            }
+            finally
+            {
+                UiTheme.GlobalAlpha = prevAlpha;
+                GUI.enabled = prevGuiEnabled;
             }
         }
     }

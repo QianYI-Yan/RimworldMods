@@ -547,6 +547,10 @@ namespace MoonLightQoL.UI
 
         private float MeasureNboHealthStatsContentHeight(float width)
         {
+            if (!nboHealthStatsExpanded && nboHealthStatsCacheFrame < 0)
+            {
+                return 34f;
+            }
             string text = GetNboHealthStatsReadOnlyText();
             return UiText.CalcCaptionHeight(text, Mathf.Max(20f, width - 24f)) + 14f;
         }
@@ -559,7 +563,6 @@ namespace MoonLightQoL.UI
 
         private void DrawNboHealthStatsReadOnly(float x, ref float y, float width)
         {
-            string text = GetNboHealthStatsReadOnlyText();
             float contentHeight = MeasureNboHealthStatsContentHeight(width);
             float height = nboHealthStatsAccordion.MeasureHeight(40f, contentHeight, nboHealthStatsExpanded);
             Rect tile = new Rect(x, y, width, height);
@@ -582,6 +585,7 @@ namespace MoonLightQoL.UI
                 },
                 content =>
                 {
+                    string text = GetNboHealthStatsReadOnlyText();
                     UiText.DrawWrappedCaption(
                         new Rect(12f, 2f, Mathf.Max(20f, content.width - 24f), Mathf.Max(1f, content.height - 4f)),
                         text);

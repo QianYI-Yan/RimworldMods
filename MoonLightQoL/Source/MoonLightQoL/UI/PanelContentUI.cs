@@ -141,6 +141,7 @@ namespace MoonLightQoL.UI
                 if (lastRenderedPage == PanelPage.NeedOverflow)
                 {
                     NeedOverflowBridge.FlushPendingSaves(force: true);
+                    FlushNboQolSettings();
                 }
                 lastRenderedPage = currentPage;
             }

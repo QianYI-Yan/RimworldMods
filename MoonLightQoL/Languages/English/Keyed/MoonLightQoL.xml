@@ -2,7 +2,7 @@
 <LanguageData>
   <MLQ.PanelTitle>MoonLight QoL</MLQ.PanelTitle>
   <MLQ.OpenPanel>MoonLight QoL</MLQ.OpenPanel>
-  <MLQ.OpenPanelDesc>Open the MoonLight QoL panel: regenerate default policies, configure storage filter initialization, Windows notifications, feature switches and ManyCats Toolbox settings.</MLQ.OpenPanelDesc>
+  <MLQ.OpenPanelDesc>Open the MoonLight QoL panel: default policies, storage filter initialization, feature switches, Windows notifications, Need Bar Overflow (NBO), YAOPT compatibility and ManyCats Toolbox.</MLQ.OpenPanelDesc>
 
   <MLQ.WindowMinimize>Minimize</MLQ.WindowMinimize>
   <MLQ.WindowMaximize>Maximize</MLQ.WindowMaximize>
@@ -124,11 +124,11 @@
 
   <MLQ.FeaturesTitle>Feature Switches</MLQ.FeaturesTitle>
   <MLQ.FeaturesDesc>Local-only switches; UI animations and Alt+F4 quit confirmation are on by default, the rest are off; nothing is written to saves.</MLQ.FeaturesDesc>
-  <MLQ.FeaturesDetailTip>These switches only affect local behavior or UI and never write to saves. UI animations and Alt+F4 quit confirmation are on by default; the other switches are off by default.\n• UI animations: drives transitions for pages, hover states, sliders, text fields, scrolling and dialogs. Off snaps everything to its target immediately; on stays smooth even while paused.\n• Confirm quit on Alt+F4: when enabled, pressing Alt+F4 or the window close button opens a themed in-game confirmation before quitting, preventing accidental exits. Normal in-game menu exits are unaffected.\n• Disable developer-mode pseudo-translation: missing translations show the original text; UI refreshes after closing the panel.\n• Skip Workshop upload confirmation delay: confirmation dialogs with an interaction delay can be accepted immediately.\n• Force show Upload/Update to Workshop button: bypasses developer mode and author checks; uploading still requires manual confirmation.\n• Space only pauses, never unpauses: other ways to unpause still work.</MLQ.FeaturesDetailTip>
+  <MLQ.FeaturesDetailTip>These switches only affect local behavior or UI and never write to saves. UI animations and Alt+F4 quit confirmation are on by default; the other switches are off by default.\n• UI animations: drives transitions for pages, hover states, sliders, text fields, scrolling and dialogs with 3 speed presets (Relaxed / Standard / Fast). Off snaps everything to its target immediately.\n• Confirm quit on Alt+F4: pressing Alt+F4 or the window close button opens a themed confirmation dialog before quitting. Normal in-game menu exits are unaffected.\n• Disable developer-mode pseudo-translation: missing translations show the original text; UI refreshes after closing the panel.\n• Mod Upload Optimization: force-show the upload button, skip upload confirmation delays (including the 6-second author confirmation box), and use the unified Workshop Publishing Workbench.\n• Space only pauses, never unpauses: other ways to unpause still work.</MLQ.FeaturesDetailTip>
   <MLQ.FeatureDisablePseudoTranslation>Disable developer-mode pseudo-translation</MLQ.FeatureDisablePseudoTranslation>
   <MLQ.FeatureDisablePseudoTranslationDesc>In developer mode, missing translations show the original text instead of accented pseudo-translation characters. UI text refreshes after closing this panel.</MLQ.FeatureDisablePseudoTranslationDesc>
   <MLQ.FeatureSkipUploadWait>Skip Workshop upload confirmation delay</MLQ.FeatureSkipUploadWait>
-  <MLQ.FeatureSkipUploadWaitDesc>Confirmation dialogs with an interaction delay (such as the 6-second Workshop upload confirmation) can be accepted immediately. Plain message boxes are unaffected.</MLQ.FeatureSkipUploadWaitDesc>
+  <MLQ.FeatureSkipUploadWaitDesc>Skips the 6-second countdown in Workshop upload confirmation dialogs (including the second-layer content author confirmation). Unrelated delayed dialogs such as save deletion are unaffected.</MLQ.FeatureSkipUploadWaitDesc>
   <MLQ.FeatureForceWorkshopUpload>Force show Upload/Update to Workshop button</MLQ.FeatureForceWorkshopUpload>
   <MLQ.FeatureForceWorkshopUploadDesc>Always shows the upload/update entry in the mod list More Actions menu, bypassing developer mode and Workshop author checks. Nothing is uploaded automatically; clicking still follows the vanilla confirmation and upload flow.</MLQ.FeatureForceWorkshopUploadDesc>
   <MLQ.FeatureSpaceOnlyPauses>Space only pauses, never unpauses</MLQ.FeatureSpaceOnlyPauses>
@@ -144,7 +144,7 @@
   <MLQ.FeaturesNote>Saved in ModSettings, not in saves. Only the pseudo-translation switch needs closing the panel to take effect.</MLQ.FeaturesNote>
 
   <MLQ.SettingsOpenPanelTitle>Open MoonLight QoL Free Panel</MLQ.SettingsOpenPanelTitle>
-  <MLQ.SettingsOpenPanelDesc>Besides the in-game bottom-right global button, you can open the free panel here via Options → Mod Settings → MoonLight QoL. It works from both the main menu and in-game. The panel is a non-modal window that does not pause the game and closes only via its title bar close button.</MLQ.SettingsOpenPanelDesc>
+  <MLQ.SettingsOpenPanelDesc>Besides the in-game bottom-right global button, you can open the free panel here via Options → Mod Settings → MoonLight QoL. It works from both the main menu and in-game. The panel is a non-modal window that does not pause the game and can be closed via its title bar close button, Ctrl+W, double-clicking the top-left moon icon, or the system menu.</MLQ.SettingsOpenPanelDesc>
   <MLQ.SettingsOpenPanelButton>Open MoonLight QoL Panel</MLQ.SettingsOpenPanelButton>
 
   <MLQ.ManyCatsTitle>ManyCats Toolbox Settings</MLQ.ManyCatsTitle>
@@ -264,8 +264,8 @@
   <MLQ.WorkshopWorkbenchTitle>Workshop Publishing Workbench</MLQ.WorkshopWorkbenchTitle>
   <MLQ.WorkshopWorkbenchDescLabel>For this upload only; the local About.xml is not modified</MLQ.WorkshopWorkbenchDescLabel>
   <MLQ.WorkshopWorkbenchDescHint>Optionally edit the description sent to Steam for this upload</MLQ.WorkshopWorkbenchDescHint>
-  <MLQ.WorkshopWorkbenchDescSoftWarning>This upload description is {0} characters, approaching Steam's {1}-character limit. Consider trimming it.</MLQ.WorkshopWorkbenchDescSoftWarning>
-  <MLQ.WorkshopWorkbenchDescHardWarning>This upload description is {0} characters, exceeding Steam's {1}-character limit. Trim it or turn off syncing.</MLQ.WorkshopWorkbenchDescHardWarning>
+  <MLQ.WorkshopWorkbenchDescSoftWarning>This upload description is {0} UTF-8 bytes (incl. NUL), approaching Steam's {1}-byte limit. Consider trimming it.</MLQ.WorkshopWorkbenchDescSoftWarning>
+  <MLQ.WorkshopWorkbenchDescHardWarning>This upload description is {0} UTF-8 bytes (incl. NUL), exceeding Steam's {1}-byte limit. Trim it or turn off syncing.</MLQ.WorkshopWorkbenchDescHardWarning>
   <MLQ.WorkshopWorkbenchTranslationMod>Mark as a translation mod</MLQ.WorkshopWorkbenchTranslationMod>
   <MLQ.WorkshopWorkbenchBuildAssetPack>Build and upload AssetBundle (recommended)</MLQ.WorkshopWorkbenchBuildAssetPack>
   <MLQ.WorkshopWorkbenchSkipSourceTextures>Skip uploading source textures (smaller upload)</MLQ.WorkshopWorkbenchSkipSourceTextures>
@@ -289,7 +289,7 @@
   <MLQ.WorkshopWorkbenchCopyIdHint>Click to copy PublishedFileId</MLQ.WorkshopWorkbenchCopyIdHint>
   <MLQ.WorkshopWorkbenchIdCopied>ID copied</MLQ.WorkshopWorkbenchIdCopied>
   <MLQ.WorkshopWorkbenchChangelogTitle>Change note</MLQ.WorkshopWorkbenchChangelogTitle>
-  <MLQ.WorkshopWorkbenchChangelogCount>{0} characters</MLQ.WorkshopWorkbenchChangelogCount>
+  <MLQ.WorkshopWorkbenchChangelogCount>{0} bytes</MLQ.WorkshopWorkbenchChangelogCount>
   <MLQ.WorkshopWorkbenchClear>Clear</MLQ.WorkshopWorkbenchClear>
   <MLQ.WorkshopWorkbenchDescCountBadge>{0} / {1}</MLQ.WorkshopWorkbenchDescCountBadge>
   <MLQ.WorkshopWorkbenchAdvancedTitle>Advanced publishing options</MLQ.WorkshopWorkbenchAdvancedTitle>
@@ -306,14 +306,14 @@
   <MLQ.WorkshopWorkbenchBaking>Baking assets and preparing upload…</MLQ.WorkshopWorkbenchBaking>
 
   <MLQ.NboTitle>Need Bar Overflow Settings</MLQ.NboTitle>
-  <MLQ.NboDetailTip>Configure AmCh.NeedBarOverflow through reflection without modifying its source or assemblies. This page is shown only while Need Bar Overflow is active. Edits are kept in a local working copy and committed after a short debounce (or when leaving the page / closing the panel): ParseDisablingDefs when needed, clear the CanOverflow cache, then write NeedBarOverflow's own ModSettings and apply its patches. Dragging a slider never calls ApplyPatches every frame. The QoL sub-tab is a placeholder for the next update.</MLQ.NboDetailTip>
+  <MLQ.NboDetailTip>Configure AmCh.NeedBarOverflow through reflection without modifying its source or assemblies. This page is shown only while Need Bar Overflow is active. Edits are kept in a local working copy and committed after a short debounce (or when leaving the page / closing the panel): ParseDisablingDefs when needed, clear the CanOverflow cache, then write NeedBarOverflow's own ModSettings and apply its patches. Dragging a slider never calls ApplyPatches every frame. The QoL sub-tab provides smart sleep, nap targets, anti-procrastination and the compact 2×2 gizmo.</MLQ.NboDetailTip>
   <MLQ.NboDesc>Settings are mirrored from Need Bar Overflow and only committed after you change a value. No files or saves are modified just by browsing here.</MLQ.NboDesc>
   <MLQ.NboTabSettings>NBO Settings</MLQ.NboTabSettings>
   <MLQ.NboTabQol>QoL</MLQ.NboTabQol>
   <MLQ.NboCatOverflow>Overflow Limits</MLQ.NboCatOverflow>
-  <MLQ.NboCatOverflowDesc>Per-need overflow caps. Enable a need to allow overflow above 100%, then adjust the cap percentage with the log slider (100% to about 10,000%).</MLQ.NboCatOverflowDesc>
+  <MLQ.NboCatOverflowDesc>Per-need overflow caps. Enable a need to allow overflow above 100%, then adjust the cap percentage with the log slider (including infinity ∞) or direct numeric input.</MLQ.NboCatOverflowDesc>
   <MLQ.NboCatFood>Food Settings</MLQ.NboCatFood>
-  <MLQ.NboCatFoodDesc>The first five NeedBarOverflow food effect settings. The HealthStats matrix is shown read-only and folded in this version.</MLQ.NboCatFoodDesc>
+  <MLQ.NboCatFoodDesc>The first five NeedBarOverflow food effect settings. The HealthStats matrix is shown read-only and folded.</MLQ.NboCatFoodDesc>
   <MLQ.NboCatRate>Drain / Gain Rates</MLQ.NboCatRate>
   <MLQ.NboCatRateDesc>FastDrain and SlowGain multipliers applied when Need values exceed 100%. Each need group has independent toggles and percentages.</MLQ.NboCatRateDesc>
   <MLQ.NboCatMembership>Overflow Membership</MLQ.NboCatMembership>
@@ -325,7 +325,7 @@
   <MLQ.NboFoodNonHumanMult>Non-Human Multiplier</MLQ.NboFoodNonHumanMult>
   <MLQ.NboFoodGourmandMult>Gourmand Multiplier</MLQ.NboFoodGourmandMult>
   <MLQ.NboFoodShowHediffLvl>Show Hediff Level</MLQ.NboFoodShowHediffLvl>
-  <MLQ.NboHealthStatsReadOnly>HealthStats matrix (read-only in this version)</MLQ.NboHealthStatsReadOnly>
+  <MLQ.NboHealthStatsReadOnly>HealthStats matrix (read-only)</MLQ.NboHealthStatsReadOnly>
   <MLQ.NboHealthStatsReadOnlyTip>Read-only view of NeedBarOverflow's HealthStats matrix; this version does not write it back.</MLQ.NboHealthStatsReadOnlyTip>
   <MLQ.NboRateGroup>{0} rates</MLQ.NboRateGroup>
   <MLQ.NboDrainFast>Fast drain multiplier</MLQ.NboDrainFast>
@@ -349,7 +349,7 @@
   <MLQ.NboQolSmartSchedule>Smart Schedule</MLQ.NboQolSmartSchedule>
   <MLQ.NboQolSmartScheduleDesc>When on, guarantees at least 100% rest at sleep end and at least 75% at the start of the next Work period (the higher per-pawn sleep target wins).</MLQ.NboQolSmartScheduleDesc>
   <MLQ.NboQolDefaultSleepTarget>Default Sleep Target</MLQ.NboQolDefaultSleepTarget>
-  <MLQ.NboQolDefaultSleepTargetDesc>Target used by colonists without a per-pawn override. Drag to 0% to disable; use the pawn gizmo to override in 25% steps.</MLQ.NboQolDefaultSleepTargetDesc>
+  <MLQ.NboQolDefaultSleepTargetDesc>Target used by colonists without a per-pawn override. The cap adapts to your NBO rest overflow setting (up to 1000%); drag to 0% to disable. Use the pawn gizmo to override with stepped options.</MLQ.NboQolDefaultSleepTargetDesc>
   <MLQ.NboQolHysteresis>Re-sleep Hysteresis</MLQ.NboQolHysteresis>
   <MLQ.NboQolHysteresisDesc>After resting is satisfied, rest must drop by this amount before actively sleeping again, avoiding wake/sleep flapping. Always computed as Max(0, target - hysteresis).</MLQ.NboQolHysteresisDesc>
   <MLQ.NboQolShowGizmo>Compact Pawn Gizmo</MLQ.NboQolShowGizmo>

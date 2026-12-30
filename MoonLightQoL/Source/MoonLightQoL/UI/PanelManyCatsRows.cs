@@ -128,9 +128,9 @@ namespace MoonLightQoL.UI
             }
         }
 
-        private void DrawManyCatsRow(Rect rect, ManyCatsRow row, int index)
+        private void DrawManyCatsRow(Rect rect, ManyCatsRow row, int index, int tabIndex)
         {
-            int animBase = (IsManyCatsSearchActive ? 800000 : 700000 + manyCatsTabIndex * 10000) + index * 8;
+            int animBase = (IsManyCatsSearchActive ? 2500000 : 2000000 + tabIndex * 100000) + index * 8;
             switch (row.Kind)
             {
                 case ManyCatsRowKind.Header:
@@ -388,7 +388,7 @@ namespace MoonLightQoL.UI
 
             bool wasValid = TryParseSkillCapBuffer(out _);
             int currentValue = ManyCatsBridge.GetMainInt("customSkillLevelCap");
-            int fieldId = 78120;
+            int fieldId = 85000;
             string controlName = UiWidgets.TextFieldControlName(fieldId);
             if (!manyCatsSkillCapBufferInitialized
                 || (manyCatsSkillCapBufferValue != currentValue && GUI.GetNameOfFocusedControl() != controlName))
@@ -517,7 +517,7 @@ namespace MoonLightQoL.UI
                 }
                 Rect colorRow = new Rect(innerX, y, innerWidth, ManyCatsColorRowHeight);
                 UiWidgets.DrawSurfaceTile(colorRow, UiTheme.SurfaceContainer);
-                float colorHover = UiAnim.State(790000 + i * 8 + 5, Mouse.IsOver(colorRow), 22f);
+                float colorHover = UiAnim.State(2800000 + i * 8 + 5, Mouse.IsOver(colorRow), 22f);
                 UiWidgets.DrawInteractiveHover(colorRow, UiTheme.ControlCornerRadius, colorHover, 0f);
                 Rect swatchRect = new Rect(colorRow.x + 16f, colorRow.y + (colorRow.height - 32f) * 0.5f, 32f, 32f);
                 float swatchRadius = Mathf.Min(6f, UiTheme.CardCornerRadius);
@@ -546,8 +546,8 @@ namespace MoonLightQoL.UI
                         channelValue,
                         0f,
                         1f,
-                        790000 + i * 8 + channel,
-                        820000 + i * 8 + channel,
+                        2800000 + i * 8 + channel,
+                        86000 + i * 8 + channel,
                         FormatManyCatsColorChannel,
                         ParseManyCatsColorChannel);
                     if (Mathf.Abs(newVal - channelValue) > 0.0001f)
@@ -566,7 +566,7 @@ namespace MoonLightQoL.UI
                 }
 
                 Rect removeRect = new Rect(colorRow.xMax - 16f - removeWidth, colorRow.y + (colorRow.height - 28f) * 0.5f, removeWidth, 28f);
-                if (UiWidgets.Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, 790000 + i * 8 + 4))
+                if (UiWidgets.Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, 2800000 + i * 8 + 4))
                 {
                     colorList.RemoveAt(i);
                     i--;

@@ -28,8 +28,10 @@
    - `MoonLightQoLPanel` 在 `WindowLayer.GameUI`、`absorbInputAroundWindow = false`，拖动与八向缩放由 `WindowUpdate` 全局轮询鼠标驱动；`WindowUpdate` 严禁调用 `GUI.GetNameOfFocusedControl()`（非 OnGUI 会抛异常），改读取 `DoWindowContents` 缓存的 `textFieldFocused`。
    - `UiAnim.Enabled == false` 时 `BeginCloseAnimation()` 先 `SaveNormalRect()` 再直接 `Close()`（不闪缩 94%）。
    - `SystemMenuWindow.Notify_ClickOutsideWindow()` **严禁同步调用 `Close()`**（位于 `WindowStack.NotifyOutsideClicks` `foreach` 遍历中必抛 `InvalidOperationException`），改为置位 `pendingClose` / `pendingDoubleClickCloseOwner` 延迟至 `WindowUpdate` / `DoWindowContents` 执行；配合 `openedFromAppIcon` `0.45s` 时间窗兜底双击月亮关窗。
-6. **纹理与动画 ID**：
+6. **纹理与动画 ID（0.7.19 完成全量隔离）**：
    - `UiDrawPrimitives.GetRingTexture` 缓存上限 `64`，淘汰前必须遍历 `UnityEngine.Object.Destroy`。
-   - `UiAccordionCard` 帧缓存键必须包含 `Event.current?.type` 防止 `Layout` 抢占导致 `Repaint` 跳过死锁。
-   - `UiDialogBase` 步进 `>= 64` 并暴露 `DialogChildAnimBase`（避开 `openT` 与按钮 `+50000/+60000`）；`ToggleSwitch` 偏移 `+7300/+7400`；`PanelPoliciesPage` chip 步长 `index * 4`；`Features` 子页宿主迁至 `76050`。
+   - `UiAnim` 在同帧首次 `Layout` / `Repaint` 推进并锁存，`UiAccordionCard` 按 `(frame, expanded)` 缓存，`UiSubPageHost` 仅在 `Layout` 提交切页切换。
+   - `UiText.ClampToLines` 使用生效后的 `Text.Font` 与 `Text.LineHeight`（修复简体中文禁用 `Tiny` 时误截断为 `"..."`）。
+   - `UiDrawPrimitives.DrawRoundedRectOutline` 判断 `fillColor.a < 0.999f || outlineColor.a < 0.999f || UiTheme.GlobalAlpha < 0.999f` 统一走外框环路径。
+   - 独立动画段：`Notifications` 卡片步长 `200`、`ManyCats` 行 `2000000 + displayedTabIndex * 100000` / 搜索 `2500000+` / SkillCap `85000` / 颜色 `2800000+` (`fieldId 86000+`)、`Gizmo_SleepQoLCompact` `3000000+`、`Features` `76010 + tabIndex * 20 + i`、`UiMasterDetailNav` 指示器 `+0..3`、`UiMenuWindow` `4100000+`（滚动条 `4200000+`）、`UiDialogBase` `4400000+`（步进 `128`，滚动条 `4600000+`）、`MultilineTextField` 滚动条 `4800000+`、`SystemMenuWindow` `5000000+`。
 7. **IMGUI 状态安全**：`UiText` / `UiDrawPrimitives` / `UiWidgets` / `UiTooltip` 修改 `GUI.color / Text.Font / Anchor / WordWrap` 必须 `try/finally` 还原；`Widgets.DrawRectFast` 不响应 `GlobalAlpha`，淡入淡出区域统一用 `DrawRoundedRect(..., 0f)`。

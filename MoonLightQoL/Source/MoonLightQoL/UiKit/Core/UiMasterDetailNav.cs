@@ -10,7 +10,8 @@ namespace MoonLightQoL.UiKit.Core
         public const float DefaultGap = 4f;
         public const float DefaultPadding = 8f;
 
-        private const int IndicatorAnimOffset = 90;
+        private const int IndicatorAnimOffset = 0;
+        private const int ItemAnimOffset = 4;
         private const float ScrollbarReserve = 14f;
 
         public static int DrawList(
@@ -173,8 +174,8 @@ namespace MoonLightQoL.UiKit.Core
             ref int result)
         {
             bool isSelected = index == selectedIndex;
-            float active = UiAnim.State(animBase + index * 3, isSelected, 18f);
-            float hover = UiAnim.State(animBase + index * 3 + 1, !isSelected && Mouse.IsOver(itemRect), 22f);
+            float active = UiAnim.State(animBase + ItemAnimOffset + index * 3, isSelected, 18f);
+            float hover = UiAnim.State(animBase + ItemAnimOffset + index * 3 + 1, !isSelected && Mouse.IsOver(itemRect), 22f);
             UiWidgets.DrawMasterDetailNavItem(itemRect, active, hover, label);
             UiTooltip.Register(itemRect, string.IsNullOrEmpty(tooltip) ? label : tooltip);
             if (Widgets.ButtonInvisible(itemRect) && result != index)

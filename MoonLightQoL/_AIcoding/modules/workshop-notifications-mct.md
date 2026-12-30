@@ -11,7 +11,7 @@
   - `SteamUGC.SubmitItemUpdate` Prefix 替换 `pchChangeNote`；
   - `Workshop.OnItemSubmitted` / `OnItemCreated` Postfix 通知结果（**仅成功回调置位 `uploadSucceeded`**，`CurStage` 归 `None` 后保留 `2s` 宽限期防回调竞态）。
 - **状态机安全**：`ResetPending()` 与 `pendingTargetMod` 校验防跨 Mod 串台；高级选项（`translationMod / uploadBuildAssetPack / uploadSkipSourceTextures`）在失败/返回编辑/取消时回滚；`ShouldIntercept` 忽略关闭缓动期（`IsDialogClosing`）旧窗口；上传失败 `Dialog_MessageBox` 仅按本地化失败前缀接管，不误吞无关弹窗。
-- **跳过倒计时**：`Patch_SkipUploadDelay` 当前限定 `Dialog_ConfirmModUpload`（后续 Phase 2 待扩展至第二层 `ConfirmContentAuthor` 精确标记）。
+- **跳过倒计时与限额（0.7.18 更新）**：`Patch_SkipUploadDelay` 放行 `Dialog_ConfirmModUpload` 及第二层 `ConfirmContentAuthor` 6s 确认框（不影响删档等无关弹窗）；简介与更新日志按 Steam **UTF-8 字节数（含 `\0`）`<= 8000`** 校验并检查 `SetItemDescription` 返回值；烘焙期感知 `LongEventHandler`、上传期启用 `300s` 进度超时看门狗；优先直读本地 `About/About.xml`（兼容 `<descriptionsByVersion>`）。
 
 ## 二、进程内原生 WinRT Toast 系统通知
 

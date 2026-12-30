@@ -40,12 +40,16 @@ namespace MoonLightQoL.UiKit.Core
         private void Advance(int selectedIndex)
         {
             selectedIndex = Mathf.Max(0, selectedIndex);
+            bool canMutateTopology = Event.current == null || Event.current.type == EventType.Layout;
             if (!UiAnim.Enabled)
             {
-                displayedIndex = selectedIndex;
-                pendingIndex = -1;
-                fadingOut = false;
-                transition = 1f;
+                if (canMutateTopology || displayedIndex < 0)
+                {
+                    displayedIndex = selectedIndex;
+                    pendingIndex = -1;
+                    fadingOut = false;
+                    transition = 1f;
+                }
                 return;
             }
             if (displayedIndex < 0)
@@ -64,7 +68,7 @@ namespace MoonLightQoL.UiKit.Core
                     direction = selectedIndex >= displayedIndex ? 1f : -1f;
                 }
                 transition = UiAnim.Float(animId, 1f, 30f);
-                if (transition >= 0.999f)
+                if (canMutateTopology && transition >= 0.999f)
                 {
                     displayedIndex = pendingIndex >= 0 ? pendingIndex : displayedIndex;
                     pendingIndex = -1;
@@ -78,7 +82,7 @@ namespace MoonLightQoL.UiKit.Core
             {
                 pendingIndex = selectedIndex != displayedIndex ? selectedIndex : -1;
                 transition = UiAnim.Float(animId + 1, 1f, 22f);
-                if (transition >= 0.999f)
+                if (canMutateTopology && transition >= 0.999f)
                 {
                     transition = 1f;
                     if (pendingIndex >= 0 && pendingIndex != displayedIndex)
@@ -95,7 +99,7 @@ namespace MoonLightQoL.UiKit.Core
                 }
                 return;
             }
-            if (selectedIndex != displayedIndex)
+            if (canMutateTopology && selectedIndex != displayedIndex)
             {
                 pendingIndex = selectedIndex;
                 direction = selectedIndex > displayedIndex ? 1f : -1f;
@@ -103,7 +107,7 @@ namespace MoonLightQoL.UiKit.Core
                 transition = 0f;
                 UiAnim.SetFloat(animId, 0f);
             }
-            else
+            else if (canMutateTopology)
             {
                 pendingIndex = -1;
             }

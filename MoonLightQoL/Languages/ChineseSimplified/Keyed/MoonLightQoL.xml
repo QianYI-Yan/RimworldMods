@@ -2,7 +2,7 @@
 <LanguageData>
   <MLQ.PanelTitle>MoonLight QoL</MLQ.PanelTitle>
   <MLQ.OpenPanel>MoonLight QoL</MLQ.OpenPanel>
-  <MLQ.OpenPanelDesc>打开 MoonLight QoL 面板：重新生成默认方案、储物筛选初始化设置、系统通知、功能开关与好多猫工具箱设置。</MLQ.OpenPanelDesc>
+  <MLQ.OpenPanelDesc>打开 MoonLight QoL 面板：默认方案、储物筛选初始化、功能开关、系统通知、需求条溢出（NBO）、YAOPT 兼容与好多猫工具箱。</MLQ.OpenPanelDesc>
 
   <MLQ.WindowMinimize>最小化</MLQ.WindowMinimize>
   <MLQ.WindowMaximize>最大化</MLQ.WindowMaximize>
@@ -124,11 +124,11 @@
 
   <MLQ.FeaturesTitle>功能开关</MLQ.FeaturesTitle>
   <MLQ.FeaturesDesc>本机功能开关，界面动画与 Alt+F4 退出二次确认默认开启、其余默认关闭，不写入存档。</MLQ.FeaturesDesc>
-  <MLQ.FeaturesDetailTip>以下开关仅影响本机行为或界面，不会写入存档；界面动画与 Alt+F4 退出二次确认默认开启，其余默认关闭。\n• 界面动画：统一控制页面、悬停、滑条、输入框、滚动与弹窗过渡；关闭后立即吸附目标值，开启时游戏暂停也流畅。\n• Alt+F4 退出游戏二次确认：开启后按 Alt+F4 或点击窗口关闭按钮退出时会弹出游戏内风格化确认框，避免误按直接关闭游戏；游戏内正常菜单退出不受影响。\n• 禁用开发者模式伪翻译：未翻译文本直接显示原文；关闭面板后刷新界面。\n• 跳过创意工坊上传确认等待倒计时：带交互延迟的确认框可立即确认。\n• 强制显示「上传/更新到创意工坊」按钮：跳过开发者模式与作者校验，仍需手动确认上传。\n• 空格键仅暂停、不解除暂停：仍可用其他方式解除暂停。</MLQ.FeaturesDetailTip>
+  <MLQ.FeaturesDetailTip>以下开关仅影响本机行为或界面，不会写入存档；界面动画与 Alt+F4 退出二次确认默认开启，其余默认关闭。\n• 界面动画：统一控制页面、悬停、滑条、输入框、滚动与弹窗过渡，提供舒缓 / 标准 / 轻快 3 档速度；关闭后立即吸附目标值。\n• Alt+F4 退出游戏二次确认：按 Alt+F4 或点击窗口关闭按钮退出时弹出风格化确认框，避免误按直接关闭游戏；游戏内正常菜单退出不受影响。\n• 禁用开发者模式伪翻译：未翻译文本直接显示原文；关闭面板后刷新界面。\n• Mod 上传优化：提供强制显示上传按钮、跳过上传确认倒计时（含第二层作者原创声明 6 秒倒计时）以及统一创意工坊发布工作台。\n• 空格键仅暂停、不解除暂停：仍可用其他方式解除暂停。</MLQ.FeaturesDetailTip>
   <MLQ.FeatureDisablePseudoTranslation>禁用开发者模式伪翻译</MLQ.FeatureDisablePseudoTranslation>
   <MLQ.FeatureDisablePseudoTranslationDesc>开启后，开发者模式下未翻译文本直接显示原文，不再替换为带重音的伪翻译字符；关闭面板后刷新界面文本生效。</MLQ.FeatureDisablePseudoTranslationDesc>
   <MLQ.FeatureSkipUploadWait>跳过创意工坊上传确认等待倒计时</MLQ.FeatureSkipUploadWait>
-  <MLQ.FeatureSkipUploadWaitDesc>在带交互延迟（如创意工坊上传确认 6 秒）的确认框中可立即点击确认按钮；普通消息框不受影响。</MLQ.FeatureSkipUploadWaitDesc>
+  <MLQ.FeatureSkipUploadWaitDesc>跳过创意工坊上传确认流程的 6 秒倒计时（含第二层作者原创声明确认框）；删档等其他带延迟弹窗不受影响。</MLQ.FeatureSkipUploadWaitDesc>
   <MLQ.FeatureForceWorkshopUpload>强制显示「上传/更新到创意工坊」按钮</MLQ.FeatureForceWorkshopUpload>
   <MLQ.FeatureForceWorkshopUploadDesc>在模组列表「更多操作」中强制显示上传/更新入口，跳过开发者模式与工坊作者校验；不会自动上传，点击后仍走原版上传确认流程。</MLQ.FeatureForceWorkshopUploadDesc>
   <MLQ.FeatureSpaceOnlyPauses>空格键仅暂停、不解除暂停</MLQ.FeatureSpaceOnlyPauses>
@@ -144,7 +144,7 @@
   <MLQ.FeaturesNote>以上开关写入 ModSettings，不写入存档；仅「禁用开发者模式伪翻译」需关闭面板后生效。</MLQ.FeaturesNote>
 
   <MLQ.SettingsOpenPanelTitle>打开 MoonLight QoL 自由面板</MLQ.SettingsOpenPanelTitle>
-  <MLQ.SettingsOpenPanelDesc>除游戏内右下角全局功能按钮外，也可以从这里的「选项 → Mod 设置 → MoonLight QoL」打开自由面板。主菜单与游戏内均可使用；面板为不暂停游戏的非模态窗口，仅可通过标题栏关闭按钮关闭。</MLQ.SettingsOpenPanelDesc>
+  <MLQ.SettingsOpenPanelDesc>除游戏内右下角全局功能按钮外，也可以从这里的「选项 → Mod 设置 → MoonLight QoL」打开自由面板。主菜单与游戏内均可使用；面板为不暂停游戏的非模态窗口，可通过标题栏关闭按钮、Ctrl+W、双击左上角月亮图标或系统菜单关闭。</MLQ.SettingsOpenPanelDesc>
   <MLQ.SettingsOpenPanelButton>打开 MoonLight QoL 面板</MLQ.SettingsOpenPanelButton>
 
   <MLQ.ManyCatsTitle>好多猫工具箱设置</MLQ.ManyCatsTitle>
@@ -264,8 +264,8 @@
   <MLQ.WorkshopWorkbenchTitle>创意工坊发布工作台</MLQ.WorkshopWorkbenchTitle>
   <MLQ.WorkshopWorkbenchDescLabel>仅用于本次上传，不改动本地 About.xml</MLQ.WorkshopWorkbenchDescLabel>
   <MLQ.WorkshopWorkbenchDescHint>可在此微调本次上传到创意工坊的介绍文本</MLQ.WorkshopWorkbenchDescHint>
-  <MLQ.WorkshopWorkbenchDescSoftWarning>本次上传的介绍当前为 {0} 个字符，已接近 Steam 的 {1} 字符上限，建议精简。</MLQ.WorkshopWorkbenchDescSoftWarning>
-  <MLQ.WorkshopWorkbenchDescHardWarning>本次上传的介绍当前为 {0} 个字符，已超过 Steam 的 {1} 字符上限；请精简或关闭同步。</MLQ.WorkshopWorkbenchDescHardWarning>
+  <MLQ.WorkshopWorkbenchDescSoftWarning>本次上传的介绍当前为 {0} UTF-8 字节（含结束符），已接近 Steam 的 {1} 字节上限，建议精简。</MLQ.WorkshopWorkbenchDescSoftWarning>
+  <MLQ.WorkshopWorkbenchDescHardWarning>本次上传的介绍当前为 {0} UTF-8 字节（含结束符），已超过 Steam 的 {1} 字节上限；请精简或关闭同步。</MLQ.WorkshopWorkbenchDescHardWarning>
   <MLQ.WorkshopWorkbenchTranslationMod>标记为语言翻译 Mod</MLQ.WorkshopWorkbenchTranslationMod>
   <MLQ.WorkshopWorkbenchBuildAssetPack>构建并上传 AssetBundle（推荐）</MLQ.WorkshopWorkbenchBuildAssetPack>
   <MLQ.WorkshopWorkbenchSkipSourceTextures>跳过上传源贴图（缩小上传体积）</MLQ.WorkshopWorkbenchSkipSourceTextures>
@@ -289,7 +289,7 @@
   <MLQ.WorkshopWorkbenchCopyIdHint>点击复制 PublishedFileId</MLQ.WorkshopWorkbenchCopyIdHint>
   <MLQ.WorkshopWorkbenchIdCopied>已复制 ID</MLQ.WorkshopWorkbenchIdCopied>
   <MLQ.WorkshopWorkbenchChangelogTitle>更新日志</MLQ.WorkshopWorkbenchChangelogTitle>
-  <MLQ.WorkshopWorkbenchChangelogCount>{0} 字符</MLQ.WorkshopWorkbenchChangelogCount>
+  <MLQ.WorkshopWorkbenchChangelogCount>{0} 字节</MLQ.WorkshopWorkbenchChangelogCount>
   <MLQ.WorkshopWorkbenchClear>清空</MLQ.WorkshopWorkbenchClear>
   <MLQ.WorkshopWorkbenchDescCountBadge>{0} / {1}</MLQ.WorkshopWorkbenchDescCountBadge>
   <MLQ.WorkshopWorkbenchAdvancedTitle>高级发布选项</MLQ.WorkshopWorkbenchAdvancedTitle>
@@ -306,18 +306,18 @@
   <MLQ.WorkshopWorkbenchBaking>正在烘焙资源并准备上传内容……</MLQ.WorkshopWorkbenchBaking>
 
   <MLQ.NboTitle>需求条溢出设置</MLQ.NboTitle>
-  <MLQ.NboDetailTip>通过反射配置 AmCh.NeedBarOverflow，不修改其源码或程序集；仅在 Need Bar Overflow 已启用时显示本页。编辑先落在本桥工作副本中，停止操作约 0.4 秒（或离开页面 / 关闭面板）后提交：按需 ParseDisablingDefs、清 CanOverflow 缓存，再写入 NeedBarOverflow 自己的 ModSettings 并应用其补丁；拖动滑条不会每帧调用 ApplyPatches。QoL 子页签本轮为下一轮功能占位。</MLQ.NboDetailTip>
+  <MLQ.NboDetailTip>通过反射配置 AmCh.NeedBarOverflow，不修改其源码或程序集；仅在 Need Bar Overflow 已启用时显示本页。编辑先落在本桥工作副本中，停止操作约 0.4 秒（或离开页面 / 关闭面板）后提交：按需 ParseDisablingDefs、清 CanOverflow 缓存，再写入 NeedBarOverflow 自己的 ModSettings 并应用其补丁；拖动滑条不会每帧调用 ApplyPatches。「QoL」子页签提供智能睡眠、补觉目标、防拖堂与底栏 2×2 Gizmo 设置。</MLQ.NboDetailTip>
   <MLQ.NboDesc>设置镜像自 Need Bar Overflow，只有你实际改动后才会提交；仅浏览页面不会修改任何文件或存档。</MLQ.NboDesc>
   <MLQ.NboTabSettings>NBO 设置</MLQ.NboTabSettings>
   <MLQ.NboTabQol>QoL</MLQ.NboTabQol>
   <MLQ.NboCatOverflow>溢出上限</MLQ.NboCatOverflow>
-  <MLQ.NboCatOverflowDesc>按需求类型设置溢出上限。启用后可超过 100%，通过对数滑条调整上限百分比（100% 至约 10000%）。</MLQ.NboCatOverflowDesc>
+  <MLQ.NboCatOverflowDesc>按需求类型设置溢出上限。启用后可超过 100%，通过对数滑条（含无穷上限 ∞）或右侧输入框直接调整上限百分比。</MLQ.NboCatOverflowDesc>
   <MLQ.NboCatFood>食物设置</MLQ.NboCatFood>
-  <MLQ.NboCatFoodDesc>NeedBarOverflow 食物影响的前 5 项设置；HealthStats 二维表本轮只读折叠展示。</MLQ.NboCatFoodDesc>
+  <MLQ.NboCatFoodDesc>NeedBarOverflow 食物影响的前 5 项设置；HealthStats 二维表当前只读折叠展示。</MLQ.NboCatFoodDesc>
   <MLQ.NboCatRate>速率修正</MLQ.NboCatRate>
   <MLQ.NboCatRateDesc>需求值超过 100% 时生效的 FastDrain / SlowGain 倍率；各需求组拥有独立开关与百分比。</MLQ.NboCatRateDesc>
   <MLQ.NboCatMembership>成员范围</MLQ.NboCatMembership>
-  <MLQ.NboCatMembershipDesc>允许需求溢出的成员类别；突变体相关项仅在 BioTech 启用时显示。</MLQ.NboCatMembershipDesc>
+  <MLQ.NboCatMembershipDesc>允许需求溢出的成员类别；突变体相关项仅在 Biotech 启用时显示。</MLQ.NboCatMembershipDesc>
   <MLQ.NboCatDisabling>手动禁用</MLQ.NboCatDisabling>
   <MLQ.NboCatDisablingDesc>按类别填写逗号分隔的 Def 列表，以禁止对应对象需求溢出；提交时会重新解析并清缓存。</MLQ.NboCatDisablingDesc>
   <MLQ.NboFoodOverflowBonus>溢出加成</MLQ.NboFoodOverflowBonus>
@@ -325,7 +325,7 @@
   <MLQ.NboFoodNonHumanMult>非人类倍率</MLQ.NboFoodNonHumanMult>
   <MLQ.NboFoodGourmandMult>美食家倍率</MLQ.NboFoodGourmandMult>
   <MLQ.NboFoodShowHediffLvl>显示 Hediff 等级</MLQ.NboFoodShowHediffLvl>
-  <MLQ.NboHealthStatsReadOnly>HealthStats 二维表（本轮只读）</MLQ.NboHealthStatsReadOnly>
+  <MLQ.NboHealthStatsReadOnly>HealthStats 二维表（只读）</MLQ.NboHealthStatsReadOnly>
   <MLQ.NboHealthStatsReadOnlyTip>只读展示 NeedBarOverflow 的 HealthStats 二维矩阵；本版本仅查看，不写入。</MLQ.NboHealthStatsReadOnlyTip>
   <MLQ.NboRateGroup>{0} 速率</MLQ.NboRateGroup>
   <MLQ.NboDrainFast>加速消耗倍率</MLQ.NboDrainFast>
@@ -349,7 +349,7 @@
   <MLQ.NboQolSmartSchedule>智能作息</MLQ.NboQolSmartSchedule>
   <MLQ.NboQolSmartScheduleDesc>开：自动保证睡眠时段结束时休息值至少 100%，且刚进入工作时段时至少 75%（若单格休息目标更高，则取较大值）。</MLQ.NboQolSmartScheduleDesc>
   <MLQ.NboQolDefaultSleepTarget>全局默认休息目标</MLQ.NboQolDefaultSleepTarget>
-  <MLQ.NboQolDefaultSleepTargetDesc>未单独设置休息目标的殖民者默认采用此值；拖到 0% 表示关闭休息目标。可在小人底栏 Gizmo 中按 25% 步进单独覆盖。</MLQ.NboQolDefaultSleepTargetDesc>
+  <MLQ.NboQolDefaultSleepTargetDesc>未单独设置休息目标的殖民者默认采用此值；滑条上限随 NBO 休息上限自适应扩展（最高 1000%），拖到 0% 表示关闭。可在小人底栏 Gizmo 中按分段步进单独覆盖。</MLQ.NboQolDefaultSleepTargetDesc>
   <MLQ.NboQolHysteresis>重睡滞回差值</MLQ.NboQolHysteresis>
   <MLQ.NboQolHysteresisDesc>睡饱后休息值需再下降这么多，才会重新主动去睡，避免在阈值附近反复起床 / 躺下；始终按 Max(0, 当前目标 - 差值) 计算，不会倒挂。</MLQ.NboQolHysteresisDesc>
   <MLQ.NboQolShowGizmo>底栏紧凑 Gizmo</MLQ.NboQolShowGizmo>

@@ -26,6 +26,9 @@ namespace MoonLightQoL.UI
         private readonly float[] yaOptGuardSlotWidths = new float[2];
         private float yaOptGuardCardHeight;
         private int yaOptPresenceCacheFrame = -1;
+        private float yaOptDiagCacheUntilUnscaledTime;
+        private readonly Dictionary<string, (string Text, bool AnyEnabled, Color Color)> yaOptDiagCache =
+            new Dictionary<string, (string, bool, Color)>(StringComparer.Ordinal);
         private bool yaOptProjectEPresent;
         private bool yaOptReplaceStuffPresent;
         private bool yaOptAccelerationTorchPresent;
@@ -188,8 +191,16 @@ namespace MoonLightQoL.UI
             return height;
         }
 
-        private static string BuildYaOptDiagStateText(string[] optionIds, bool modDetected, out bool anyEnabled, out Color stateColor)
+        private string BuildYaOptDiagStateText(string[] optionIds, bool modDetected, out bool anyEnabled, out Color stateColor)
         {
+            string cacheKey = (modDetected ? "1:" : "0:") + string.Join("|", optionIds);
+            float now = Time.unscaledTime;
+            if (now <= yaOptDiagCacheUntilUnscaledTime && yaOptDiagCache.TryGetValue(cacheKey, out var cached))
+            {
+                anyEnabled = cached.AnyEnabled;
+                stateColor = cached.Color;
+                return cached.Text;
+            }
             string stateText;
             stateColor = UiTheme.OnSurfaceVariant;
             anyEnabled = false;
@@ -234,6 +245,8 @@ namespace MoonLightQoL.UI
                     stateColor = UiTheme.Primary;
                 }
             }
+            yaOptDiagCacheUntilUnscaledTime = now + 0.5f;
+            yaOptDiagCache[cacheKey] = (stateText, anyEnabled, stateColor);
             return stateText;
         }
 
@@ -524,6 +537,8 @@ namespace MoonLightQoL.UI
                     }
                     if (anyOk)
                     {
+                        yaOptDiagCache.Clear();
+                        yaOptDiagCacheUntilUnscaledTime = 0f;
                         yaOptStatusMessage = (anyRestart
                             ? "MLQ.YaOptDisableDoneRestart".Translate()
                             : "MLQ.YaOptDisableDoneReload".Translate()).ToString();

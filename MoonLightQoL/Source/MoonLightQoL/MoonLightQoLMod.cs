@@ -51,9 +51,10 @@ namespace MoonLightQoL
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
+            UiAnim.BeginFrame();
             const float padding = 24f;
             Rect card = new Rect(inRect.x, inRect.y, inRect.width, Mathf.Min(inRect.height, 190f));
-            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer, 12f);
+            UiWidgets.DrawCard(card, UiTheme.SurfaceContainer);
 
             float x = card.x + padding;
             float width = Mathf.Max(80f, card.width - padding * 2f);

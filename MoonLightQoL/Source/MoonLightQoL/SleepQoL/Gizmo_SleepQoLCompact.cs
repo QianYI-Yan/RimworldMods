@@ -73,7 +73,7 @@ namespace MoonLightQoL.SleepQoL
             float cellRadius = Mathf.Max(0f, tokens.ButtonCornerRadiusSmall);
             bool interacted = false;
             bool anyHover = false;
-            int animBase = 820000 + (Mathf.Abs(pawn.thingIDNumber) % 2000) * 16;
+            int animBase = 3000000 + (Mathf.Abs(pawn.thingIDNumber) % 2000) * 16;
             for (int i = 0; i < cells.Length; i++)
             {
                 Rect cell = cells[i];

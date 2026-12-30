@@ -779,7 +779,7 @@ namespace MoonLightQoL.UI
                 closeRect,
                 PanelGlyphs.Close,
                 null,
-                33f,
+                0f,
                 "MLQ.WindowClose".Translate(),
                 true,
                 6303,

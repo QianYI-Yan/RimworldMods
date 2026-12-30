@@ -33,8 +33,8 @@ namespace MoonLightQoL.UiKit.Core
         private readonly Vector2 anchorUiPosition;
         private readonly int animId;
         private readonly List<Rect> itemRects = new List<Rect>();
-        private static int nextScrollbarId = 873000;
-        private static int nextMenuAnimBase = 890000;
+        private static int nextScrollbarId = 4200000;
+        private static int nextMenuAnimBase = 4100000;
         private readonly int scrollbarId;
         private float menuHeight;
         private bool needsScroll;
@@ -50,14 +50,14 @@ namespace MoonLightQoL.UiKit.Core
             menuWidth = Mathf.Max(150f, width);
             animId = nextMenuAnimBase;
             nextMenuAnimBase += 512;
-            if (nextMenuAnimBase > 906000)
+            if (nextMenuAnimBase > 4199000)
             {
-                nextMenuAnimBase = 890000;
+                nextMenuAnimBase = 4100000;
             }
             scrollbarId = nextScrollbarId++;
-            if (nextScrollbarId > 882000)
+            if (nextScrollbarId > 4299000)
             {
-                nextScrollbarId = 873000;
+                nextScrollbarId = 4200000;
             }
             UiAnim.SetFloat(animId, 0f);
             layer = WindowLayer.Super;
@@ -69,7 +69,7 @@ namespace MoonLightQoL.UiKit.Core
             doCloseX = false;
             closeOnAccept = false;
             closeOnCancel = false;
-            closeOnClickedOutside = true;
+            closeOnClickedOutside = false;
             onlyOneOfTypeAllowed = false;
             draggable = false;
             resizeable = false;
@@ -120,6 +120,13 @@ namespace MoonLightQoL.UiKit.Core
             if (completed)
             {
                 return;
+            }
+            if (!closing
+                && Event.current != null
+                && Event.current.rawType == EventType.MouseDown
+                && !windowRect.Contains(Verse.UI.MousePositionOnUIInverted))
+            {
+                closing = true;
             }
             float openT = UiAnim.Float(animId, closing ? 0f : 1f, closing ? 26f : 20f);
             if (closing && openT <= 0.02f)

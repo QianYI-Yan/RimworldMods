@@ -15,6 +15,8 @@ namespace MoonLightQoL.UI
 
         private static bool initialized;
         private static bool exceptionWarned;
+        private static int consecutiveErrors;
+        private static float circuitOpenUntilUnscaledTime;
         private static Func<string, string, bool> trySearch;
 
         public static bool IsAvailable
@@ -32,6 +34,10 @@ namespace MoonLightQoL.UI
             {
                 return false;
             }
+            if (UnityEngine.Time.unscaledTime < circuitOpenUntilUnscaledTime)
+            {
+                return false;
+            }
             EnsureInitialized();
             Func<string, string, bool> search = trySearch;
             if (search == null)
@@ -40,11 +46,20 @@ namespace MoonLightQoL.UI
             }
             try
             {
-                return search(text, query);
+                bool matched = search(text, query);
+                consecutiveErrors = 0;
+                return matched;
             }
             catch (Exception ex)
             {
-                if (!exceptionWarned)
+                consecutiveErrors++;
+                if (consecutiveErrors >= 5)
+                {
+                    circuitOpenUntilUnscaledTime = UnityEngine.Time.unscaledTime + 30f;
+                    consecutiveErrors = 0;
+                    Verse.Log.Warning("[MoonLightQoL] PinyinSearchFast.TrySearch failed repeatedly; pausing calls for 30s: " + ex.Message);
+                }
+                else if (!exceptionWarned)
                 {
                     exceptionWarned = true;
                     Verse.Log.Warning("[MoonLightQoL] PinyinSearchFast.TrySearch failed once; continuing with default matching: " + ex.Message);

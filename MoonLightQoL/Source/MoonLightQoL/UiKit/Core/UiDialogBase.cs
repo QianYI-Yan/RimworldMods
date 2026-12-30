@@ -10,7 +10,7 @@ namespace MoonLightQoL.UiKit.Core
     /// </summary>
     public abstract class UiDialogBase : Window
     {
-        private static int nextAnimBase = 910000;
+        private static int nextAnimBase = 4400000;
 
         private readonly int animBase;
         private readonly int scrollbarId;
@@ -44,12 +44,12 @@ namespace MoonLightQoL.UiKit.Core
         protected UiDialogBase()
         {
             animBase = nextAnimBase;
-            nextAnimBase += 64;
-            if (nextAnimBase > 948000)
+            nextAnimBase += 128;
+            if (nextAnimBase > 4499000)
             {
-                nextAnimBase = 910000;
+                nextAnimBase = 4400000;
             }
-            scrollbarId = 930000 + (animBase % 10000);
+            scrollbarId = 4600000 + (animBase - 4400000);
             tooltipOwnerId = UiTooltip.AllocateOwnerId();
             UiAnim.SetFloat(animBase + 1, 0f);
             layer = WindowLayer.Dialog;

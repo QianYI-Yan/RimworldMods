@@ -23,10 +23,10 @@ namespace MoonLightQoL.UI
         private const float NotificationsStatusPadY = 7f;
         private const float NotificationsContentBottomPad = 10f;
         private const int NotificationsAnimBase = 200000;
-        private const int NotificationsSwitchBase = 200400;
-        private const int NotificationsTestButtonAnim = 200800;
-        private const int NotificationsResetButtonAnim = 200802;
-        private const int NotificationsSliderId = 200700;
+        private const int NotificationsSwitchBase = 202000;
+        private const int NotificationsTestButtonAnim = 205000;
+        private const int NotificationsResetButtonAnim = 205002;
+        private const int NotificationsSliderId = 204000;
         private const int NotificationsScrollbarId = 5114;
 
         private const int NotificationCardGeneral = 0;
@@ -316,7 +316,7 @@ namespace MoonLightQoL.UI
                 Rect row = new Rect(innerX, y, innerWidth, rowHeight);
                 UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
 
-                int hoverId = NotificationsAnimBase + cardIndex * 50 + i * 4;
+                int hoverId = NotificationsAnimBase + cardIndex * 200 + i * 4;
                 float hover = UiAnim.State(hoverId, Mouse.IsOver(row), 22f);
                 float pressed = UiAnim.State(hoverId + 1, Mouse.IsOver(row) && Input.GetMouseButton(0), 32f);
                 UiWidgets.DrawInteractiveHover(row, UiTheme.ControlCornerRadius, hover, pressed);
@@ -353,7 +353,7 @@ namespace MoonLightQoL.UI
                     row.y + (row.height - 32f) * 0.5f,
                     toggleWidth,
                     32f);
-                int switchId = NotificationsSwitchBase + cardIndex * 50 + i * 4;
+                int switchId = NotificationsSwitchBase + cardIndex * 200 + i * 4;
                 bool newValue = UiWidgets.ToggleSwitch(
                     toggleRect,
                     values[i],

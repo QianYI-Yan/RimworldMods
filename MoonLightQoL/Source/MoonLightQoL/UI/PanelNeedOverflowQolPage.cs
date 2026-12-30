@@ -25,6 +25,7 @@ namespace MoonLightQoL.UI
 
         private Vector2 nboQolScrollPosition;
         private bool nboQolSettingsDirty;
+        private float nboQolQuietUntilUnscaledTime;
         private readonly UiFlowLayout nboQolFlow = new UiFlowLayout(78470, 15f);
         private readonly List<UiFlowItem> nboQolFlowItems = new List<UiFlowItem>();
         private readonly List<int> nboQolRowIds = new List<int>();
@@ -106,19 +107,27 @@ namespace MoonLightQoL.UI
                                     out newToggle);
                                 break;
                             case QolRowDefaultTarget:
-                                changedSlider = true;
-                                DrawQolSliderRowContent(
-                                    local,
-                                    "MLQ.NboQolDefaultSleepTarget",
-                                    "MLQ.NboQolDefaultSleepTargetDesc",
-                                    Mathf.Clamp(settings != null ? settings.sleepQolDefaultSleepTarget : 1f, 0f, 2f),
-                                    0f,
-                                    2f,
-                                    0.05f,
-                                    true,
-                                    78420,
-                                    out newSlider);
-                                break;
+                                {
+                                    changedSlider = true;
+                                    float nboRestRaw = NeedOverflow.NeedOverflowBridge.GetOverflowRaw(typeof(RimWorld.Need_Rest));
+                                    float defaultTargetMax = 2f;
+                                    if (nboRestRaw > 0f)
+                                    {
+                                        defaultTargetMax = float.IsPositiveInfinity(nboRestRaw) ? 10f : Mathf.Clamp(nboRestRaw, 2f, 10f);
+                                    }
+                                    DrawQolSliderRowContent(
+                                        local,
+                                        "MLQ.NboQolDefaultSleepTarget",
+                                        "MLQ.NboQolDefaultSleepTargetDesc",
+                                        Mathf.Clamp(settings != null ? settings.sleepQolDefaultSleepTarget : 1f, 0f, defaultTargetMax),
+                                        0f,
+                                        defaultTargetMax,
+                                        0.05f,
+                                        true,
+                                        78420,
+                                        out newSlider);
+                                    break;
+                                }
                             case QolRowHysteresis:
                                 changedSlider = true;
                                 DrawQolSliderRowContent(
@@ -249,9 +258,9 @@ namespace MoonLightQoL.UI
             }
             if (nboQolSettingsDirty
                 && Event.current != null
-                && ((Event.current.type == EventType.MouseUp && Event.current.button == 0)
-                    || (Event.current.type == EventType.KeyDown
-                        && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))))
+                && Event.current.type == EventType.Repaint
+                && !Input.GetMouseButton(0)
+                && Time.unscaledTime >= nboQolQuietUntilUnscaledTime)
             {
                 FlushNboQolSettings();
             }
@@ -260,6 +269,7 @@ namespace MoonLightQoL.UI
         private void MarkNboQolSettingsDirty()
         {
             nboQolSettingsDirty = true;
+            nboQolQuietUntilUnscaledTime = Time.unscaledTime + 0.4f;
             MoonLightQoLMod.Instance?.MarkSettingsDirty();
         }
 
@@ -270,6 +280,7 @@ namespace MoonLightQoL.UI
                 return;
             }
             nboQolSettingsDirty = false;
+            nboQolQuietUntilUnscaledTime = 0f;
             MoonLightQoLMod.Instance?.SaveSettingsIfDirty();
         }
 
@@ -407,7 +418,7 @@ namespace MoonLightQoL.UI
             {
                 return fallback;
             }
-            if (text.IndexOf('%') >= 0 || parsed > 2.002f)
+            if (text.IndexOf('%') >= 0 || parsed > 10.002f)
             {
                 parsed /= 100f;
             }

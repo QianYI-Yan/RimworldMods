@@ -159,9 +159,12 @@ namespace MoonLightQoL.UiKit.Core
         {
             public Vector2 Scroll;
             public float LastUsedRealtime;
+            public int LastCursorIndex = -1;
+            public int LastTextLength = -1;
         }
 
         private static readonly Dictionary<int, MultilineScrollState> MultilineScrollStates = new Dictionary<int, MultilineScrollState>();
+        private static readonly GUIContent MultilineMeasureContent = new GUIContent();
 
         private static int pendingFocusBlurFrame = -1;
         private static string pendingFocusBlurControlName;
@@ -172,7 +175,7 @@ namespace MoonLightQoL.UiKit.Core
             {
                 return;
             }
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
+            if (Event.current.rawType == EventType.MouseDown && Event.current.button == 0)
             {
                 if (Mouse.IsOver(rect))
                 {
@@ -249,62 +252,92 @@ namespace MoonLightQoL.UiKit.Core
 
         public static string MultilineTextField(Rect rect, string text, int fieldId, bool valid, string hint = null)
         {
-            string controlName = TextFieldControlName(fieldId);
-            bool focused = GUI.GetNameOfFocusedControl() == controlName;
-            HandleFocusInteractions(rect, controlName, ref focused);
-            UiTheme.Renderer.DrawTextFieldFrame(rect, focused, valid, fieldId);
-
             const float padX = 10f;
             const float padY = 8f;
+            float scrollReserve = Mathf.Max(6f, UiTheme.Tokens.ScrollbarHoverWidth + 2f);
             Rect textRect = new Rect(rect.x + padX, rect.y + padY, Mathf.Max(1f, rect.width - padX * 2f), Mathf.Max(1f, rect.height - padY * 2f));
+            Rect clickRect = new Rect(rect.x, rect.y, Mathf.Max(1f, rect.width - scrollReserve), rect.height);
+            string controlName = TextFieldControlName(fieldId);
+            bool focused = GUI.GetNameOfFocusedControl() == controlName;
+            HandleFocusInteractions(clickRect, controlName, ref focused);
+            UiTheme.Renderer.DrawTextFieldFrame(rect, focused, valid, fieldId);
+
             GUIStyle style = UiDrawPrimitives.GetTransparentTextAreaStyle();
             string value = text ?? string.Empty;
-            float wrapWidth = Mathf.Max(10f, textRect.width - 6f);
-            float contentHeight = Mathf.Max(textRect.height, style.CalcHeight(new GUIContent(value), wrapWidth) + 2f);
+            string measureText = focused && !string.IsNullOrEmpty(Input.compositionString)
+                ? value + Input.compositionString
+                : value;
+            float textWidth = Mathf.Max(10f, textRect.width - scrollReserve);
+            MultilineMeasureContent.text = measureText;
+            float contentHeight = Mathf.Max(textRect.height, style.CalcHeight(MultilineMeasureContent, textWidth) + 2f);
+
+            if (!MultilineScrollStates.TryGetValue(fieldId, out MultilineScrollState state))
+            {
+                state = new MultilineScrollState();
+                MultilineScrollStates[fieldId] = state;
+            }
+            state.LastUsedRealtime = Time.realtimeSinceStartup;
+            float maxScroll = Mathf.Max(0f, contentHeight - textRect.height);
+            Vector2 scroll = state.Scroll;
+            scroll.x = 0f;
+            scroll.y = Mathf.Clamp(scroll.y, 0f, maxScroll);
+            int scrollId = 4800000 + (fieldId & 0x7FFF);
+
             GameFont oldFont = Text.Font;
             string result;
             try
             {
                 Text.Font = GameFont.Small;
-                if (contentHeight <= textRect.height + 0.5f)
+                // 始终保持 BeginScrollView 包装，避免在临界高度切换控件树丢失焦点或打断中文 IME。
+                BeginScrollView(textRect, ref scroll, new Rect(0f, 0f, textRect.width, contentHeight), scrollId);
+                try
                 {
                     GUI.SetNextControlName(controlName);
-                    result = GUI.TextArea(textRect, value, style);
-                    if (MultilineScrollStates.TryGetValue(fieldId, out MultilineScrollState resetState))
+                    result = GUI.TextArea(new Rect(0f, 0f, textWidth, contentHeight), value, style);
+                    if (focused && Event.current != null && Event.current.type == EventType.Repaint && maxScroll > 0.5f)
                     {
-                        resetState.Scroll = Vector2.zero;
-                        resetState.LastUsedRealtime = Time.realtimeSinceStartup;
+                        try
+                        {
+                            if (GUIUtility.GetStateObject(typeof(TextEditor), GUIUtility.keyboardControl) is TextEditor editor)
+                            {
+                                int cursorIdx = editor.cursorIndex;
+                                int len = result != null ? result.Length : 0;
+                                if (cursorIdx != state.LastCursorIndex || len != state.LastTextLength)
+                                {
+                                    state.LastCursorIndex = cursorIdx;
+                                    state.LastTextLength = len;
+                                    float lineHeight = Mathf.Max(16f, Text.LineHeight);
+                                    float cursorY = style.CalcHeight(
+                                        new GUIContent(result != null && cursorIdx > 0
+                                            ? result.Substring(0, Mathf.Clamp(cursorIdx, 0, result.Length))
+                                            : string.Empty),
+                                        textWidth) - lineHeight;
+                                    cursorY = Mathf.Max(0f, cursorY);
+                                    if (cursorY < scroll.y)
+                                    {
+                                        scroll.y = Mathf.Clamp(cursorY, 0f, maxScroll);
+                                    }
+                                    else if (cursorY + lineHeight > scroll.y + textRect.height)
+                                    {
+                                        scroll.y = Mathf.Clamp(cursorY + lineHeight - textRect.height, 0f, maxScroll);
+                                    }
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            // ignore editor state lookup failures
+                        }
                     }
                 }
-                else
+                finally
                 {
-                    if (!MultilineScrollStates.TryGetValue(fieldId, out MultilineScrollState state))
-                    {
-                        state = new MultilineScrollState();
-                        MultilineScrollStates[fieldId] = state;
-                    }
-                    state.LastUsedRealtime = Time.realtimeSinceStartup;
-                    float maxScroll = Mathf.Max(0f, contentHeight - textRect.height);
-                    Vector2 scroll = state.Scroll;
-                    scroll.x = 0f;
-                    scroll.y = Mathf.Clamp(scroll.y, 0f, maxScroll);
-                    int scrollId = 890000 + (fieldId & 0x7FFF);
-                    float textWidth = Mathf.Max(10f, textRect.width - 6f);
-                    BeginScrollView(textRect, ref scroll, new Rect(0f, 0f, textRect.width, contentHeight), scrollId);
-                    try
-                    {
-                        GUI.SetNextControlName(controlName);
-                        result = GUI.TextArea(new Rect(0f, 0f, textWidth, contentHeight), value, style);
-                    }
-                    finally
-                    {
-                        EndScrollView(textRect, ref scroll, contentHeight, scrollId, 4f);
-                    }
-                    state.Scroll = scroll;
-                    if (MultilineScrollStates.Count > 64)
-                    {
-                        PruneMultilineScrollStates();
-                    }
+                    EndScrollView(textRect, ref scroll, contentHeight, scrollId, 4f);
+                }
+                state.Scroll = scroll;
+                if (MultilineScrollStates.Count > 64)
+                {
+                    PruneMultilineScrollStates();
                 }
             }
             finally

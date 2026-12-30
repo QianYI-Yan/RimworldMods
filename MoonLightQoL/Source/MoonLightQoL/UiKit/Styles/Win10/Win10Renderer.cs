@@ -298,9 +298,16 @@ namespace MoonLightQoL.UiKit.Styles.Win10
                     baseFill = Color.Lerp(baseFill, Color.black, pressed * 0.35f);
                 }
             }
-            Color fill = Color.Lerp(T.SurfaceContainer, baseFill, enabledT);
+            Color fill = Color.Lerp(T.SurfaceContainerHigh, baseFill, enabledT);
             Rect r = UiDrawPrimitives.SnapRect(rect);
-            UiDrawPrimitives.DrawRoundedRectNoSnap(r, fill, 0f);
+            if (enabledT < 0.995f)
+            {
+                UiDrawPrimitives.DrawRoundedRectOutline(r, T.OutlineVariant, 0f, 1f, fill);
+            }
+            else
+            {
+                UiDrawPrimitives.DrawRoundedRectNoSnap(r, fill, 0f);
+            }
             // UWP Dark 普通按钮默认无边框，仅 Hover 时浮现 2px 半透明 Reveal 边框。
             if (!emphasized && hover > 0.005f)
             {

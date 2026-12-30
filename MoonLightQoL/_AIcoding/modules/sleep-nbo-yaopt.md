@@ -11,7 +11,7 @@
 - **热路径零反射与启动锁定（0.7.17 优化）**：
   - `EnsureLoaded()` 编译强类型委托 `Func<Need, float> adjustedMaxLevelDelegate` 与 `Func<Need, bool> canOverflowDelegate`，并缓存直读静态字段 `cachedOverflowDict` / `cachedRestDrainStats`。
   - `GetEffectiveMaxLevel` / `GetRestDrainGainMultiplier` 热路径**禁止调用 `SyncLatestFromSource()`**（仅 UI 页调用）；`CompatibilityGuardBootstrap` 结束时调 `MarkStartupComplete()`，失败即锁 `lookupDone = true`。
-- **写入防抖**：UI 改动先落工作副本，400ms 防抖（切页/关面板/`Game.Dispose` 强制 `FlushPendingSaves(true)`），按 `ParseDisablingDefs → CanOverflow_Clear → WriteSettings`（不可用时兜底调用 `PatchApplier.ApplyPatches()`）提交；`Membership` 与 `FoodStats` 使用克隆替换避免污染共享默认数组。
+- **写入防抖与数组安全（0.7.18 更新）**：UI 改动先落工作副本，400ms 防抖（切页/关面板/`Game.Dispose`/`Root.Shutdown` 强制 `FlushPendingSaves(true)`），`Scribe.mode != Inactive` 时延后 0.5s 重试；按 `ParseDisablingDefs → CanOverflow_Clear → WriteSettings`（不可用时兜底 `PatchApplier.ApplyPatches()`）提交。`.NET 10` RyuJIT 下改用 `TryWriteStaticArrayInPlace` 原地 `Array.Copy`（若与冷备份 `dflt*` 共享实例则先克隆替换 `dflt*` 槽）。全局默认睡眠目标上限随 NBO 休息上限自适应扩展（最高 `1000%`）。
 
 ## 二、智能睡眠 QoL 与紧凑 `2×2` Gizmo
 
