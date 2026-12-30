@@ -46,7 +46,16 @@ namespace MoonLightQoL.UiKit.Core
             Rect sliderRect = new Rect(rect.x, rect.y, Mathf.Max(12f, rect.width - inputWidth - InputGap), rect.height);
             Rect inputRect = new Rect(sliderRect.xMax + InputGap, rect.center.y - InputHeight * 0.5f, inputWidth, InputHeight);
 
-            float sliderValue = Slider(sliderRect, value, min, max, sliderId);
+            bool maxIsPositiveInf = float.IsPositiveInfinity(max);
+            float sliderMin = float.IsFinite(min) ? min : 0f;
+            float sliderMax = maxIsPositiveInf
+                ? Mathf.Max(sliderMin + 1f, float.IsFinite(value) ? Mathf.Max(value, sliderMin + 100f) : sliderMin + 100f)
+                : (float.IsFinite(max) && max > sliderMin ? max : sliderMin + 1f);
+            float sliderInputVal = maxIsPositiveInf && float.IsPositiveInfinity(value) ? sliderMax : value;
+            float rawSliderValue = Slider(sliderRect, sliderInputVal, sliderMin, sliderMax, sliderId);
+            float sliderValue = maxIsPositiveInf && rawSliderValue >= sliderMax - 0.0001f
+                ? float.PositiveInfinity
+                : rawSliderValue;
             if (!SliderInputStates.TryGetValue(fieldId, out SliderInputState state))
             {
                 state = new SliderInputState();
@@ -64,7 +73,8 @@ namespace MoonLightQoL.UiKit.Core
                 && Event.current != null
                 && Event.current.type == EventType.KeyDown
                 && Event.current.keyCode == KeyCode.Escape;
-            bool sliderChanged = Mathf.Abs(sliderValue - value) > 0.0001f;
+            bool bothPosInf = float.IsPositiveInfinity(sliderValue) && float.IsPositiveInfinity(value);
+            bool sliderChanged = !bothPosInf && (float.IsInfinity(sliderValue) != float.IsInfinity(value) || Mathf.Abs(sliderValue - value) > 0.0001f);
             if (sliderChanged)
             {
                 value = sliderValue;

@@ -236,6 +236,8 @@ namespace MoonLightQoL
         {
             try
             {
+                MoonLightQoL.NeedOverflow.NeedOverflowBridge.MarkStartupComplete();
+                MoonLightQoL.YaOpt.YaOptBridge.MarkStartupComplete();
                 Harmony harmony = MoonLightQoLMod.Patcher ?? new Harmony(MoonLightQoLMod.PackageId);
                 ProjectEConstructionGuard.Install(harmony);
                 ReplaceStuffFrameCacheGuard.Install(harmony);

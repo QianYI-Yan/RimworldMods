@@ -23,7 +23,10 @@ namespace MoonLightQoL.Patches
             {
                 return true;
             }
-            if (__instance.Paused && KeyBindingDefOf.TogglePause.KeyDownEvent)
+            if (__instance.Paused
+                && UnityEngine.Event.current != null
+                && UnityEngine.Event.current.type == UnityEngine.EventType.KeyDown
+                && KeyBindingDefOf.TogglePause.KeyDownEvent)
             {
                 return false;
             }

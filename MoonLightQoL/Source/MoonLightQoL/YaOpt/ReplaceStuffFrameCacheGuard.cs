@@ -298,7 +298,7 @@ namespace MoonLightQoL.YaOpt
             {
                 return false;
             }
-            if (!YaOptBridge.IsOptionEnabled("OptFrameWorkToBuildCache"))
+            if (!YaOptBridge.IsOptionEnabledFast("OptFrameWorkToBuildCache"))
             {
                 return false;
             }

@@ -479,7 +479,7 @@ namespace MoonLightQoL.UI
             Rect resetRect = new Rect(innerX + halfWidth + 8f, y, halfWidth, 32f);
             if (UiWidgets.Button(addRect, ManyCatsText("MCT_RangeFinder_AddColor", true), false, animBase + 1))
             {
-                IList colors = ManyCatsBridge.GetRangeFinderColors();
+                IList colors = ManyCatsBridge.GetRangeFinderColors(createIfNull: true);
                 if (colors != null)
                 {
                     colors.Add(RangeFinderPalette[colors.Count % RangeFinderPalette.Length]);

@@ -232,9 +232,27 @@ namespace MoonLightQoL.Patches
         }
     }
 
-    [HarmonyLib.HarmonyPatch(typeof(EngineApplication), nameof(EngineApplication.RequestShutdown))]
+    [HarmonyLib.HarmonyPatch]
     public static class Patch_Waylith_RequestShutdown_QuitConfirmation
     {
+        private static bool missingLogged;
+
+        private static System.Reflection.MethodBase TargetMethod()
+        {
+            return HarmonyLib.AccessTools.Method(typeof(EngineApplication), "RequestShutdown", new[] { typeof(string) });
+        }
+
+        private static bool Prepare()
+        {
+            bool found = TargetMethod() != null;
+            if (!found && !missingLogged)
+            {
+                missingLogged = true;
+                Log.Warning("[MoonLightQoL] EngineApplication.RequestShutdown(string) not found; falling back to Application.wantsToQuit.");
+            }
+            return found;
+        }
+
         [HarmonyLib.HarmonyPrefix]
         private static bool Prefix(EngineApplication __instance, string reason)
         {

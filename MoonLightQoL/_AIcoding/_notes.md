@@ -15,7 +15,7 @@
 - Package ID：`yintx.deepseek.moonlightqol`
 - 显示名：`MoonLight QoL`
 - 作者：yintx
-- 版本：0.7.11
+- 版本：0.7.17
 - 目标：RimWorld 1.7（`net10.0`，`Krafs.Rimworld.Ref 1.7.5041`，`Lib.Harmony 2.4.3`；`About.xml` 仅声明需求版本 1.7）
 - 模组关系声明：`About.xml` 含 `url`、`loadAfter`（`brrainz.harmony`）与 `modDependencies`（Harmony，含 `displayName` 与 `steamWorkshopUrl`），供游戏与模组管理器识别依赖 / 排序；无 DLC 硬依赖。archo 重新 scan 后识别为 `depends: pkg:brrainz.harmony`、`load-after: pkg:brrainz.harmony`，`archo why` 显示两条顺序约束均 satisfied，`archo problems --subject '#pq42'` 0 error / 0 warning / 0 info
 - 构建脚本：`build.bat`（`MLQ_NO_PAUSE=1` 可无暂停执行）
@@ -393,3 +393,12 @@
 - 界面（业务层）：`Source/MoonLightQoL/UI/MoonLightQoLPanel.cs`（窗口外壳/标题栏/月亮图标触发）、`PanelSystemMenu.cs`（顶层经典系统菜单/方向键移动大小）、`PanelContentUI.cs`（外壳/导航滑动指示器/动态导航页/共享 helper/标题+?徽章）、`PanelPoliciesPage.cs`、`PanelStoragePage.cs`、`PanelFeaturesPage.cs`（双子页签）、`PanelNotificationsPage.cs`（系统通知页/测试与恢复默认）、`PanelNeedOverflowPage.cs`、`PanelNeedOverflowQolPage.cs`、`PanelYaOptPage.cs`、`Dialog_WorkshopWorkbench.cs`、`PanelManyCatsPage.cs`（页外壳/页签滑动下划线/布局）、`PanelManyCatsRows.cs`（行测量/绘制/行 hover/2 行截断说明）、`PanelManyCatsCatalog.cs`（设置目录/自动发现追加）、`PanelGlyphs.cs`、`PanelCursors.cs`
 - 资源与本地化：`Textures/UI/Commands/MLQ_InitStorageSettings.png`、`Textures/UI/Commands/MLQ_OpenPanelIcon.png`、`About/ModIcon.png`、`About/Preview.png`、`Languages/ChineseSimplified/Keyed/MoonLightQoL.xml`、`Languages/English/Keyed/MoonLightQoL.xml`、`About/About.xml`
 - 构建：`build.bat`、`Source/MoonLightQoL/MoonLightQoL.csproj`
+
+- **v0.7.17（Gemini 直改，Phase 1 — 6 项 Critical 清零 + 445 Mod 性能热点 + 4 项最小回归防御）**：
+  - `WS-C1`：`UiDrawPrimitives` 显式设置 `name = "MLQ_TransparentTextField"` / `"MLQ_TransparentTextArea"`，解锁 RimWorld 1.7 Waylith 只读锁定，恢复中英文与 IME 输入。
+  - `UI-C1`：`SystemMenuWindow.Notify_ClickOutsideWindow` 改延迟至 `WindowUpdate`/`DoWindowContents` 执行 `Close()` 与双击转发，消除遍历 `WindowStack.windows` 时 `InvalidOperationException`，启用 `openedFromAppIcon` 0.45s 双击窗口兜底。
+  - `UI-C2`：`UiTooltip` Overlay 通道通过 `GUIUtility.GUIToScreenPoint` 归一化屏幕坐标并在 `Find.WindowStack.ImmediateWindow(..., WindowLayer.Super, ...)` 内渲染，解决被 `GUI.Window` 遮挡与跨窗误判。
+  - `UI-C3`：`UiSliderWithInput` 与 `Material3Renderer`/`Win10Renderer` 的 `DrawSlider` 全面防护非有限边界与 `float.PositiveInfinity`，杜绝 `InverseLerp` 产出 `NaN`。
+  - `SLEEP-C1`：新增 `Patch_RestUtility_TimetablePreventsLayDown_SleepQoL` Postfix（`[HarmonyAfter("amch.needbaroverflow")]`），修复工作时段强补被 211 ticks 打断唤醒。
+  - `SLEEP-C2` & `YAOPT-H6`：`NeedOverflowBridge` 编译强类型委托并移除热路径 `SyncLatestFromSource()`，`SleepQoLManager` 增加 `recordByPawnId` O(1) 索引、同 tick `Guidance` 缓存与 `Evaluate` 非创建式读取，移除全量 `JobTrackerTick` 补丁改为 `GameComponentTick` 按 60t 扫 `FreeColonistsSpawned`；`YaOptBridge` 新增 `IsOptionEnabledFast` 并在启动完成后锁定失败态，`ProjectEConstructionGuard` 补 `TryGetPortableConstructionRequest` 扫描期拦截与单次 `CanReach(Touch)` 快速否决。
+  - 最小回归防御：`Patch_QuitConfirmation` 补 `TargetMethod()/Prepare()`；`Patch_SpaceOnlyPause` 补 `Event.current != null && KeyDown`；`MoonLightQoLPanel.BeginCloseAnimation` 关动画时直接 `Close()` 不闪缩 94%；`ManyCatsBridge.GetRangeFinderColors(createIfNull: false)` 浏览绝不写第三方字段。

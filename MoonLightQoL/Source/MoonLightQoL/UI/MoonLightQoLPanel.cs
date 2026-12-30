@@ -1329,6 +1329,7 @@ namespace MoonLightQoL.UI
             {
                 return;
             }
+            SaveNormalRect();
             keyboardMode = WindowKeyboardMode.None;
             CloseSystemMenu();
             pendingMaximizedDrag = false;
@@ -1337,6 +1338,13 @@ namespace MoonLightQoL.UI
             resizing = false;
             resizeEdges = ResizeEdges.None;
             UpdateResizeCursor(ResizeEdges.None);
+            if (!UiAnim.Enabled)
+            {
+                windowAnimating = false;
+                windowAnimKind = WindowAnimKind.None;
+                Close();
+                return;
+            }
             Rect target = ScaleRectAroundCenter(windowRect, 0.94f);
             StartWindowAnimation(target, WindowAnimDurationClose, WindowAnimKind.Close);
         }

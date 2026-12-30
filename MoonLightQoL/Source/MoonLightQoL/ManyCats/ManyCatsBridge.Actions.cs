@@ -14,7 +14,7 @@ namespace MoonLightQoL.ManyCats
     /// </summary>
     internal static partial class ManyCatsBridge
     {
-        public static IList GetRangeFinderColors()
+        public static IList GetRangeFinderColors(bool createIfNull = false)
         {
             EnsureLoaded();
             if (mainSettings == null)
@@ -33,7 +33,7 @@ namespace MoonLightQoL.ManyCats
                 {
                     return list;
                 }
-                if (value == null)
+                if (value == null && createIfNull)
                 {
                     var created = new List<Color>();
                     field.SetValue(mainSettings, created);

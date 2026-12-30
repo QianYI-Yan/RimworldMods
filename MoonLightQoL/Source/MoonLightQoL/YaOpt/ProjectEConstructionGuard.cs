@@ -67,6 +67,7 @@ namespace MoonLightQoL.YaOpt
                 canSupplyBlueprintMethod = FindMethod(utilityType, "CanSupplyBlueprintResources", 2);
                 canSupplyFrameMethod = FindMethod(utilityType, "CanSupplyFrameResources", 2);
                 trySpawnMissingMethod = FindMethod(utilityType, "TrySpawnMissingConstructionResources", 4);
+                MethodInfo tryGetPortableMethod = FindMethod(utilityType, "TryGetPortableConstructionRequest", 5);
                 if (canSupplyBlueprintMethod == null || canSupplyFrameMethod == null || trySpawnMissingMethod == null)
                 {
                     Degrade("ProjectE construction utility signatures changed");
@@ -85,6 +86,10 @@ namespace MoonLightQoL.YaOpt
                 Patch(harmony, canSupplyBlueprintMethod, prefix: nameof(CanSupplyBlueprintPrefix));
                 Patch(harmony, canSupplyFrameMethod, prefix: nameof(CanSupplyFramePrefix));
                 Patch(harmony, trySpawnMissingMethod, prefix: nameof(TrySpawnMissingPrefix));
+                if (tryGetPortableMethod != null)
+                {
+                    Patch(harmony, tryGetPortableMethod, prefix: nameof(TryGetPortablePrefix));
+                }
                 Patch(harmony, blueprintHasJob, prefix: nameof(ScanPrefix), finalizer: nameof(ScanFinalizer), prefixPriority: Priority.First);
                 Patch(harmony, frameHasJob, prefix: nameof(ScanPrefix), finalizer: nameof(ScanFinalizer), prefixPriority: Priority.First);
                 Patch(harmony, resourceDeliver, postfix: nameof(ResourceDeliverPostfix), postfixPriority: Priority.Last);
@@ -274,9 +279,27 @@ namespace MoonLightQoL.YaOpt
             return true;
         }
 
+        private static bool TryGetPortablePrefix(Pawn pawn, IConstructible constructible, ref bool __result)
+        {
+            if (!GuardEnabled)
+            {
+                return true;
+            }
+            if (scanDepth > 0 || !HasReliableReach(pawn, constructible as Thing))
+            {
+                __result = false;
+                return false;
+            }
+            return true;
+        }
+
         private static void ResourceDeliverPostfix(Pawn pawn, IConstructible c, ref Job __result)
         {
             if (!GuardEnabled || __result == null)
+            {
+                return;
+            }
+            if (!YaOptBridge.IsOptionEnabledFast("OptConstructDeliverResources"))
             {
                 return;
             }
@@ -287,7 +310,7 @@ namespace MoonLightQoL.YaOpt
         }
 
         /// <summary>
-        /// 独立于 YaOpt 改写路径的有效接触格检查：要求八向邻格中至少一格可站立、可到达且可立即接触目标。
+        /// 独立于 YaOpt 改写路径的有效接触格检查：先用单次 Touch 可达快速否决，再校验自身格或八向邻格。
         /// </summary>
         private static bool HasReliableReach(Pawn pawn, Thing target)
         {
@@ -302,6 +325,10 @@ namespace MoonLightQoL.YaOpt
             }
             try
             {
+                if (!pawn.CanReach(target, PathEndMode.Touch, Danger.Deadly))
+                {
+                    return false;
+                }
                 foreach (IntVec3 self in target.OccupiedRect())
                 {
                     if (!self.InBounds(map) || !self.WalkableBy(map, pawn))

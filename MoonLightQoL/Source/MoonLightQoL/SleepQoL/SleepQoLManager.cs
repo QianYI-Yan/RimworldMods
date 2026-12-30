@@ -37,6 +37,9 @@ namespace MoonLightQoL.SleepQoL
             public int rejectCooldownUntil;
             public int allowedJobId = -1;
             public int lastInterruptTick = -99999;
+            public int cachedGuidanceTick = -1;
+            public bool cachedGuidanceMutated;
+            public Guidance cachedGuidance;
         }
 
         private struct Guidance
@@ -51,7 +54,25 @@ namespace MoonLightQoL.SleepQoL
 
         private static MoonLightQoLGameComponent boundComponent;
         private static readonly Dictionary<int, PawnRuntime> runtimes = new Dictionary<int, PawnRuntime>();
+        private static readonly Dictionary<int, PawnSleepQoLRecord> recordByPawnId = new Dictionary<int, PawnSleepQoLRecord>();
         private static int lastOrphanCleanupDay = -1;
+
+        private static void RebuildRecordIndex(MoonLightQoLGameComponent component)
+        {
+            recordByPawnId.Clear();
+            if (component?.sleepQoLRecords == null)
+            {
+                return;
+            }
+            for (int i = 0; i < component.sleepQoLRecords.Count; i++)
+            {
+                PawnSleepQoLRecord rec = component.sleepQoLRecords[i];
+                if (rec != null)
+                {
+                    recordByPawnId[rec.pawnId] = rec;
+                }
+            }
+        }
 
         public static void BindComponent(MoonLightQoLGameComponent component)
         {
@@ -61,11 +82,13 @@ namespace MoonLightQoL.SleepQoL
                 lastOrphanCleanupDay = -1;
             }
             boundComponent = component;
+            RebuildRecordIndex(component);
         }
 
         public static void ClearRuntime()
         {
             runtimes.Clear();
+            recordByPawnId.Clear();
             boundComponent = null;
             lastOrphanCleanupDay = -1;
         }
@@ -152,6 +175,7 @@ namespace MoonLightQoL.SleepQoL
                 if (pruneRecords && component != null && component.sleepQoLRecords != null)
                 {
                     component.sleepQoLRecords.RemoveAll(r => r == null || !valid.Contains(r.pawnId));
+                    RebuildRecordIndex(component);
                 }
                 List<int> removeRuntime = null;
                 foreach (KeyValuePair<int, PawnRuntime> pair in runtimes)
@@ -220,14 +244,12 @@ namespace MoonLightQoL.SleepQoL
             if (component.sleepQoLRecords == null)
             {
                 component.sleepQoLRecords = new List<PawnSleepQoLRecord>();
+                recordByPawnId.Clear();
             }
-            for (int i = 0; i < component.sleepQoLRecords.Count; i++)
+            int id = pawn.thingIDNumber;
+            if (recordByPawnId.TryGetValue(id, out PawnSleepQoLRecord existing) && existing != null)
             {
-                PawnSleepQoLRecord record = component.sleepQoLRecords[i];
-                if (record != null && record.pawnId == pawn.thingIDNumber)
-                {
-                    return record;
-                }
+                return existing;
             }
             if (!create)
             {
@@ -235,9 +257,10 @@ namespace MoonLightQoL.SleepQoL
             }
             PawnSleepQoLRecord created = new PawnSleepQoLRecord
             {
-                pawnId = pawn.thingIDNumber
+                pawnId = id
             };
             component.sleepQoLRecords.Add(created);
+            recordByPawnId[id] = created;
             return created;
         }
 
@@ -322,7 +345,7 @@ namespace MoonLightQoL.SleepQoL
             if (runtime != null
                 && runtime.cachedRequiredTick >= 0
                 && now >= runtime.cachedRequiredTick
-                && now - runtime.cachedRequiredTick < 45
+                && now - runtime.cachedRequiredTick < 150
                 && runtime.cachedRequiredWindowKey == window.Key
                 && runtime.cachedRequiredEndTick == window.EndTick
                 && runtime.cachedRequiredWorkStartTick == window.WorkStartTick
@@ -369,6 +392,12 @@ namespace MoonLightQoL.SleepQoL
             return required;
         }
 
+        public static bool ShouldIgnoreTimetableForLayDown(Pawn pawn)
+        {
+            Guidance g = Evaluate(pawn, false);
+            return g.HasQoL && g.Mode == SleepQoLMode.Direct && g.WantsSleep;
+        }
+
         private static Guidance Evaluate(Pawn pawn, bool mutate)
         {
             Guidance g = default;
@@ -377,13 +406,28 @@ namespace MoonLightQoL.SleepQoL
                 return g;
             }
             Need_Rest rest = pawn.needs.rest;
-            PawnSleepQoLRecord record = GetRecord(pawn, mutate);
-            if (rest == null || record == null)
+            if (rest == null)
             {
                 return g;
             }
             PawnRuntime runtime = GetRuntime(pawn);
             int now = Find.TickManager.TicksGame;
+            if (runtime.cachedGuidanceTick == now && (!mutate || runtime.cachedGuidanceMutated))
+            {
+                return runtime.cachedGuidance;
+            }
+            // 不为未配置 Gizmo 的小人静默创建存档记录，仅按全局默认 SleepTarget/SmartSchedule 运行。
+            PawnSleepQoLRecord record = GetRecord(pawn, false);
+            g = EvaluateCore(pawn, rest, record, runtime, now, mutate);
+            runtime.cachedGuidanceTick = now;
+            runtime.cachedGuidanceMutated = mutate;
+            runtime.cachedGuidance = g;
+            return g;
+        }
+
+        private static Guidance EvaluateCore(Pawn pawn, Need_Rest rest, PawnSleepQoLRecord record, PawnRuntime runtime, int now, bool mutate)
+        {
+            Guidance g = default;
 
             if (runtime.cooldownUntilTick > 0 && now > runtime.cooldownUntilTick)
             {
@@ -395,7 +439,7 @@ namespace MoonLightQoL.SleepQoL
                 }
             }
 
-            if (record.directTarget > 0f)
+            if (record != null && record.directTarget > 0f)
             {
                 float direct = ClampTarget(pawn, rest, record.directTarget);
                 if (rest.CurLevel >= direct - 0.0005f)
@@ -434,7 +478,7 @@ namespace MoonLightQoL.SleepQoL
             }
 
             TimeAssignmentDef assignment = SleepQoLSchedule.CurrentAssignment(pawn);
-            float maintain = ClampTarget(pawn, rest, record.maintainTarget);
+            float maintain = record != null ? ClampTarget(pawn, rest, record.maintainTarget) : 0f;
             if (maintain > 0f)
             {
                 if (assignment == TimeAssignmentDefOf.Work)
@@ -1286,6 +1330,7 @@ namespace MoonLightQoL.SleepQoL
             PawnRuntime runtime = GetRuntime(pawn);
             runtime.maintainSatisfied = false;
             runtime.maintainSatisfiedTarget = record.maintainTarget;
+            runtime.cachedGuidanceTick = -1;
             if (record.maintainTarget <= 0f)
             {
                 if (runtime.lastMode == SleepQoLMode.Maintain)
@@ -1309,6 +1354,7 @@ namespace MoonLightQoL.SleepQoL
             record.directTarget = ClampTarget(pawn, pawn.needs.rest, target);
             PawnRuntime runtime = GetRuntime(pawn);
             runtime.cooldownUntilTick = 0;
+            runtime.cachedGuidanceTick = -1;
             runtime.sleepState = record.directTarget > 0f ? SleepQoLState.SeekingBed : SleepQoLState.Idle;
             if (record.directTarget > 0f)
             {
@@ -1332,6 +1378,7 @@ namespace MoonLightQoL.SleepQoL
             runtime.sleepState = SleepQoLState.Idle;
             runtime.sleepWindowKey = 0;
             runtime.cachedRequiredTick = -1;
+            runtime.cachedGuidanceTick = -1;
         }
 
         public static void ClearMaintainTarget(Pawn pawn)
@@ -1366,6 +1413,7 @@ namespace MoonLightQoL.SleepQoL
             runtime.sleepState = SleepQoLState.Idle;
             runtime.sleepWindowKey = 0;
             runtime.cachedRequiredTick = -1;
+            runtime.cachedGuidanceTick = -1;
         }
     }
 }

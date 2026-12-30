@@ -154,9 +154,21 @@ namespace MoonLightQoL.UiKit.Core
             ResetFrame(OverlayChannel);
         }
 
+        private const int OverlayImmediateWindowId = 950002;
+
         public static void RegisterOverlay(Rect rect, string text)
         {
-            RegisterInChannel(OverlayChannel, rect, text);
+            if (string.IsNullOrEmpty(text) || rect.width <= 0.5f || rect.height <= 0.5f)
+            {
+                return;
+            }
+            if (!Mouse.IsOver(rect))
+            {
+                return;
+            }
+            Vector2 screenPos = GUIUtility.GUIToScreenPoint(rect.position);
+            Rect screenRect = new Rect(screenPos.x, screenPos.y, rect.width, rect.height);
+            RegisterInChannel(OverlayChannel, screenRect, text, checkMouseOver: false);
         }
 
         public static void EndOverlayFrame(Rect bounds, bool suppressed = false)
@@ -166,7 +178,7 @@ namespace MoonLightQoL.UiKit.Core
                 ClearChannel(OverlayChannel);
                 return;
             }
-            DrawChannel(OverlayChannel, bounds);
+            DrawChannel(OverlayChannel, bounds, useImmediateOverlayWindow: true);
         }
 
         private static void ResetFrame(Channel channel)
@@ -187,13 +199,13 @@ namespace MoonLightQoL.UiKit.Core
             UiAnim.SetFloat(channel.FadeAnimId, 0f);
         }
 
-        private static void RegisterInChannel(Channel channel, Rect rect, string text)
+        private static void RegisterInChannel(Channel channel, Rect rect, string text, bool checkMouseOver = true)
         {
             if (string.IsNullOrEmpty(text) || rect.width <= 0.5f || rect.height <= 0.5f)
             {
                 return;
             }
-            if (!Mouse.IsOver(rect))
+            if (checkMouseOver && !Mouse.IsOver(rect))
             {
                 return;
             }
@@ -209,7 +221,7 @@ namespace MoonLightQoL.UiKit.Core
             channel.FrameRect = rect;
         }
 
-        private static void DrawChannel(Channel channel, Rect bounds)
+        private static void DrawChannel(Channel channel, Rect bounds, bool useImmediateOverlayWindow = false)
         {
             if (Event.current == null)
             {
@@ -283,7 +295,7 @@ namespace MoonLightQoL.UiKit.Core
                 tipHeight = textHeight + padding * 2f;
             }
 
-            Vector2 mouse = Event.current.mousePosition;
+            Vector2 mouse = useImmediateOverlayWindow ? Verse.UI.MousePositionOnUIInverted : Event.current.mousePosition;
             float x = mouse.x + 14f;
             float y = mouse.y + 18f;
             if (x + tipWidth > bounds.xMax - 4f)
@@ -298,6 +310,46 @@ namespace MoonLightQoL.UiKit.Core
             y = Mathf.Clamp(y, bounds.y + 4f, Mathf.Max(bounds.y + 4f, bounds.yMax - tipHeight - 4f));
             Rect tipRect = new Rect(Mathf.Round(x), Mathf.Round(y), tipWidth, tipHeight);
 
+            if (useImmediateOverlayWindow && Find.WindowStack != null)
+            {
+                float alpha = shownAlpha;
+                string drawText = tipText;
+                float drawTextW = textWidth;
+                float drawTextH = textHeight;
+                float drawPad = padding;
+                Find.WindowStack.ImmediateWindow(
+                    OverlayImmediateWindowId,
+                    tipRect,
+                    WindowLayer.Super,
+                    () => DrawTooltipVisuals(
+                        new Rect(0f, 0f, tipRect.width, tipRect.height),
+                        T,
+                        alpha,
+                        drawText,
+                        drawTextW,
+                        drawTextH,
+                        drawPad),
+                    doBackground: false,
+                    absorbInputAroundWindow: false,
+                    shadowAlpha: 0f);
+                return;
+            }
+            DrawTooltipVisuals(tipRect, T, shownAlpha, tipText, textWidth, textHeight, padding);
+        }
+
+        private static void DrawTooltipVisuals(
+            Rect tipRect,
+            UiThemeTokens T,
+            float shownAlpha,
+            string tipText,
+            float textWidth,
+            float textHeight,
+            float padding)
+        {
+            if (!UiAnim.IsRepaint)
+            {
+                return;
+            }
             float cornerRadius = T.TooltipCornerRadius;
             Color shadow = T.TooltipShadow;
             shadow.a *= shownAlpha;

@@ -21,7 +21,10 @@ namespace MoonLightQoL.YaOpt
         private static readonly Dictionary<string, OptionInfo> optionsById = new Dictionary<string, OptionInfo>(StringComparer.Ordinal);
 
         private static bool lookupDone;
+        private static bool startupCompleted;
         private static bool available;
+        private static readonly Dictionary<string, bool> fastEnabledCache = new Dictionary<string, bool>(StringComparer.Ordinal);
+        private static float fastCacheLastRefreshTime = -10f;
         private static Type modType;
         private static Type settingsType;
         private static Type optionType;
@@ -126,6 +129,48 @@ namespace MoonLightQoL.YaOpt
             return false;
         }
 
+        public static void MarkStartupComplete()
+        {
+            startupCompleted = true;
+            EnsureLoaded();
+            if (!available && !lookupDone)
+            {
+                lookupDone = true;
+            }
+        }
+
+        public static void InvalidateFastOptionCache()
+        {
+            fastCacheLastRefreshTime = -10f;
+            fastEnabledCache.Clear();
+        }
+
+        public static bool IsOptionEnabledFast(string settingId)
+        {
+            if (string.IsNullOrEmpty(settingId))
+            {
+                return false;
+            }
+            EnsureLoaded();
+            if (!available)
+            {
+                return false;
+            }
+            float now = UnityEngine.Time.unscaledTime;
+            if (now - fastCacheLastRefreshTime >= 1f)
+            {
+                fastCacheLastRefreshTime = now;
+                fastEnabledCache.Clear();
+            }
+            if (fastEnabledCache.TryGetValue(settingId, out bool cached))
+            {
+                return cached;
+            }
+            bool enabled = IsOptionEnabled(settingId);
+            fastEnabledCache[settingId] = enabled;
+            return enabled;
+        }
+
         private static void EnsureLoaded()
         {
             if (lookupDone || available)
@@ -144,6 +189,10 @@ namespace MoonLightQoL.YaOpt
                 optionType ??= FindType("YaOpt.Settings.OptimizationOption");
                 if (modType == null || settingsType == null || optionType == null)
                 {
+                    if (startupCompleted)
+                    {
+                        lookupDone = true;
+                    }
                     // YaOpt assembly may still be loading when MoonLightQoL constructs; retry lazily.
                     return;
                 }
@@ -389,6 +438,7 @@ namespace MoonLightQoL.YaOpt
                 {
                     writeSettingsMethod.Invoke(modInstance, null);
                 }
+                fastEnabledCache[settingId] = enabled;
                 return true;
             }
             catch (Exception ex)

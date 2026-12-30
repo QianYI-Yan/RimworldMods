@@ -91,5 +91,31 @@ namespace MoonLightQoL
             StorageResetUtility.ClearCache();
             SleepQoLManager.GameComponentUpdate();
         }
+
+        public override void GameComponentTick()
+        {
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            if (settings == null || !settings.sleepQolAntiProcrastination)
+            {
+                return;
+            }
+            if (Find.TickManager == null || Find.TickManager.TicksGame % 60 != 0 || Find.Maps == null)
+            {
+                return;
+            }
+            for (int m = 0; m < Find.Maps.Count; m++)
+            {
+                Map map = Find.Maps[m];
+                if (map?.mapPawns == null)
+                {
+                    continue;
+                }
+                List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned;
+                for (int i = 0; i < colonists.Count; i++)
+                {
+                    SleepQoLManager.OnJobTrackerTick(colonists[i]);
+                }
+            }
+        }
     }
 }

@@ -65,6 +65,11 @@ namespace MoonLightQoL.NeedOverflow
         private static MethodInfo applyPatchesMethod;
         private static MethodInfo adjustedMaxLevelMethod;
         private static MethodInfo canOverflowMethod;
+        private static Func<Need, float> adjustedMaxLevelDelegate;
+        private static Func<Need, bool> canOverflowDelegate;
+        private static IDictionary cachedOverflowDict;
+        private static float[] cachedRestDrainStats;
+        private static bool startupCompleted;
 
         private static bool snapshotLoaded;
         private static bool snapshotWarningLogged;
@@ -178,6 +183,17 @@ namespace MoonLightQoL.NeedOverflow
             EnsureLoaded();
         }
 
+        public static void MarkStartupComplete()
+        {
+            startupCompleted = true;
+            EnsureLoaded();
+            if (!available && !lookupDone)
+            {
+                lookupDone = true;
+                WarnOnce("startup-fail", "NeedBarOverflow bridge failed to resolve after startup; disabling bridge.");
+            }
+        }
+
         private static void EnsureLoaded()
         {
             if (lookupDone || available)
@@ -216,6 +232,18 @@ namespace MoonLightQoL.NeedOverflow
                         null,
                         new[] { typeof(Need) },
                         null);
+                    if (adjustedMaxLevelMethod != null)
+                    {
+                        try
+                        {
+                            adjustedMaxLevelDelegate = (Func<Need, float>)Delegate.CreateDelegate(
+                                typeof(Func<Need, float>), adjustedMaxLevelMethod);
+                        }
+                        catch (Exception)
+                        {
+                            adjustedMaxLevelDelegate = null;
+                        }
+                    }
                 }
                 if (disableCommonType != null)
                 {
@@ -225,6 +253,18 @@ namespace MoonLightQoL.NeedOverflow
                         null,
                         new[] { typeof(Need) },
                         null);
+                    if (canOverflowMethod != null)
+                    {
+                        try
+                        {
+                            canOverflowDelegate = (Func<Need, bool>)Delegate.CreateDelegate(
+                                typeof(Func<Need, bool>), canOverflowMethod);
+                        }
+                        catch (Exception)
+                        {
+                            canOverflowDelegate = null;
+                        }
+                    }
                 }
 
                 overflowField = commonType.GetField("overflow", StaticAny);
@@ -259,7 +299,20 @@ namespace MoonLightQoL.NeedOverflow
                     }
                 }
                 available = overflowField != null || foodStatsField != null || membershipField != null;
-                lookupDone = available;
+                if (available)
+                {
+                    try
+                    {
+                        cachedOverflowDict = overflowField?.GetValue(null) as IDictionary;
+                        cachedRestDrainStats = drainStatsFields[0]?.GetValue(null) as float[];
+                    }
+                    catch (Exception)
+                    {
+                        cachedOverflowDict = null;
+                        cachedRestDrainStats = null;
+                    }
+                }
+                lookupDone = available || startupCompleted;
             }
             catch (Exception ex)
             {
@@ -682,7 +735,37 @@ namespace MoonLightQoL.NeedOverflow
             }
         }
 
-        // ── 供睡眠 QoL 使用的只读数值接口（不写入 NBO 设置）──
+        // ── 供睡眠 QoL 使用的只读数值接口（零反射/零快照重载热路径，不写入 NBO 设置）──
+        private static float GetOverflowRawDirect(Type needType)
+        {
+            if (needType == null)
+            {
+                return 0f;
+            }
+            if (snapshotLoaded && workingOverflow.TryGetValue(needType, out float working))
+            {
+                return working;
+            }
+            IDictionary dict = cachedOverflowDict;
+            if (dict == null && overflowField != null)
+            {
+                try
+                {
+                    dict = overflowField.GetValue(null) as IDictionary;
+                    cachedOverflowDict = dict;
+                }
+                catch (Exception)
+                {
+                    return 0f;
+                }
+            }
+            if (dict != null && dict.Contains(needType) && dict[needType] is float liveValue)
+            {
+                return liveValue;
+            }
+            return 0f;
+        }
+
         public static float GetEffectiveMaxLevel(Need need)
         {
             if (need == null)
@@ -694,13 +777,12 @@ namespace MoonLightQoL.NeedOverflow
             {
                 return need.MaxLevel;
             }
-            SyncLatestFromSource();
-            if (adjustedMaxLevelMethod != null)
+            if (adjustedMaxLevelDelegate != null)
             {
                 try
                 {
-                    if (adjustedMaxLevelMethod.Invoke(null, new object[] { need }) is float adjusted
-                        && !float.IsNaN(adjusted))
+                    float adjusted = adjustedMaxLevelDelegate(need);
+                    if (!float.IsNaN(adjusted))
                     {
                         return float.IsPositiveInfinity(adjusted) ? adjusted : Mathf.Max(0.001f, adjusted);
                     }
@@ -710,15 +792,15 @@ namespace MoonLightQoL.NeedOverflow
                     // fall through to local calculation
                 }
             }
-            float raw = GetOverflowRaw(need.GetType());
+            float raw = GetOverflowRawDirect(need.GetType());
             if (raw > 0f)
             {
                 bool canOverflow = true;
-                if (canOverflowMethod != null)
+                if (canOverflowDelegate != null)
                 {
                     try
                     {
-                        canOverflow = (bool)canOverflowMethod.Invoke(null, new object[] { need });
+                        canOverflow = canOverflowDelegate(need);
                     }
                     catch (Exception)
                     {
@@ -736,19 +818,34 @@ namespace MoonLightQoL.NeedOverflow
 
         private static float GetRestDrainGainMultiplier(int statIndex)
         {
-            SyncLatestFromSource();
-            EnsureSnapshot();
-            if (workingDrainStats[0] == null || statIndex < 0 || statIndex >= workingDrainStats[0].Length)
+            if (!IsAvailable)
             {
                 return 0f;
             }
-            float raw = workingDrainStats[0][statIndex];
+            float[] stats = snapshotLoaded ? workingDrainStats[0] : cachedRestDrainStats;
+            if (stats == null && drainStatsFields[0] != null)
+            {
+                try
+                {
+                    stats = drainStatsFields[0].GetValue(null) as float[];
+                    cachedRestDrainStats = stats;
+                }
+                catch (Exception)
+                {
+                    return 0f;
+                }
+            }
+            if (stats == null || statIndex < 0 || statIndex >= stats.Length)
+            {
+                return 0f;
+            }
+            float raw = stats[statIndex];
             DecodeBoolValue(raw, out bool enabled, out float level);
             if (!enabled || level <= 0f)
             {
                 return 0f;
             }
-            if (GetOverflowRaw(typeof(Need_Rest)) <= 0f)
+            if (GetOverflowRawDirect(typeof(Need_Rest)) <= 0f)
             {
                 return 0f;
             }

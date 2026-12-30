@@ -25,12 +25,18 @@ namespace MoonLightQoL.UI
         private readonly Rect targetScreenRect;
         private readonly Vector2 menuSize;
         private readonly int openAnimId;
+        private readonly bool openedFromAppIcon;
+        private readonly float openedRealtime;
         private bool closedByAction;
+        private bool pendingClose;
+        private bool pendingDoubleClickCloseOwner;
 
         public SystemMenuWindow(MoonLightQoLPanel owner, Rect targetScreenRect, bool openedFromAppIcon)
         {
             this.owner = owner;
             this.targetScreenRect = targetScreenRect;
+            this.openedFromAppIcon = openedFromAppIcon;
+            openedRealtime = Time.realtimeSinceStartup;
             menuSize = ComputeWindowSize();
             openAnimId = nextOpenAnimId;
             nextOpenAnimId += 2;
@@ -152,10 +158,29 @@ namespace MoonLightQoL.UI
             }
         }
 
+        private bool ProcessPendingClose()
+        {
+            if (!pendingClose)
+            {
+                return false;
+            }
+            pendingClose = false;
+            bool doDoubleClick = pendingDoubleClickCloseOwner;
+            pendingDoubleClickCloseOwner = false;
+            closedByAction = true;
+            MoonLightQoLPanel target = owner;
+            Close();
+            if (doDoubleClick)
+            {
+                target?.HandleAppIconDoubleClick();
+            }
+            return true;
+        }
+
         public override void WindowUpdate()
         {
             base.WindowUpdate();
-            if (closedByAction)
+            if (ProcessPendingClose() || closedByAction)
             {
                 return;
             }
@@ -185,7 +210,7 @@ namespace MoonLightQoL.UI
         public override void Notify_ClickOutsideWindow()
         {
             base.Notify_ClickOutsideWindow();
-            if (closedByAction)
+            if (closedByAction || pendingClose)
             {
                 return;
             }
@@ -193,22 +218,18 @@ namespace MoonLightQoL.UI
             int clickCount = current != null ? current.clickCount : 1;
             bool leftClick = current == null || current.button == 0;
             Vector2 mouse = Verse.UI.MousePositionOnUIInverted;
-            bool doubleClickOnIcon = leftClick
-                && clickCount >= 2
-                && owner != null
-                && owner.IsScreenPointOnAppIcon(mouse);
-            // 与原生 closeOnClickedOutside 一致：单次外部点击只关闭菜单并吞掉事件，不透传到下层窗口。
+            bool onAppIcon = leftClick && owner != null && owner.IsScreenPointOnAppIcon(mouse);
+            bool doubleClickOnIcon = onAppIcon
+                && (clickCount >= 2 || (openedFromAppIcon && Time.realtimeSinceStartup - openedRealtime <= 0.45f));
+            // 不可在 WindowStack.NotifyOutsideClicks 的 foreach 内同步 Close()，延迟至 WindowUpdate / DoWindowContents 处理。
             current?.Use();
-            Close();
-            if (doubleClickOnIcon)
-            {
-                owner.HandleAppIconDoubleClick();
-            }
+            pendingClose = true;
+            pendingDoubleClickCloseOwner = doubleClickOnIcon;
         }
 
         public override void DoWindowContents(Rect inRect)
         {
-            if (closedByAction)
+            if (ProcessPendingClose() || closedByAction)
             {
                 return;
             }

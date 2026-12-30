@@ -61,6 +61,20 @@ namespace MoonLightQoL.Patches
         }
     }
 
+    [HarmonyPatch(typeof(RestUtility), nameof(RestUtility.TimetablePreventsLayDown))]
+    [HarmonyAfter("amch.needbaroverflow")]
+    public static class Patch_RestUtility_TimetablePreventsLayDown_SleepQoL
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Pawn pawn, ref bool __result)
+        {
+            if (__result && SleepQoLManager.ShouldIgnoreTimetableForLayDown(pawn))
+            {
+                __result = false;
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(JobGiver_GetRest), nameof(JobGiver_GetRest.GetPriority))]
     [HarmonyAfter("amch.needbaroverflow")]
     public static class Patch_JobGiver_GetRest_GetPriority_SleepQoL
@@ -140,32 +154,6 @@ namespace MoonLightQoL.Patches
                 return;
             }
             __result = ThinkResult.NoJob;
-        }
-    }
-
-    [HarmonyPatch(typeof(Pawn_JobTracker), nameof(Pawn_JobTracker.JobTrackerTick))]
-    [HarmonyAfter("amch.needbaroverflow")]
-    public static class Patch_Pawn_JobTracker_JobTrackerTick_SleepQoL
-    {
-        private static readonly AccessTools.FieldRef<Pawn_JobTracker, Pawn> PawnField =
-            AccessTools.FieldRefAccess<Pawn_JobTracker, Pawn>("pawn");
-
-        [HarmonyPostfix]
-        private static void Postfix(Pawn_JobTracker __instance)
-        {
-            Pawn pawn = null;
-            try
-            {
-                pawn = PawnField(__instance);
-            }
-            catch
-            {
-                return;
-            }
-            if (pawn != null)
-            {
-                SleepQoLManager.OnJobTrackerTick(pawn);
-            }
         }
     }
 
