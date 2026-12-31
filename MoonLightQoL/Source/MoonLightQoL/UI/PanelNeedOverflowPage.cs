@@ -59,6 +59,12 @@ namespace MoonLightQoL.UI
         private readonly UiSubPageHost nboDetailSubPageHost = new UiSubPageHost(78170);
         private readonly UiAccordionCard nboHealthStatsAccordion = new UiAccordionCard(782262);
         private readonly UiFlowLayout nboMembershipFlow = new UiFlowLayout(78180, 15f);
+        private readonly UiFlowLayout nboOverflowFlow = new UiFlowLayout(78190, 15f);
+        private readonly List<UiFlowItem> nboOverflowFlowItems = new List<UiFlowItem>();
+        private readonly float[] nboOverflowSlotWidths = new float[3];
+        private readonly UiFlowLayout nboFoodFlow = new UiFlowLayout(78195, 15f);
+        private readonly List<UiFlowItem> nboFoodFlowItems = new List<UiFlowItem>();
+        private readonly float[] nboFoodSlotWidths = new float[3];
         private readonly List<UiFlowItem> nboMembershipFlowItems = new List<UiFlowItem>();
         private readonly List<int> nboMembershipFlowIndices = new List<int>();
         private readonly float[] nboMembershipSlotWidths = new float[2];
@@ -234,13 +240,19 @@ namespace MoonLightQoL.UI
                 case 0:
                     {
                         IReadOnlyList<Type> types = NeedOverflowBridge.OverflowTypes;
+                        int cols = UiFlowLayout.ComputeResponsiveColumns(width, 380f, NboRowGap, 1, 3);
+                        UiFlowLayout.ComputeColumns(width, cols, NboRowGap, null, null, nboOverflowSlotWidths);
+                        float slotW = nboOverflowSlotWidths[0];
+                        nboOverflowFlowItems.Clear();
                         for (int i = 0; i < types.Count; i++)
                         {
                             float raw = NeedOverflowBridge.GetOverflowRaw(types[i]);
                             bool enabled = raw >= 0f;
                             string label = NeedOverflowBridge.GetNeedDisplayName(types[i]);
-                            y += UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled) + NboRowGap;
+                            nboOverflowFlowItems.Add(new UiFlowItem(UiSettingsRows.MeasureToggleSliderRow(slotW, label, null, enabled)));
                         }
+                        nboOverflowFlow.Update(width, cols, nboOverflowFlowItems, NboRowGap);
+                        y += nboOverflowFlow.EffectiveHeight + NboRowGap;
                         break;
                     }
                 case 1:
@@ -357,6 +369,18 @@ namespace MoonLightQoL.UI
         private void DrawNboOverflowCategory(float x, ref float y, float width)
         {
             IReadOnlyList<Type> types = NeedOverflowBridge.OverflowTypes;
+            int cols = UiFlowLayout.ComputeResponsiveColumns(width, 380f, NboRowGap, 1, 3);
+            UiFlowLayout.ComputeColumns(width, cols, NboRowGap, null, null, nboOverflowSlotWidths);
+            float slotW = nboOverflowSlotWidths[0];
+            nboOverflowFlowItems.Clear();
+            for (int i = 0; i < types.Count; i++)
+            {
+                float raw = NeedOverflowBridge.GetOverflowRaw(types[i]);
+                bool enabled = raw >= 0f;
+                string label = NeedOverflowBridge.GetNeedDisplayName(types[i]);
+                nboOverflowFlowItems.Add(new UiFlowItem(UiSettingsRows.MeasureToggleSliderRow(slotW, label, null, enabled)));
+            }
+            nboOverflowFlow.Update(width, cols, nboOverflowFlowItems, NboRowGap);
             for (int i = 0; i < types.Count; i++)
             {
                 Type type = types[i];
@@ -365,29 +389,39 @@ namespace MoonLightQoL.UI
                 float level = enabled ? raw : -raw - 1f;
                 float pos = OverflowLevelToLogPos(level);
                 string label = NeedOverflowBridge.GetNeedDisplayName(type);
-                float rowHeight = UiSettingsRows.MeasureToggleSliderRow(width, label, null, enabled);
-                Rect row = new Rect(x, y, width, rowHeight);
+                Rect drawRect = nboOverflowFlow.DrawRect(i);
+                Rect targetRect = nboOverflowFlow.TargetRect(i);
+                Rect row = new Rect(x + drawRect.x, y + drawRect.y, drawRect.width, drawRect.height);
+                Rect localRow = UiFlowLayout.LocalContentRect(targetRect);
                 float oldPos = pos;
                 bool oldEnabled = enabled;
-                UiSettingsRows.DrawToggleSliderRow(
-                    row,
-                    label,
-                    null,
-                    ref enabled,
-                    ref pos,
-                    782000 + i * 4,
-                    782001 + i * 4,
-                    786100 + i * 4,
-                    0f,
-                    NboLogInfPos,
-                    FormatNboLogPercent,
-                    ParseNboOverflowLogPosition,
-                    0f,
-                    "MLQ.ToggleOn".Translate(),
-                    "MLQ.ToggleOff".Translate(),
-                    0f,
-                    OverflowLevelToLogPos(1f),
-                    "MLQ.SliderResetDefaultTip".Translate());
+                GUI.BeginGroup(row);
+                try
+                {
+                    UiSettingsRows.DrawToggleSliderRow(
+                        localRow,
+                        label,
+                        null,
+                        ref enabled,
+                        ref pos,
+                        782000 + i * 4,
+                        782001 + i * 4,
+                        786100 + i * 4,
+                        0f,
+                        NboLogInfPos,
+                        FormatNboLogPercent,
+                        ParseNboOverflowLogPosition,
+                        0f,
+                        "MLQ.ToggleOn".Translate(),
+                        "MLQ.ToggleOff".Translate(),
+                        0f,
+                        OverflowLevelToLogPos(1f),
+                        "MLQ.SliderResetDefaultTip".Translate());
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
                 if (enabled != oldEnabled)
                 {
                     float newLevel = OverflowPosToLevel(pos);
@@ -398,8 +432,8 @@ namespace MoonLightQoL.UI
                     NeedOverflowBridge.SetOverflowRaw(type, OverflowPosToLevel(pos));
                 }
                 RegisterNboRowTip(row, "MLQ.NboCatOverflowDesc".Translate());
-                y += rowHeight + NboRowGap;
             }
+            y += nboOverflowFlow.EffectiveHeight + NboRowGap;
         }
 
         private static float MeasureNboFoodStatRow(int index, float width)

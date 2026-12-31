@@ -45,8 +45,12 @@ robocopy "Assemblies" "%DEPLOY_TARGET%\Assemblies" /MIR /NFL /NDL /NJH /NJS /NP 
 if errorlevel 8 goto :deploy_failed
 if not exist "%DEPLOY_TARGET%\Assemblies\MoonLightQoL.dll" goto :deploy_failed
 
-rem Preserve target-only Steam Workshop identity file PublishedFileId.txt during About mirror.
-robocopy "About" "%DEPLOY_TARGET%\About" /MIR /XF PublishedFileId.txt /NFL /NDL /NJH /NJS /NP >nul
+rem Sync PublishedFileId.txt from repo when present; preserve target-only file when absent locally.
+if exist "About\PublishedFileId.txt" (
+    robocopy "About" "%DEPLOY_TARGET%\About" /MIR /NFL /NDL /NJH /NJS /NP >nul
+) else (
+    robocopy "About" "%DEPLOY_TARGET%\About" /MIR /XF PublishedFileId.txt /NFL /NDL /NJH /NJS /NP >nul
+)
 if errorlevel 8 goto :deploy_failed
 robocopy "Languages" "%DEPLOY_TARGET%\Languages" /MIR /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto :deploy_failed

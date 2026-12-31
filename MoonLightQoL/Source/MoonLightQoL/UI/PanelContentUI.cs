@@ -420,7 +420,7 @@ namespace MoonLightQoL.UI
                 FlushNboQolSettings();
             }
             pageSlideDirection = pageIndex > (int)currentPage ? 1 : -1;
-            UiAnim.SetFloat(901, 0.25f);
+            UiAnim.SetFloat(901, 0.05f);
             currentPage = page;
         }
 

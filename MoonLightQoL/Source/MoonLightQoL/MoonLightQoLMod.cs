@@ -92,12 +92,7 @@ namespace MoonLightQoL
                 {
                     Find.WindowStack.TryRemove(dialog, false);
                 }
-                Dialog_Options optionsDialog = Find.WindowStack?.WindowOfType<Dialog_Options>();
-                if (optionsDialog != null)
-                {
-                    Find.WindowStack.TryRemove(optionsDialog, false);
-                }
-                OpenPanel();
+                OpenPanel(fromSettings: true);
             }
         }
 
@@ -166,20 +161,25 @@ namespace MoonLightQoL
             SaveSettings();
         }
 
-        public static void OpenPanel()
+        public static void OpenPanel(bool fromSettings = false)
         {
             if (Find.WindowStack == null)
             {
                 return;
             }
+            bool preferDialogLayer = fromSettings
+                || Current.ProgramState == ProgramState.Entry
+                || Find.WindowStack.WindowOfType<Dialog_Options>() != null
+                || Find.WindowStack.WindowOfType<Page_ModsConfig>() != null;
             MoonLightQoLPanel existing = Find.WindowStack.WindowOfType<MoonLightQoLPanel>();
             if (existing != null)
             {
+                existing.SetLayerForContext(preferDialogLayer);
                 // 保留拖拽 / 键盘自由移动；重复点击入口时仅把已完全移出或可见面积过小的窗口拉回屏幕并置前。
                 existing.EnsureReachableFromEntry();
                 return;
             }
-            Find.WindowStack.Add(new MoonLightQoLPanel());
+            Find.WindowStack.Add(new MoonLightQoLPanel(preferDialogLayer));
         }
 
         public static void ApplyUiStyleFromSettings()

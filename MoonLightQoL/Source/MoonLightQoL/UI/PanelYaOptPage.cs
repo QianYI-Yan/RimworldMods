@@ -24,6 +24,9 @@ namespace MoonLightQoL.UI
         private readonly UiFlowLayout yaOptGuardFlow = new UiFlowLayout(78380, 15f);
         private readonly List<UiFlowItem> yaOptGuardFlowItems = new List<UiFlowItem>(2);
         private readonly float[] yaOptGuardSlotWidths = new float[2];
+        private readonly UiFlowLayout yaOptDiagFlow = new UiFlowLayout(78385, 15f);
+        private readonly List<UiFlowItem> yaOptDiagFlowItems = new List<UiFlowItem>(3);
+        private readonly float[] yaOptDiagSlotWidths = new float[3];
         private float yaOptGuardCardHeight;
         private int yaOptPresenceCacheFrame = -1;
         private float yaOptDiagCacheUntilUnscaledTime;
@@ -164,11 +167,15 @@ namespace MoonLightQoL.UI
         {
             float innerWidth = Mathf.Max(60f, width - YaOptCardPadding * 2f);
             float descHeight = UiText.CalcCaptionHeight("MLQ.YaOptDiagDesc".Translate(), innerWidth);
-            float rowsHeight = 0f;
-            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", YaOptTimeWatchOptions, yaOptProjectEPresent) + 8f;
-            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", YaOptAccelOptions, yaOptAccelerationTorchPresent) + 8f;
-            rowsHeight += MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", YaOptNboOptions, yaOptNeedBarOverflowPresent) + 8f;
-            return YaOptCardPadding * 2f + 28f + descHeight + 10f + rowsHeight + 32f;
+            int cols = UiFlowLayout.ComputeResponsiveColumns(innerWidth, 380f, YaOptGuardGap, 1, 3);
+            UiFlowLayout.ComputeColumns(innerWidth, cols, YaOptGuardGap, null, null, yaOptDiagSlotWidths);
+            float rowW = yaOptDiagSlotWidths[0];
+            yaOptDiagFlowItems.Clear();
+            yaOptDiagFlowItems.Add(new UiFlowItem(MeasureYaOptDiagRowHeight(rowW, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", YaOptTimeWatchOptions, yaOptProjectEPresent)));
+            yaOptDiagFlowItems.Add(new UiFlowItem(MeasureYaOptDiagRowHeight(rowW, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", YaOptAccelOptions, yaOptAccelerationTorchPresent)));
+            yaOptDiagFlowItems.Add(new UiFlowItem(MeasureYaOptDiagRowHeight(rowW, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", YaOptNboOptions, yaOptNeedBarOverflowPresent)));
+            yaOptDiagFlow.Update(innerWidth, cols, yaOptDiagFlowItems, YaOptGuardGap);
+            return YaOptCardPadding * 2f + 28f + descHeight + 10f + yaOptDiagFlow.EffectiveHeight + 8f + 32f;
         }
 
         private float MeasureYaOptDiagRowHeight(float innerWidth, string titleKey, string descKey, string hintKey, string[] optionIds, bool modDetected)
@@ -375,47 +382,43 @@ namespace MoonLightQoL.UI
             string[] accelOptions = YaOptAccelOptions;
             string[] nboOptions = YaOptNboOptions;
 
-            float timeWatchHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", timeWatchOptions, yaOptProjectEPresent);
-            DrawYaOptDiagRow(
-                new Rect(innerX, y, innerWidth, timeWatchHeight),
-                "MLQ.YaOptDiagTimeWatchTitle",
-                "MLQ.YaOptDiagTimeWatchDesc",
-                yaOptProjectEPresent,
-                timeWatchOptions,
-                "MLQ.YaOptDiagTimeWatchHint",
-                78340,
-                "MLQ.YaOptDiagDisableButton",
-                "MLQ.YaOptDiagTimeWatchConfirmTitle",
-                "MLQ.YaOptDiagTimeWatchConfirmText");
-            y += timeWatchHeight + 8f;
+            int cols = UiFlowLayout.ComputeResponsiveColumns(innerWidth, 380f, YaOptGuardGap, 1, 3);
+            UiFlowLayout.ComputeColumns(innerWidth, cols, YaOptGuardGap, null, null, yaOptDiagSlotWidths);
+            float rowW = yaOptDiagSlotWidths[0];
+            yaOptDiagFlowItems.Clear();
+            yaOptDiagFlowItems.Add(new UiFlowItem(MeasureYaOptDiagRowHeight(rowW, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", "MLQ.YaOptDiagTimeWatchHint", timeWatchOptions, yaOptProjectEPresent)));
+            yaOptDiagFlowItems.Add(new UiFlowItem(MeasureYaOptDiagRowHeight(rowW, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", accelOptions, yaOptAccelerationTorchPresent)));
+            yaOptDiagFlowItems.Add(new UiFlowItem(MeasureYaOptDiagRowHeight(rowW, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", nboOptions, yaOptNeedBarOverflowPresent)));
+            yaOptDiagFlow.Update(innerWidth, cols, yaOptDiagFlowItems, YaOptGuardGap);
 
-            float accelHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", "MLQ.YaOptDiagAccelHint", accelOptions, yaOptAccelerationTorchPresent);
-            DrawYaOptDiagRow(
-                new Rect(innerX, y, innerWidth, accelHeight),
-                "MLQ.YaOptDiagAccelTitle",
-                "MLQ.YaOptDiagAccelDesc",
-                yaOptAccelerationTorchPresent,
-                accelOptions,
-                "MLQ.YaOptDiagAccelHint",
-                78350,
-                "MLQ.YaOptDiagDisableButton",
-                "MLQ.YaOptDiagAccelConfirmTitle",
-                "MLQ.YaOptDiagAccelConfirmText");
-            y += accelHeight + 8f;
-
-            float nboHeight = MeasureYaOptDiagRowHeight(innerWidth, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", "MLQ.YaOptDiagNboHint", nboOptions, yaOptNeedBarOverflowPresent);
-            DrawYaOptDiagRow(
-                new Rect(innerX, y, innerWidth, nboHeight),
-                "MLQ.YaOptDiagNboTitle",
-                "MLQ.YaOptDiagNboDesc",
-                yaOptNeedBarOverflowPresent,
-                nboOptions,
-                "MLQ.YaOptDiagNboHint",
-                78360,
-                "MLQ.YaOptDiagDisableButton",
-                "MLQ.YaOptDiagNboConfirmTitle",
-                "MLQ.YaOptDiagNboConfirmText");
-            y += nboHeight + 8f;
+            for (int i = 0; i < 3; i++)
+            {
+                Rect drawRect = yaOptDiagFlow.DrawRect(i);
+                Rect targetRect = yaOptDiagFlow.TargetRect(i);
+                Rect hostRect = new Rect(innerX + drawRect.x, y + drawRect.y, drawRect.width, drawRect.height);
+                Rect localRect = UiFlowLayout.LocalContentRect(targetRect);
+                GUI.BeginGroup(hostRect);
+                try
+                {
+                    if (i == 0)
+                    {
+                        DrawYaOptDiagRow(localRect, "MLQ.YaOptDiagTimeWatchTitle", "MLQ.YaOptDiagTimeWatchDesc", yaOptProjectEPresent, timeWatchOptions, "MLQ.YaOptDiagTimeWatchHint", 78340, "MLQ.YaOptDiagDisableButton", "MLQ.YaOptDiagTimeWatchConfirmTitle", "MLQ.YaOptDiagTimeWatchConfirmText");
+                    }
+                    else if (i == 1)
+                    {
+                        DrawYaOptDiagRow(localRect, "MLQ.YaOptDiagAccelTitle", "MLQ.YaOptDiagAccelDesc", yaOptAccelerationTorchPresent, accelOptions, "MLQ.YaOptDiagAccelHint", 78350, "MLQ.YaOptDiagDisableButton", "MLQ.YaOptDiagAccelConfirmTitle", "MLQ.YaOptDiagAccelConfirmText");
+                    }
+                    else
+                    {
+                        DrawYaOptDiagRow(localRect, "MLQ.YaOptDiagNboTitle", "MLQ.YaOptDiagNboDesc", yaOptNeedBarOverflowPresent, nboOptions, "MLQ.YaOptDiagNboHint", 78360, "MLQ.YaOptDiagDisableButton", "MLQ.YaOptDiagNboConfirmTitle", "MLQ.YaOptDiagNboConfirmText");
+                    }
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
+            }
+            y += yaOptDiagFlow.EffectiveHeight + 8f;
 
             Rect copyRect = new Rect(innerX, y, Mathf.Min(240f, innerWidth), 32f);
             if (UiWidgets.Button(copyRect, "MLQ.YaOptDiagCopyButton".Translate(), false, 78370))

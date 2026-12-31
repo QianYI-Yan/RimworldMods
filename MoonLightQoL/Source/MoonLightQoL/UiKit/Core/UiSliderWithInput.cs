@@ -51,7 +51,7 @@ namespace MoonLightQoL.UiKit.Core
                 bool bothInf = float.IsPositiveInfinity(value) && float.IsPositiveInfinity(dflt);
                 showReset = !bothInf && (float.IsInfinity(value) != float.IsInfinity(dflt) || Mathf.Abs(value - dflt) > 0.0005f);
             }
-            const float resetBtnSize = 26f;
+            const float resetBtnSize = 28f;
             const float resetBtnGap = 6f;
             float resetReserve = defaultValue.HasValue ? (resetBtnSize + resetBtnGap) : 0f;
             float usableWidth = Mathf.Max(40f, rect.width - resetReserve);
@@ -71,17 +71,20 @@ namespace MoonLightQoL.UiKit.Core
             float sliderInputVal = maxIsPositiveInf && float.IsPositiveInfinity(value) ? sliderMax : value;
             float rawSliderValue = Slider(sliderRect, sliderInputVal, sliderMin, sliderMax, sliderId);
 
-            // 轨道上的默认值刻度小圆点
-            if (defaultValue.HasValue && float.IsFinite(defaultValue.Value) && sliderRect.width > 24f)
+            // 轨道上的默认值刻度小圆点（远离两端且与当前值明显分离时才绘制，避免左端半圆破洞）
+            if (defaultValue.HasValue && float.IsFinite(defaultValue.Value) && sliderRect.width > 36f)
             {
                 float dfltT = Mathf.Clamp01(Mathf.InverseLerp(sliderMin, sliderMax, defaultValue.Value));
-                float trackInset = 4f;
-                float tickX = sliderRect.x + trackInset + Mathf.Max(1f, sliderRect.width - trackInset * 2f) * dfltT;
-                float tickY = sliderRect.center.y;
                 float valT = Mathf.Clamp01(Mathf.InverseLerp(sliderMin, sliderMax, float.IsPositiveInfinity(value) ? sliderMax : value));
-                Color tickColor = dfltT <= valT ? UiTheme.OnPrimary : UiTheme.Primary;
-                tickColor.a *= 0.65f;
-                DrawRoundedRect(new Rect(tickX - 2f, tickY - 2f, 4f, 4f), tickColor, 2f);
+                if (dfltT > 0.03f && dfltT < 0.97f && Mathf.Abs(dfltT - valT) >= 0.035f)
+                {
+                    float trackInset = 4f;
+                    float tickX = sliderRect.x + trackInset + Mathf.Max(1f, sliderRect.width - trackInset * 2f) * dfltT;
+                    float tickY = sliderRect.center.y;
+                    Color tickColor = dfltT <= valT ? UiTheme.OnPrimary : UiTheme.Primary;
+                    tickColor.a *= 0.65f;
+                    DrawRoundedRect(new Rect(tickX - 2f, tickY - 2f, 4f, 4f), tickColor, 2f);
+                }
             }
 
             if (!maxIsPositiveInf && step > 0.0001f)

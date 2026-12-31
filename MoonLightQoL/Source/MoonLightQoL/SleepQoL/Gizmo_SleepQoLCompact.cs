@@ -184,6 +184,20 @@ namespace MoonLightQoL.SleepQoL
                     interacted = true;
                     continue;
                 }
+                bool leftMouseDown = Event.current != null
+                    && Event.current.type == EventType.MouseDown
+                    && Event.current.button == 0
+                    && hovered;
+                if (leftMouseDown && i != 3)
+                {
+                    Vector2 totalTopLeft = GUIUtility.GUIToScreenPoint(total.position) / Prefs.UIScale;
+                    Rect anchorScreenRect = new Rect(totalTopLeft.x, totalTopLeft.y, total.width, total.height);
+                    OpenTargetMenu(i, currentTargets[i], anchorScreenRect, startDragSelect: true);
+                    SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                    Event.current.Use();
+                    interacted = true;
+                    continue;
+                }
                 if (Widgets.ButtonInvisible(cell))
                 {
                     if (i == 3)
@@ -192,7 +206,9 @@ namespace MoonLightQoL.SleepQoL
                     }
                     else
                     {
-                        OpenTargetMenu(i, currentTargets[i]);
+                        Vector2 totalTopLeft = GUIUtility.GUIToScreenPoint(total.position) / Prefs.UIScale;
+                        Rect anchorScreenRect = new Rect(totalTopLeft.x, totalTopLeft.y, total.width, total.height);
+                        OpenTargetMenu(i, currentTargets[i], anchorScreenRect, startDragSelect: false);
                     }
                     SoundDefOf.Tick_High.PlayOneShotOnCamera();
                     interacted = true;
@@ -209,7 +225,7 @@ namespace MoonLightQoL.SleepQoL
             return new GizmoResult(GizmoState.Clear, null);
         }
 
-        private void OpenTargetMenu(int cellIndex, float current)
+        private void OpenTargetMenu(int cellIndex, float current, Rect anchorScreenRect, bool startDragSelect)
         {
             if (Find.WindowStack == null)
             {
@@ -251,7 +267,7 @@ namespace MoonLightQoL.SleepQoL
                     }
                 });
             }
-            Find.WindowStack.Add(new UiMenuWindow(menuItems, Verse.UI.MousePositionOnUIInverted, 184f));
+            Find.WindowStack.Add(new UiMenuWindow(menuItems, anchorScreenRect, 184f, startDragSelect));
         }
 
         private static string FormatTarget(float value)

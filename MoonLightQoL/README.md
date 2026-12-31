@@ -3,7 +3,7 @@
 RimWorld 1.7 轻量功能增强模组，提供默认方案重新生成、储物筛选初始化、功能开关与创意工坊发布工作台、Windows 原生系统通知，以及面向常用模组的可选适配面板。面板采用仿桌面窗口设计，内置 **Material Design 3** 与 **Windows 10 Dark** 双风格无缝切换。
 
 - Package ID：`yintx.moonlightqol`
-- 版本：`0.7.21`
+- 版本：`0.7.22`
 - 支持版本：RimWorld `1.7`（`net10.0` / `Harmony 2.4.3`）
 - 唯一硬依赖：Harmony（`brrainz.harmony`，Workshop `2009463077`）
 - 语言：简体中文 / English

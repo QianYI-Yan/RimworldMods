@@ -84,10 +84,10 @@ namespace MoonLightQoL.UI
         public override Vector2 InitialSize =>
             new Vector2(DefaultContentWidth + WindowMargin * 2f, DefaultContentHeight + WindowMargin * 2f);
 
-        public MoonLightQoLPanel()
+        public MoonLightQoLPanel(bool preferDialogLayer = false)
         {
-            // 非模态 GameUI 窗口：不拦截其他窗口/地图输入，点击其他窗口时按 WindowStack 规则自然让位。
-            layer = WindowLayer.GameUI;
+            // 主菜单或从设置/Mod 列表打开时使用 Dialog 层级置顶；游戏内从底栏打开保持非模态 GameUI 层级。
+            layer = preferDialogLayer ? WindowLayer.Dialog : WindowLayer.GameUI;
             forcePause = false;
             absorbInputAroundWindow = false;
             preventCameraMotion = false;
@@ -101,6 +101,11 @@ namespace MoonLightQoL.UI
             onlyOneOfTypeAllowed = true;
             draggable = false;
             resizeable = false;
+        }
+
+        public void SetLayerForContext(bool preferDialogLayer)
+        {
+            layer = preferDialogLayer ? WindowLayer.Dialog : WindowLayer.GameUI;
         }
 
         protected override void SetInitialSizeAndPosition()
