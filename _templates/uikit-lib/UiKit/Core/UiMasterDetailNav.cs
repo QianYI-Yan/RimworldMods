@@ -13,6 +13,7 @@ namespace YourMod.UiKit.Core
         private const int IndicatorAnimOffset = 0;
         private const int ItemAnimOffset = 4;
         private const float ScrollbarReserve = 14f;
+        private static int activeDragNavAnimBase = -1;
 
         public static int DrawList(
             Rect rect,
@@ -174,10 +175,38 @@ namespace YourMod.UiKit.Core
             ref int result)
         {
             bool isSelected = index == selectedIndex;
+            bool isOver = Mouse.IsOver(itemRect);
             float active = UiAnim.State(animBase + ItemAnimOffset + index * 3, isSelected, 18f);
-            float hover = UiAnim.State(animBase + ItemAnimOffset + index * 3 + 1, !isSelected && Mouse.IsOver(itemRect), 22f);
+            float hover = UiAnim.State(animBase + ItemAnimOffset + index * 3 + 1, !isSelected && isOver, 22f);
             UiWidgets.DrawMasterDetailNavItem(itemRect, active, hover, label);
             UiTooltip.Register(itemRect, string.IsNullOrEmpty(tooltip) ? label : tooltip);
+
+            // 按住左键在竖排 Tab 上滑动即可快速切换页面，无需反复点击释放。
+            Event ev = Event.current;
+            if (ev != null && GUI.enabled)
+            {
+                if (ev.type == EventType.MouseDown && ev.button == 0 && isOver)
+                {
+                    activeDragNavAnimBase = animBase;
+                    if (result != index)
+                    {
+                        result = index;
+                    }
+                    ev.Use();
+                    return;
+                }
+                if (activeDragNavAnimBase == animBase)
+                {
+                    if (!Input.GetMouseButton(0) || ev.type == EventType.MouseUp)
+                    {
+                        activeDragNavAnimBase = -1;
+                    }
+                    else if (isOver && result != index)
+                    {
+                        result = index;
+                    }
+                }
+            }
             if (Widgets.ButtonInvisible(itemRect) && result != index)
             {
                 result = index;

@@ -99,6 +99,14 @@ namespace YourMod.UiKit.Core
             ApplyTargets(columns, contentWidth, totalHeight, detectAbruptWidth: true);
         }
 
+        public static int ComputeResponsiveColumns(float width, float minColumnWidth, float gap, int minColumns = 1, int maxColumns = 6)
+        {
+            float safeMin = Mathf.Max(60f, minColumnWidth);
+            float safeGap = Mathf.Max(0f, gap);
+            int cols = Mathf.FloorToInt((Mathf.Max(0f, width) + safeGap) / (safeMin + safeGap));
+            return Mathf.Clamp(cols, Mathf.Max(1, minColumns), Mathf.Max(1, maxColumns));
+        }
+
         public void UpdateTargets(int topologyKey, float contentWidth, IList<Rect> targets, float totalHeight)
         {
             targetRects.Clear();

@@ -40,12 +40,26 @@ namespace YourMod.UiKit.Core
             int fieldId,
             UiSliderValueFormatter formatter = null,
             UiSliderValueParser parser = null,
-            float step = 0f)
+            float step = 0f,
+            float? defaultValue = null,
+            string resetTooltip = null)
         {
-            float inputWidth = rect.width >= 280f
+            bool showReset = false;
+            if (defaultValue.HasValue)
+            {
+                float dflt = defaultValue.Value;
+                bool bothInf = float.IsPositiveInfinity(value) && float.IsPositiveInfinity(dflt);
+                showReset = !bothInf && (float.IsInfinity(value) != float.IsInfinity(dflt) || Mathf.Abs(value - dflt) > 0.0005f);
+            }
+            const float resetBtnSize = 26f;
+            const float resetBtnGap = 6f;
+            float resetReserve = defaultValue.HasValue ? (resetBtnSize + resetBtnGap) : 0f;
+            float usableWidth = Mathf.Max(40f, rect.width - resetReserve);
+
+            float inputWidth = usableWidth >= 260f
                 ? DefaultInputWidth
-                : Mathf.Min(CompactInputWidth, Mathf.Max(42f, rect.width * 0.42f));
-            Rect sliderRect = new Rect(rect.x, rect.y, Mathf.Max(12f, rect.width - inputWidth - InputGap), rect.height);
+                : Mathf.Min(CompactInputWidth, Mathf.Max(42f, usableWidth * 0.42f));
+            Rect sliderRect = new Rect(rect.x, rect.y, Mathf.Max(12f, usableWidth - inputWidth - InputGap), rect.height);
             Rect inputRect = new Rect(sliderRect.xMax + InputGap, rect.center.y - InputHeight * 0.5f, inputWidth, InputHeight);
 
             bool maxIsPositiveInf = float.IsPositiveInfinity(max);
@@ -56,6 +70,20 @@ namespace YourMod.UiKit.Core
             float sliderMax = maxIsPositiveInf ? finiteBound + Mathf.Max(1f, (finiteBound - sliderMin) * 0.05f) : finiteBound;
             float sliderInputVal = maxIsPositiveInf && float.IsPositiveInfinity(value) ? sliderMax : value;
             float rawSliderValue = Slider(sliderRect, sliderInputVal, sliderMin, sliderMax, sliderId);
+
+            // 轨道上的默认值刻度小圆点
+            if (defaultValue.HasValue && float.IsFinite(defaultValue.Value) && sliderRect.width > 24f)
+            {
+                float dfltT = Mathf.Clamp01(Mathf.InverseLerp(sliderMin, sliderMax, defaultValue.Value));
+                float trackInset = 4f;
+                float tickX = sliderRect.x + trackInset + Mathf.Max(1f, sliderRect.width - trackInset * 2f) * dfltT;
+                float tickY = sliderRect.center.y;
+                float valT = Mathf.Clamp01(Mathf.InverseLerp(sliderMin, sliderMax, float.IsPositiveInfinity(value) ? sliderMax : value));
+                Color tickColor = dfltT <= valT ? UiTheme.OnPrimary : UiTheme.Primary;
+                tickColor.a *= 0.65f;
+                DrawRoundedRect(new Rect(tickX - 2f, tickY - 2f, 4f, 4f), tickColor, 2f);
+            }
+
             if (!maxIsPositiveInf && step > 0.0001f)
             {
                 rawSliderValue = Mathf.Clamp(
@@ -109,6 +137,27 @@ namespace YourMod.UiKit.Core
             if (cancelRequested)
             {
                 state.Text = FormatSliderInputValue(value, formatter);
+            }
+
+            if (defaultValue.HasValue && showReset)
+            {
+                Rect resetRect = new Rect(inputRect.xMax + resetBtnGap, rect.center.y - resetBtnSize * 0.5f, resetBtnSize, resetBtnSize);
+                if (MiniButton(resetRect, "↺", GUI.enabled, sliderId + 9100))
+                {
+                    value = defaultValue.Value;
+                    state.Text = FormatSliderInputValue(value, formatter);
+                    if (focusedBefore)
+                    {
+                        GUI.FocusControl(string.Empty);
+                        focusedBefore = false;
+                        state.HadFocus = false;
+                    }
+                    return value;
+                }
+                if (!string.IsNullOrEmpty(resetTooltip))
+                {
+                    UiTooltip.Register(resetRect, resetTooltip);
+                }
             }
 
             bool validForDisplay = !focusedBefore || ValidateSliderInputText(state.Text, parser, min, max);

@@ -12,7 +12,6 @@ namespace YourMod.UiKit.Core
     {
         private readonly int animId;
         private int displayedIndex = -1;
-        private int pendingIndex = -1;
         private float direction = 1f;
         private float transition = 1f;
         private bool fadingOut;
@@ -29,7 +28,6 @@ namespace YourMod.UiKit.Core
         public void Reset(int index = -1)
         {
             displayedIndex = index;
-            pendingIndex = -1;
             fadingOut = false;
             transition = 1f;
             direction = 1f;
@@ -46,7 +44,6 @@ namespace YourMod.UiKit.Core
                 if (canMutateTopology || displayedIndex < 0)
                 {
                     displayedIndex = selectedIndex;
-                    pendingIndex = -1;
                     fadingOut = false;
                     transition = 1f;
                 }
@@ -55,62 +52,27 @@ namespace YourMod.UiKit.Core
             if (displayedIndex < 0)
             {
                 displayedIndex = selectedIndex;
-                pendingIndex = -1;
                 fadingOut = false;
                 transition = 1f;
                 return;
             }
-            if (fadingOut)
+            if (canMutateTopology && selectedIndex != displayedIndex)
             {
-                if (pendingIndex < 0 || selectedIndex != pendingIndex)
-                {
-                    pendingIndex = selectedIndex;
-                    direction = selectedIndex >= displayedIndex ? 1f : -1f;
-                }
-                transition = UiAnim.Float(animId, 1f, 30f);
-                if (canMutateTopology && transition >= 0.999f)
-                {
-                    displayedIndex = pendingIndex >= 0 ? pendingIndex : displayedIndex;
-                    pendingIndex = -1;
-                    fadingOut = false;
-                    // 避免切页结束同帧 Repaint 因帧幂等拿到 0 而出现整帧空白。
-                    transition = 0.08f;
-                    UiAnim.SetFloat(animId + 1, 0.08f);
-                }
+                // 立即切换内容并直接进入轻快淡入，消除串行等待旧页淡出导致的切换卡顿感。
+                direction = selectedIndex > displayedIndex ? 1f : -1f;
+                displayedIndex = selectedIndex;
+                fadingOut = false;
+                transition = 0.25f;
+                UiAnim.SetFloat(animId + 1, 0.25f);
                 return;
             }
             if (transition < 0.999f)
             {
-                pendingIndex = selectedIndex != displayedIndex ? selectedIndex : -1;
-                transition = UiAnim.Float(animId + 1, 1f, 22f);
+                transition = UiAnim.Float(animId + 1, 1f, 26f);
                 if (canMutateTopology && transition >= 0.999f)
                 {
                     transition = 1f;
-                    if (pendingIndex >= 0 && pendingIndex != displayedIndex)
-                    {
-                        direction = pendingIndex > displayedIndex ? 1f : -1f;
-                        fadingOut = true;
-                        transition = 0f;
-                        UiAnim.SetFloat(animId, 0f);
-                    }
-                    else
-                    {
-                        pendingIndex = -1;
-                    }
                 }
-                return;
-            }
-            if (canMutateTopology && selectedIndex != displayedIndex)
-            {
-                pendingIndex = selectedIndex;
-                direction = selectedIndex > displayedIndex ? 1f : -1f;
-                fadingOut = true;
-                transition = 0f;
-                UiAnim.SetFloat(animId, 0f);
-            }
-            else if (canMutateTopology)
-            {
-                pendingIndex = -1;
             }
         }
 

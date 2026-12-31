@@ -448,9 +448,10 @@ namespace YourMod.UiKit.Styles.Material3
             }
             float t = UiAnim.Float(animId, targetT, 20f);
 
-            const float trackHeight = 8f;
-            const float handleWidth = 4f;
-            const float handleHeight = 22f;
+            const float trackHeight = 12f;
+            bool isDraggingThis = draggingSliderId == sliderId;
+            float handleWidth = isDraggingThis ? 2f : 4f;
+            const float handleHeight = 26f;
             const float gap = 4f;
             float handleCenter = trackLeft + trackWidth * t;
             float trackTop = centerY - trackHeight / 2f;
@@ -471,9 +472,10 @@ namespace YourMod.UiKit.Styles.Material3
             }
 
             const float stopSize = 4f;
-            var stop = new Rect(trackLeft + trackWidth - stopSize, centerY - stopSize / 2f, stopSize, stopSize);
+            var stop = new Rect(trackLeft + trackWidth - stopSize - 2f, centerY - stopSize / 2f, stopSize, stopSize);
             Rect snappedStop = UiDrawPrimitives.SnapRect(stop);
-            Color stopColor = t >= 0.999f ? T.Primary : T.OnSurfaceVariant;
+            Color stopColor = t >= 0.999f ? T.OnPrimary : T.Primary;
+            stopColor.a *= t >= 0.999f ? 0.85f : 0.75f;
             UiDrawPrimitives.DrawRoundedRectNoSnap(snappedStop, stopColor, UiDrawPrimitives.SnapRadius(stopSize / 2f, snappedStop));
 
             var handle = new Rect(handleCenter - handleWidth * 0.5f, centerY - handleHeight / 2f, handleWidth, handleHeight);
