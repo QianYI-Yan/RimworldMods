@@ -34,11 +34,11 @@ namespace YourMod.UiKit.Core
             string selectedLabel = labels != null
                 ? (labels[Mathf.Clamp(result, 0, count - 1)] ?? string.Empty)
                 : labelKeys[Mathf.Clamp(result, 0, count - 1)].Translate();
-            float targetCenterX = selectedRect.center.x;
+            float targetCenterOffsetX = selectedRect.center.x - row.x;
             float targetIndicatorWidth = UiWidgets.TabIndicatorWidth(selectedRect, selectedLabel);
-            float centerX = UiAnim.Float(animBase, targetCenterX, 18f);
+            float centerOffsetX = UiAnim.Float(animBase, targetCenterOffsetX, 18f);
             float width = UiAnim.Float(animBase + 1, targetIndicatorWidth, 18f);
-            UiWidgets.DrawTabIndicator(row, centerX, width, 1f);
+            UiWidgets.DrawTabIndicator(row, row.x + centerOffsetX, width, 1f);
             return result;
         }
     }

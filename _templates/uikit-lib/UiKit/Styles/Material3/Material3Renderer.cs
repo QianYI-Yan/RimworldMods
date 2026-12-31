@@ -488,7 +488,7 @@ namespace YourMod.UiKit.Styles.Material3
             int count = Mathf.Max(2, segmentCount);
             float centerY = rect.y + rect.height / 2f;
             float padX = 10f;
-            var trackRect = new Rect(rect.x + padX, centerY - 3f, Mathf.Max(1f, rect.width - padX * 2f), 6f);
+            var trackRect = new Rect(rect.x + padX, centerY - 6f, Mathf.Max(1f, rect.width - padX * 2f), 12f);
             float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
 
             // 交互：点击轨道任意位置吸附到最近档位（含拖动跟随）
@@ -546,29 +546,32 @@ namespace YourMod.UiKit.Styles.Material3
                 dotColor.a *= 0.65f;
                 UiDrawPrimitives.DrawRoundedRect(dot, dotColor, 2f);
             }
-            var selectedHandle = new Rect(trackRect.x + step * animated - 2f, centerY - 11f, 4f, 22f);
-            UiDrawPrimitives.DrawRoundedRect(selectedHandle, T.Primary, 2f);
+            var selectedHandle = new Rect(trackRect.x + step * animated - (draggingSliderId == sliderId ? 1f : 2f), centerY - 13f, draggingSliderId == sliderId ? 2f : 4f, 26f);
+            UiDrawPrimitives.DrawRoundedRect(selectedHandle, T.Primary, selectedHandle.width * 0.5f);
             return value;
         }
 
         // ── 输入框 ────────────────────────────────────────────
         public void DrawTextFieldFrame(Rect rect, bool focused, bool valid, int fieldId)
         {
-            // MD3 Outlined TextField —— 4px 柔和圆角，微凹 SurfaceContainerLow 底 + 全周描边；hover 亮至 OnSurfaceVariant，focus 2px Primary。
+            // MD3 Tonal TextField —— 10px 柔和圆角胶囊，SurfaceContainerHighest 底色；未聚焦无硬边框，hover 亮 OutlineVariant，focus 2px Primary。
             float radius = T.InputCornerRadius;
-            Color background = Color.Lerp(T.SurfaceContainerLowest, T.SurfaceContainerLow, 0.72f);
+            Color background = T.SurfaceContainerHighest;
             int animId = 1500000 + fieldId * 4;
             bool hovered = !focused && Mouse.IsOver(rect);
             Color targetBorder = !valid
                 ? T.Error
                 : (focused
                     ? T.Primary
-                    : (hovered ? Color.Lerp(T.Outline, T.OnSurfaceVariant, 0.9f) : T.Outline));
+                    : (hovered ? T.OutlineVariant : Color.clear));
             Color borderColor = UiAnim.Color(animId, targetBorder, 20f);
             float focusT = UiAnim.State(animId + 1, focused, 20f);
             float thickness = Mathf.Lerp(1f, T.FocusStrokeThickness, focusT);
             UiDrawPrimitives.DrawRoundedRect(rect, background, radius);
-            UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, thickness, background);
+            if (borderColor.a > 0.01f)
+            {
+                UiDrawPrimitives.DrawRoundedRectOutline(rect, borderColor, radius, thickness, background);
+            }
         }
     }
 }

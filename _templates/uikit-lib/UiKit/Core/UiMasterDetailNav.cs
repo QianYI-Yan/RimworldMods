@@ -102,7 +102,7 @@ namespace YourMod.UiKit.Core
                 y += itemHeight + gap;
             }
             int clamped = Mathf.Clamp(selectedIndex, 0, count - 1);
-            DrawSlidingIndicator(containerRects[clamped], itemRects[clamped], animBase);
+            DrawSlidingIndicator(area, containerRects[clamped], itemRects[clamped], animBase);
             int result = clamped;
             for (int i = 0; i < count; i++)
             {
@@ -142,7 +142,7 @@ namespace YourMod.UiKit.Core
                     buttonWidth,
                     itemHeight);
             }
-            DrawSlidingIndicator(itemRects[selectedIndex], itemRects[selectedIndex], animBase);
+            DrawSlidingIndicator(rect, itemRects[selectedIndex], itemRects[selectedIndex], animBase);
             int result = selectedIndex;
             for (int i = 0; i < count; i++)
             {
@@ -152,12 +152,14 @@ namespace YourMod.UiKit.Core
             return result;
         }
 
-        private static void DrawSlidingIndicator(Rect containerTarget, Rect itemTarget, int animBase)
+        private static void DrawSlidingIndicator(Rect originArea, Rect containerTarget, Rect itemTarget, int animBase)
         {
-            float x = UiAnim.Float(animBase + IndicatorAnimOffset, itemTarget.x, 18f);
-            float y = UiAnim.Float(animBase + IndicatorAnimOffset + 1, itemTarget.y, 18f);
+            float relX = UiAnim.Float(animBase + IndicatorAnimOffset, itemTarget.x - originArea.x, 18f);
+            float relY = UiAnim.Float(animBase + IndicatorAnimOffset + 1, itemTarget.y - originArea.y, 18f);
             float width = UiAnim.Float(animBase + IndicatorAnimOffset + 2, itemTarget.width, 18f);
             float height = UiAnim.Float(animBase + IndicatorAnimOffset + 3, itemTarget.height, 18f);
+            float x = originArea.x + relX;
+            float y = originArea.y + relY;
             Rect animatedItem = new Rect(x, y, width, height);
             Rect animatedContainer = UiTheme.CurrentStyle == UiStyleKind.Win10
                 ? new Rect(containerTarget.x, y, containerTarget.width, height)
