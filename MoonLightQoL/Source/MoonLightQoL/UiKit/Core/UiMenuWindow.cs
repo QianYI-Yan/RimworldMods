@@ -115,18 +115,20 @@ namespace MoonLightQoL.UiKit.Core
             windowRect = new Rect(Mathf.Round(x), Mathf.Round(y), size.x, size.y);
         }
 
+        public override void Notify_ClickOutsideWindow()
+        {
+            if (!closing)
+            {
+                closing = true;
+                Event.current?.Use();
+            }
+        }
+
         public override void DoWindowContents(Rect inRect)
         {
             if (completed)
             {
                 return;
-            }
-            if (!closing
-                && Event.current != null
-                && Event.current.rawType == EventType.MouseDown
-                && !windowRect.Contains(Verse.UI.MousePositionOnUIInverted))
-            {
-                closing = true;
             }
             float openT = UiAnim.Float(animId, closing ? 0f : 1f, closing ? 26f : 20f);
             if (closing && openT <= 0.02f)

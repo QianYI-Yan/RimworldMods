@@ -5,7 +5,7 @@
   <packageId>yintx.deepseek.moonlightqol</packageId>
   <url>https://github.com/QianYI-Yan/RimworldMods/tree/main/MoonLightQoL</url>
   <modIconPath IgnoreIfNoMatchingField="True">UI/Commands/MLQ_OpenPanelIcon</modIconPath>
-  <modVersion>0.7.19</modVersion>
+  <modVersion>0.7.20</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -25,7 +25,7 @@
 [b]3. 功能开关与创意工坊发布工作台[/b]
 包含「常规功能」与「Mod 上传优化」两个子页签：
 • 常规功能：界面动画开关与 3 档速度（舒缓 / 标准 / 轻快）、Alt+F4 退出游戏二次确认、禁用开发者模式伪翻译、空格键仅暂停不解除暂停。
-• Mod 上传优化：强制显示上传 / 更新到创意工坊按钮、跳过上传确认等待倒计时、统一的「创意工坊发布工作台」——支持中英文多行更新日志、可选同步简介（实时提示 Steam 8,000 字符上限）、高级发布选项、法律协议提示与上传进度条。
+• Mod 上传优化：强制显示上传 / 更新到创意工坊按钮、跳过上传确认等待倒计时、统一的「创意工坊发布工作台」——支持中英文多行更新日志、可选同步简介（按 UTF-8 字节实时提示 8,000 字节上限）、高级发布选项、法律协议提示与上传进度条。
 
 [b]4. 好多猫工具箱适配（可选）[/b]
 启用 ManyCats Toolbox Continued 后自动显示设置页，支持多词与跨页签搜索（若同时启用「快速拼音搜索」，支持全拼 / 简拼 / 模糊音匹配）及一键启用全部功能。未安装时自动隐藏。

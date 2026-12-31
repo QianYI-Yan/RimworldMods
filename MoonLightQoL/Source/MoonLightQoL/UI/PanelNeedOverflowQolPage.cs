@@ -270,7 +270,7 @@ namespace MoonLightQoL.UI
         {
             nboQolSettingsDirty = true;
             nboQolQuietUntilUnscaledTime = Time.unscaledTime + 0.4f;
-            MoonLightQoLMod.Instance?.MarkSettingsDirty();
+            MoonLightQoLMod.Instance?.MarkSettingsDirtyDelayed(0.4f);
         }
 
         private void FlushNboQolSettings()

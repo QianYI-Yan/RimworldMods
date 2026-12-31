@@ -415,4 +415,5 @@
   <MLQ.YaOptDisableDoneRestart>YaOpt settings updated. Restart the game to apply.</MLQ.YaOptDisableDoneRestart>
   <MLQ.YaOptDisableDoneReload>YaOpt settings updated. Reload a save to apply.</MLQ.YaOptDisableDoneReload>
   <MLQ.YaOptDisableFailed>Could not update YaOpt settings.</MLQ.YaOptDisableFailed>
+  <MLQ.SleepGizmoFollowGlobal>Follow global</MLQ.SleepGizmoFollowGlobal>
 </LanguageData>

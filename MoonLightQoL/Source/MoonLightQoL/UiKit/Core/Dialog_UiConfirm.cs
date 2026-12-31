@@ -68,7 +68,7 @@ namespace MoonLightQoL.UiKit.Core
 
         protected override float FooterSpacing => 10f;
 
-        protected override float ScrollbarReserve => 0f;
+        protected override float ScrollbarReserve => 10f;
 
         protected override float MeasureBannerHeight(float width)
         {

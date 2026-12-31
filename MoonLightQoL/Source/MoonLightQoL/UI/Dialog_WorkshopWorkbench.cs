@@ -209,7 +209,9 @@ namespace MoonLightQoL.UI
             phase = WorkbenchPhase.Failed;
         }
 
-        public void NotifyUploadSuccess()
+        private bool descriptionSyncFailed;
+
+        public void NotifyUploadSuccess(bool descSyncFailed = false)
         {
             if (phase != WorkbenchPhase.Uploading)
             {
@@ -217,10 +219,13 @@ namespace MoonLightQoL.UI
             }
             WorkshopUpdateLogGuard.ResetPending();
             uploadSucceeded = true;
+            descriptionSyncFailed = descSyncFailed;
             advancedApplied = false;
             uploadProgress = 1f;
             sawWorkshopActivity = true;
-            failureMessage = string.Empty;
+            failureMessage = descSyncFailed
+                ? "SteamUGC.SetItemDescription returned false; description may not have updated."
+                : string.Empty;
             phase = WorkbenchPhase.Completed;
         }
 
@@ -245,6 +250,7 @@ namespace MoonLightQoL.UI
             WorkshopUpdateLogGuard.ResetPending();
             RollbackAdvancedOptions();
             uploadSucceeded = false;
+            descriptionSyncFailed = false;
             failureMessage = string.Empty;
             sawWorkshopActivity = false;
             uploadProgress = 0f;

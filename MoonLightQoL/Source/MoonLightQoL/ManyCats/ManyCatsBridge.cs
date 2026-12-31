@@ -770,9 +770,38 @@ namespace MoonLightQoL.ManyCats
             maintenanceDirtyQuietUntilUnscaledTime = Time.unscaledTime + PendingWriteQuietSeconds;
         }
 
+        private static bool CanWriteSettingsSafely()
+        {
+            if (Scribe.mode != LoadSaveMode.Inactive)
+            {
+                return false;
+            }
+            if (LongEventHandler.AnyEventNowOrWaiting)
+            {
+                return false;
+            }
+            return true;
+        }
+
         public static void FlushPendingSaves(bool force = false)
         {
             float now = Time.unscaledTime;
+            if (!CanWriteSettingsSafely())
+            {
+                if (mainDirty)
+                {
+                    nextFlushAttemptUnscaledTime = now + 0.5f;
+                }
+                if (maintenanceDirty)
+                {
+                    nextMaintenanceFlushAttemptUnscaledTime = now + 0.5f;
+                }
+                if (force && (mainDirty || maintenanceDirty))
+                {
+                    WarnOnce("write-deferred-scribe", "Deferred ManyCats Toolbox settings flush because Scribe or a long event is active.");
+                }
+                return;
+            }
             if (mainDirty && (force || (now >= mainDirtyQuietUntilUnscaledTime && now >= nextFlushAttemptUnscaledTime)))
             {
                 if (WriteMainSettings())
@@ -818,6 +847,10 @@ namespace MoonLightQoL.ManyCats
 
         private static bool WriteMainSettings()
         {
+            if (!CanWriteSettingsSafely())
+            {
+                return false;
+            }
             if (mainInstance is Mod mod)
             {
                 try

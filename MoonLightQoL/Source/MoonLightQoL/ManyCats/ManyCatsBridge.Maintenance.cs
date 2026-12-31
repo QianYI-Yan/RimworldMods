@@ -196,6 +196,10 @@ namespace MoonLightQoL.ManyCats
 
         private static bool WriteMaintenanceSettings()
         {
+            if (!CanWriteSettingsSafely())
+            {
+                return false;
+            }
             if (maintenanceInstance is Mod mod)
             {
                 try

@@ -279,8 +279,11 @@ namespace MoonLightQoL.YaOpt
             return true;
         }
 
-        private static bool TryGetPortablePrefix(Pawn pawn, IConstructible constructible, ref bool __result)
+        private static bool TryGetPortablePrefix(Pawn pawn, IConstructible constructible, out ThingDef targetDef, out int missingCount, out int stockCount, ref bool __result)
         {
+            targetDef = null;
+            missingCount = 0;
+            stockCount = 0;
             if (!GuardEnabled)
             {
                 return true;

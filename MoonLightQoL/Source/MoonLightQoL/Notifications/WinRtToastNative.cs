@@ -66,7 +66,7 @@ namespace MoonLightQoL.Notifications
         private static readonly BlockingCollection<WorkItem> Queue = new BlockingCollection<WorkItem>(MaxQueueLength);
         private static readonly object WorkerLock = new object();
         private static bool workerStarted;
-        private static bool shuttingDown;
+        private static volatile bool shuttingDown;
         private static Thread workerThread;
         private static IntPtr toastNotifier;
         private static string initializationError;

@@ -418,6 +418,11 @@ namespace MoonLightQoL.UI
             {
                 UiWidgets.EndScrollView(viewRect, ref manyCatsScrollPosition, totalHeight, 5112, 8f);
             }
+            if (manyCatsLayoutDirty)
+            {
+                manyCatsLayoutDirty = false;
+                manyCatsFlow.Reset();
+            }
         }
 
         private void DrawManyCatsRowClipped(Rect drawRect, Rect targetRect, ManyCatsRow row, int index, int tabIndex)
@@ -563,10 +568,12 @@ namespace MoonLightQoL.UI
             return colors?.Count ?? -1;
         }
 
+        private bool manyCatsLayoutDirty;
+
         private void InvalidateManyCatsLayout()
         {
             manyCatsLayoutValid = false;
-            manyCatsFlow.Reset();
+            manyCatsLayoutDirty = true;
         }
 
         private static int ManyCatsColumnsForWidth(float width)

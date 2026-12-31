@@ -35,6 +35,9 @@ namespace MoonLightQoL
 
         public override void StartedNewGame()
         {
+            // 非 Game.Dispose 路径（如 QuickTestPlay）开启新局时的静态缓存兜底清理。
+            StorageResetUtility.ClearGameState();
+            PolicyRegenerator.ClearBaselineState();
             SleepQoLManager.BindComponent(this);
         }
 
@@ -114,10 +117,14 @@ namespace MoonLightQoL
                 {
                     continue;
                 }
-                List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned;
-                for (int i = 0; i < colonists.Count; i++)
+                List<Pawn> playerPawns = map.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer);
+                for (int i = 0; i < playerPawns.Count; i++)
                 {
-                    SleepQoLManager.OnJobTrackerTick(colonists[i]);
+                    Pawn pawn = playerPawns[i];
+                    if (pawn != null && (pawn.IsColonistPlayerControlled || pawn.IsColonySubhumanPlayerControlled))
+                    {
+                        SleepQoLManager.OnJobTrackerTick(pawn);
+                    }
                 }
             }
         }

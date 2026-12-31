@@ -1320,6 +1320,7 @@ namespace MoonLightQoL.Policies
             bool targetExisted = File.Exists(targetPath);
             string backupPath = targetPath + ".bak-" + Guid.NewGuid().ToString("N");
             bool backupCreated = false;
+            bool canDeleteBackup = false;
             try
             {
                 if (targetExisted)
@@ -1365,6 +1366,7 @@ namespace MoonLightQoL.Policies
                     && new FileInfo(targetPath).Length > 0;
                 if (verified)
                 {
+                    canDeleteBackup = true;
                     return true;
                 }
                 if (targetExisted && backupCreated)
@@ -1374,16 +1376,17 @@ namespace MoonLightQoL.Policies
                         File.Copy(backupPath, targetPath, true);
                         if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 0)
                         {
+                            canDeleteBackup = true;
                             Log.Warning("[MoonLightQoL] Restored previous new-game policy snapshot after failed replacement: " + targetPath);
                         }
                         else
                         {
-                            error = (error ?? "snapshot replace verification failed") + " | failed to restore backup snapshot";
+                            error = (error ?? "snapshot replace verification failed") + " | failed to restore backup snapshot; backup kept at: " + backupPath;
                         }
                     }
                     catch (Exception restoreEx)
                     {
-                        error = (error ?? "snapshot replace verification failed") + " | backup restore failed: " + restoreEx.Message;
+                        error = (error ?? "snapshot replace verification failed") + " | backup restore failed: " + restoreEx.Message + " | backup kept at: " + backupPath;
                     }
                 }
                 else if (string.IsNullOrEmpty(error))
@@ -1403,17 +1406,25 @@ namespace MoonLightQoL.Policies
                         {
                             File.Copy(backupPath, targetPath, true);
                         }
+                        if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 0)
+                        {
+                            canDeleteBackup = true;
+                        }
+                        else
+                        {
+                            error += " | backup kept at: " + backupPath;
+                        }
                     }
                     catch
                     {
-                        // 保留原错误信息
+                        error += " | backup kept at: " + backupPath;
                     }
                 }
                 return false;
             }
             finally
             {
-                if (backupCreated && File.Exists(backupPath))
+                if (canDeleteBackup && backupCreated && File.Exists(backupPath))
                 {
                     try
                     {

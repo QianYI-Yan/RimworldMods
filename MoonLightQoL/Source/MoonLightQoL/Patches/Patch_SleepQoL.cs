@@ -114,11 +114,7 @@ namespace MoonLightQoL.Patches
         [HarmonyPostfix]
         private static void Postfix(Pawn pawn, ref float __result)
         {
-            if (__result <= 0f)
-            {
-                return;
-            }
-            if (SleepQoLManager.TryGetWorkPriorityOverride(pawn, out float priority))
+            if (SleepQoLManager.TryGetWorkPriorityOverride(pawn, __result, out float priority))
             {
                 __result = priority;
             }

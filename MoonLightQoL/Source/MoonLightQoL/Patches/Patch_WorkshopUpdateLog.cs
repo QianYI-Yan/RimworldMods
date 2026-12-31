@@ -18,7 +18,10 @@ namespace MoonLightQoL.Patches
         private static string pendingChangeNote;
         private static bool pendingSyncDescription;
         private static string pendingDescription;
+        private static bool pendingDescriptionSyncFailed;
         private static bool explicitOpenInProgress;
+
+        public static bool PendingDescriptionSyncFailed => pendingDescriptionSyncFailed;
 
         public static Dialog_WorkshopWorkbench ActiveWorkbench => activeWorkbench;
 
@@ -82,7 +85,11 @@ namespace MoonLightQoL.Patches
                 }
                 if (activeWorkbench != null)
                 {
-                    return true;
+                    if (ReferenceEquals(mod, pendingTargetMod))
+                    {
+                        return true;
+                    }
+                    return false;
                 }
                 OpenWorkbench(mod, settings);
                 return true;
@@ -231,6 +238,7 @@ namespace MoonLightQoL.Patches
             pendingChangeNote = string.IsNullOrWhiteSpace(draft) ? null : draft;
             pendingSyncDescription = syncDescription;
             pendingDescription = description ?? string.Empty;
+            pendingDescriptionSyncFailed = false;
             pendingTargetMod = mod;
             pendingTargetValidated = false;
             approvedMod = mod;
@@ -270,6 +278,24 @@ namespace MoonLightQoL.Patches
             }
         }
 
+        public static void MarkDescriptionSyncFailed()
+        {
+            pendingDescriptionSyncFailed = true;
+        }
+
+        public static bool MatchesActiveTarget(PublishedFileId_t publishedFileId)
+        {
+            if (pendingTargetMod == null)
+            {
+                return true;
+            }
+            if (publishedFileId == PublishedFileId_t.Invalid)
+            {
+                return false;
+            }
+            return pendingTargetMod.GetPublishedFileId() == publishedFileId;
+        }
+
         public static void ResetPending()
         {
             approvedMod = null;
@@ -278,6 +304,7 @@ namespace MoonLightQoL.Patches
             pendingChangeNote = null;
             pendingSyncDescription = false;
             pendingDescription = null;
+            pendingDescriptionSyncFailed = false;
         }
 
         public static bool ValidatePendingTarget(WorkshopItemHook hook)
@@ -467,11 +494,13 @@ namespace MoonLightQoL.Patches
                 bool ok = SteamUGC.SetItemDescription(updateHandle, finalDescription);
                 if (!ok)
                 {
+                    WorkshopUpdateLogGuard.MarkDescriptionSyncFailed();
                     Log.Warning("[MoonLightQoL] SteamUGC.SetItemDescription returned false; description sync may have failed or exceeded Steam limits.");
                 }
             }
             catch (Exception ex)
             {
+                WorkshopUpdateLogGuard.MarkDescriptionSyncFailed();
                 Log.Warning("[MoonLightQoL] Failed to sync description to Workshop update: " + ex.Message);
             }
         }
@@ -505,20 +534,21 @@ namespace MoonLightQoL.Patches
         private static void Postfix(SubmitItemUpdateResult_t result, bool IOFailure)
         {
             Dialog_WorkshopWorkbench workbench = WorkshopUpdateLogGuard.ActiveWorkbench;
-            if (workbench == null)
+            if (workbench == null || !workbench.IsUploading)
+            {
+                return;
+            }
+            if (!WorkshopUpdateLogGuard.MatchesActiveTarget(result.m_nPublishedFileId))
             {
                 return;
             }
             if (!IOFailure && result.m_eResult == EResult.k_EResultOK)
             {
-                workbench.NotifyUploadSuccess();
+                workbench.NotifyUploadSuccess(WorkshopUpdateLogGuard.PendingDescriptionSyncFailed);
                 return;
             }
-            if (workbench.IsUploading)
-            {
-                string label = WorkshopUpdateLogGuard.FormatEResult(result.m_eResult, IOFailure);
-                workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(label));
-            }
+            string label = WorkshopUpdateLogGuard.FormatEResult(result.m_eResult, IOFailure);
+            workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(label));
         }
     }
 
@@ -544,8 +574,8 @@ namespace MoonLightQoL.Patches
             Dialog_WorkshopWorkbench workbench = WorkshopUpdateLogGuard.ActiveWorkbench;
             if (workbench != null && workbench.IsUploading)
             {
-                string label = IOFailure ? "IOFailure" : result.m_eResult.ToString();
-                workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(GenText.SplitCamelCase(label)));
+                string label = WorkshopUpdateLogGuard.FormatEResult(result.m_eResult, IOFailure);
+                workbench.NotifyUploadFailure("WorkshopSubmissionFailed".Translate(label));
             }
         }
     }

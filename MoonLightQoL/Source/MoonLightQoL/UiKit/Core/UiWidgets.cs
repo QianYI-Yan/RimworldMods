@@ -169,13 +169,31 @@ namespace MoonLightQoL.UiKit.Core
         private static int pendingFocusBlurFrame = -1;
         private static string pendingFocusBlurControlName;
 
-        private static void HandleFocusInteractions(Rect rect, string controlName, ref bool focused)
+        public static void FlushPendingFocusBlur()
         {
-            if (Event.current == null)
+            if (pendingFocusBlurFrame < 0)
             {
                 return;
             }
-            if (Event.current.rawType == EventType.MouseDown && Event.current.button == 0)
+            bool fresh = Time.frameCount - pendingFocusBlurFrame <= 1;
+            string expectedControlName = pendingFocusBlurControlName;
+            pendingFocusBlurFrame = -1;
+            pendingFocusBlurControlName = null;
+            if (fresh
+                && !string.IsNullOrEmpty(expectedControlName)
+                && string.Equals(GUI.GetNameOfFocusedControl(), expectedControlName, StringComparison.Ordinal))
+            {
+                GUI.FocusControl(string.Empty);
+            }
+        }
+
+        private static void HandleFocusInteractions(Rect rect, string controlName, ref bool focused)
+        {
+            if (Event.current == null || !GUI.enabled)
+            {
+                return;
+            }
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
             {
                 if (Mouse.IsOver(rect))
                 {
@@ -191,20 +209,6 @@ namespace MoonLightQoL.UiKit.Core
                     pendingFocusBlurControlName = controlName;
                 }
                 return;
-            }
-            if (pendingFocusBlurFrame >= 0)
-            {
-                bool fresh = Time.frameCount - pendingFocusBlurFrame <= 1;
-                string expectedControlName = pendingFocusBlurControlName;
-                pendingFocusBlurFrame = -1;
-                pendingFocusBlurControlName = null;
-                if (fresh
-                    && !string.IsNullOrEmpty(expectedControlName)
-                    && string.Equals(GUI.GetNameOfFocusedControl(), expectedControlName, StringComparison.Ordinal))
-                {
-                    GUI.FocusControl(string.Empty);
-                    focused = false;
-                }
             }
             if (focused && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
             {
@@ -256,7 +260,7 @@ namespace MoonLightQoL.UiKit.Core
             const float padY = 8f;
             float scrollReserve = Mathf.Max(6f, UiTheme.Tokens.ScrollbarHoverWidth + 2f);
             Rect textRect = new Rect(rect.x + padX, rect.y + padY, Mathf.Max(1f, rect.width - padX * 2f), Mathf.Max(1f, rect.height - padY * 2f));
-            Rect clickRect = new Rect(rect.x, rect.y, Mathf.Max(1f, rect.width - scrollReserve), rect.height);
+            Rect clickRect = new Rect(rect.x + padX, rect.y, Mathf.Max(1f, rect.width - padX * 2f - scrollReserve), rect.height);
             string controlName = TextFieldControlName(fieldId);
             bool focused = GUI.GetNameOfFocusedControl() == controlName;
             HandleFocusInteractions(clickRect, controlName, ref focused);

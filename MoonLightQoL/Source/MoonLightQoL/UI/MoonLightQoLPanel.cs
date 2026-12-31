@@ -266,6 +266,11 @@ namespace MoonLightQoL.UI
                 return ResizeEdges.None;
             }
 
+            // 月亮应用图标热区优先于左上角缩放带，避免双击关窗/单击菜单被误判定为缩放。
+            if (mouse.x <= card.x + UiTheme.LeftInset + 26f && mouse.y <= card.y + UiTheme.TitleBarHeight)
+            {
+                return ResizeEdges.None;
+            }
             bool nearLeft = mouse.x <= card.x + ResizeCornerBand;
             bool nearRight = mouse.x >= card.xMax - ResizeCornerBand;
             bool nearTop = mouse.y <= card.y + ResizeCornerBand;
@@ -1014,15 +1019,25 @@ namespace MoonLightQoL.UI
 
             float textX = iconRect.xMax + 12f;
             float textWidth = Mathf.Max(40f, titleAreaMaxX - textX);
-            Color oldColor = GUI.color;
-            GUI.color = UiTheme.OnSurface;
-            Text.Font = GameFont.Small;
-            Text.Anchor = TextAnchor.MiddleLeft;
-            Text.WordWrap = false;
-            Widgets.Label(new Rect(textX, titleBar.y, textWidth, titleBar.height), "MLQ.PanelTitle".Translate());
-            GUI.color = oldColor;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.WordWrap = true;
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            bool oldWrap = Text.WordWrap;
+            try
+            {
+                Text.Font = GameFont.Small;
+                UiText.DrawLabelEllipsized(
+                    new Rect(textX, titleBar.y, textWidth, titleBar.height),
+                    "MLQ.PanelTitle".Translate(),
+                    UiTheme.OnSurface,
+                    TextAnchor.MiddleLeft,
+                    GameFont.Small);
+            }
+            finally
+            {
+                Text.Font = oldFont;
+                Text.Anchor = oldAnchor;
+                Text.WordWrap = oldWrap;
+            }
             return iconHitRect;
         }
 

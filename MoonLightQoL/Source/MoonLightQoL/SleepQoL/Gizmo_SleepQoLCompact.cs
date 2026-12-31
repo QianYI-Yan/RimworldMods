@@ -27,6 +27,41 @@ namespace MoonLightQoL.SleepQoL
             return TotalSize;
         }
 
+        public override bool GroupsWith(Gizmo other)
+        {
+            return other is Gizmo_SleepQoLCompact;
+        }
+
+        private List<Pawn> GetTargetPawns()
+        {
+            List<Pawn> result = new List<Pawn>();
+            if (Find.Selector != null)
+            {
+                List<object> selected = Find.Selector.SelectedObjectsListForReading;
+                for (int i = 0; i < selected.Count; i++)
+                {
+                    if (selected[i] is Pawn p && SleepQoLManager.ShouldShowGizmo(p))
+                    {
+                        result.Add(p);
+                    }
+                }
+            }
+            if (result.Count == 0 && pawn != null)
+            {
+                result.Add(pawn);
+            }
+            return result;
+        }
+
+        private void ApplyToTargetPawns(Action<Pawn> action)
+        {
+            List<Pawn> targets = GetTargetPawns();
+            for (int i = 0; i < targets.Count; i++)
+            {
+                action(targets[i]);
+            }
+        }
+
         public override GizmoResult GizmoOnGUI(Vector2 topLeft, float maxWidth, GizmoRenderParms parms)
         {
             SleepQoLManager.GetGizmoState(pawn, out float maintain, out float direct, out float sleepTarget, out bool smart, out float maxRest);
@@ -116,19 +151,33 @@ namespace MoonLightQoL.SleepQoL
                 {
                     if (i == 0)
                     {
-                        SleepQoLManager.ClearMaintainTarget(pawn);
+                        ApplyToTargetPawns(SleepQoLManager.ClearMaintainTarget);
                     }
                     else if (i == 1)
                     {
-                        SleepQoLManager.ClearDirectTarget(pawn);
+                        ApplyToTargetPawns(SleepQoLManager.ClearDirectTarget);
                     }
                     else if (i == 2)
                     {
-                        SleepQoLManager.ClearSleepTarget(pawn);
+                        if (SleepQoLManager.HasSleepTargetOverride(pawn))
+                        {
+                            ApplyToTargetPawns(SleepQoLManager.ResetSleepTargetToGlobal);
+                        }
+                        else
+                        {
+                            ApplyToTargetPawns(SleepQoLManager.ClearSleepTarget);
+                        }
                     }
                     else
                     {
-                        SleepQoLManager.ToggleSmartSchedule(pawn);
+                        if (SleepQoLManager.HasSmartOverride(pawn))
+                        {
+                            ApplyToTargetPawns(SleepQoLManager.ResetSmartToGlobal);
+                        }
+                        else
+                        {
+                            ApplyToTargetPawns(SleepQoLManager.ToggleSmartSchedule);
+                        }
                     }
                     SoundDefOf.Tick_High.PlayOneShotOnCamera();
                     Event.current.Use();
@@ -139,7 +188,7 @@ namespace MoonLightQoL.SleepQoL
                 {
                     if (i == 3)
                     {
-                        SleepQoLManager.ToggleSmartSchedule(pawn);
+                        ApplyToTargetPawns(SleepQoLManager.ToggleSmartSchedule);
                     }
                     else
                     {
@@ -167,27 +216,37 @@ namespace MoonLightQoL.SleepQoL
                 return;
             }
             List<float> options = SleepQoLManager.GetTargetOptions(pawn);
-            List<UiMenuItem> menuItems = new List<UiMenuItem>(options.Count);
+            List<UiMenuItem> menuItems = new List<UiMenuItem>(options.Count + 1);
+            bool hasSleepOverride = cellIndex == 2 && SleepQoLManager.HasSleepTargetOverride(pawn);
+            if (cellIndex == 2)
+            {
+                menuItems.Add(new UiMenuItem
+                {
+                    Label = "MLQ.SleepGizmoFollowGlobal".Translate(),
+                    Selected = !hasSleepOverride,
+                    OnSelected = () => ApplyToTargetPawns(SleepQoLManager.ResetSleepTargetToGlobal)
+                });
+            }
             for (int i = 0; i < options.Count; i++)
             {
                 float option = options[i];
                 menuItems.Add(new UiMenuItem
                 {
                     Label = FormatMenuOption(option),
-                    Selected = Mathf.Abs(option - current) < 0.001f,
+                    Selected = (cellIndex != 2 || hasSleepOverride) && Mathf.Abs(option - current) < 0.001f,
                     OnSelected = () =>
                     {
                         if (cellIndex == 0)
                         {
-                            SleepQoLManager.SetMaintainTarget(pawn, option);
+                            ApplyToTargetPawns(p => SleepQoLManager.SetMaintainTarget(p, option));
                         }
                         else if (cellIndex == 1)
                         {
-                            SleepQoLManager.SetDirectTarget(pawn, option);
+                            ApplyToTargetPawns(p => SleepQoLManager.SetDirectTarget(p, option));
                         }
                         else
                         {
-                            SleepQoLManager.SetSleepTarget(pawn, option);
+                            ApplyToTargetPawns(p => SleepQoLManager.SetSleepTarget(p, option));
                         }
                     }
                 });

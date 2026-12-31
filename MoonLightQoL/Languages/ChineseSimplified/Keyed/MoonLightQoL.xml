@@ -415,4 +415,5 @@
   <MLQ.YaOptDisableDoneRestart>YaOpt 设置已更新，请重启游戏生效。</MLQ.YaOptDisableDoneRestart>
   <MLQ.YaOptDisableDoneReload>YaOpt 设置已更新，请重新加载存档生效。</MLQ.YaOptDisableDoneReload>
   <MLQ.YaOptDisableFailed>更新 YaOpt 设置失败。</MLQ.YaOptDisableFailed>
+  <MLQ.SleepGizmoFollowGlobal>跟随全局</MLQ.SleepGizmoFollowGlobal>
 </LanguageData>

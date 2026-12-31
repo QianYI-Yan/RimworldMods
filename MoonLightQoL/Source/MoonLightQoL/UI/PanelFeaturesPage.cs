@@ -171,7 +171,7 @@ namespace MoonLightQoL.UI
                             UiFlowLayout.LocalContentRect(targetRect),
                             card,
                             value,
-                            76010 + tabIndex * 20 + i,
+                            76100 + tabIndex * 20 + i,
                             tabIndex,
                             i);
                     }

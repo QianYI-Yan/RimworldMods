@@ -32,11 +32,28 @@ namespace MoonLightQoL.UiKit.Styles.Material3
         public void DrawTitleBarBackground(Rect titleBar, float radius, bool titleOnly)
         {
             Color color = T.TitleBarSurface;
-            UiDrawPrimitives.DrawRoundedRect(titleBar, color, radius);
-            if (!titleOnly && titleBar.height > radius)
+            // 当标题栏高度低于 2*radius 时，避免圆角被钳制到 height/2 与卡片外圆角产生方肩溢出；
+            // 使用裁剪矩形只绘制卡片顶部圆角区域，再平直补齐标题栏下半部。
+            float safeRadius = Mathf.Max(0f, radius);
+            if (!titleOnly && safeRadius > 0.5f && titleBar.height < safeRadius * 2f)
+            {
+                float clipHeight = Mathf.Max(1f, titleBar.height);
+                GUI.BeginGroup(new Rect(titleBar.x, titleBar.y, titleBar.width, clipHeight));
+                try
+                {
+                    UiDrawPrimitives.DrawRoundedRect(new Rect(0f, 0f, titleBar.width, safeRadius * 2f), color, safeRadius);
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                }
+                return;
+            }
+            UiDrawPrimitives.DrawRoundedRect(titleBar, color, safeRadius);
+            if (!titleOnly && titleBar.height > safeRadius)
             {
                 // 仅保留顶部圆角，底部与内容区平直衔接。
-                UiDrawPrimitives.DrawRoundedRect(new Rect(titleBar.x, titleBar.yMax - radius, titleBar.width, radius), color, 0f);
+                UiDrawPrimitives.DrawRoundedRect(new Rect(titleBar.x, titleBar.yMax - safeRadius, titleBar.width, safeRadius), color, 0f);
             }
         }
 
@@ -388,16 +405,18 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             float trackWidth = Mathf.Max(1f, rect.width - trackInset * 2f);
             float centerY = rect.y + rect.height / 2f;
 
-            // 交互：先记录原始事件类型（Use() 会把 type 改为 Used），再处理点击 / 拖拽；
-            // 直接拖拽时重置动画状态实现零延迟直跟，点击轨道则平滑过渡。
-            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
-            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool isMouseDrag = Event.current != null && Event.current.type == EventType.MouseDrag;
+            bool mouseDown = GUI.enabled && Event.current != null && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
+            if (!GUI.enabled && draggingSliderId == sliderId)
+            {
+                draggingSliderId = -1;
+            }
             if (mouseDown)
             {
                 draggingSliderId = sliderId;
             }
-            if (draggingSliderId == sliderId)
+            if (draggingSliderId == sliderId && Event.current != null)
             {
                 if (mouseDown || Event.current.type == EventType.MouseDrag)
                 {
@@ -471,14 +490,18 @@ namespace MoonLightQoL.UiKit.Styles.Material3
             float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
 
             // 交互：点击轨道任意位置吸附到最近档位（含拖动跟随）
-            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
-            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool isMouseDrag = Event.current != null && Event.current.type == EventType.MouseDrag;
+            bool mouseDown = GUI.enabled && Event.current != null && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
+            if (!GUI.enabled && draggingSliderId == sliderId)
+            {
+                draggingSliderId = -1;
+            }
             if (mouseDown)
             {
                 draggingSliderId = sliderId;
             }
-            if (draggingSliderId == sliderId)
+            if (draggingSliderId == sliderId && Event.current != null)
             {
                 if (mouseDown || Event.current.type == EventType.MouseDrag)
                 {

@@ -101,6 +101,13 @@ namespace MoonLightQoL
             settingsDirty = true;
         }
 
+        public void MarkSettingsDirtyDelayed(float delaySeconds)
+        {
+            settingsDirty = true;
+            float delay = Mathf.Max(0f, delaySeconds);
+            nextSettingsRetryUnscaledTime = Mathf.Max(nextSettingsRetryUnscaledTime, Time.unscaledTime + delay);
+        }
+
         private static Texture2D ResolveSettingsPanelIcon()
         {
             if (!settingsPanelIconLoaded)

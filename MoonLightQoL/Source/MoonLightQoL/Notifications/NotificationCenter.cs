@@ -215,7 +215,7 @@ namespace MoonLightQoL.Notifications
                 {
                     return;
                 }
-                bool isMajorThreat = IsDefNamed(letter.def, "ThreatBig");
+                bool isMajorThreat = IsDefNamed(letter.def, "ThreatBig") || IsDefNamed(letter.def, "Bossgroup");
                 if (settings.notifyOnlyWhenUnfocused && WindowFocusHelper.IsGameWindowFocused())
                 {
                     return;

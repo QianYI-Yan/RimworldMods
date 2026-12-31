@@ -454,22 +454,23 @@ namespace MoonLightQoL.Storage
                     return false;
                 }
             }
-            if (FilterDisallowedSpecialFiltersField != null)
+            if (FilterDisallowedSpecialFiltersField == null)
             {
-                var sa = FilterDisallowedSpecialFiltersField.GetValue(fa) as ICollection<SpecialThingFilterDef>;
-                var sb = FilterDisallowedSpecialFiltersField.GetValue(fb) as ICollection<SpecialThingFilterDef>;
-                if (sa != null || sb != null)
+                return false;
+            }
+            var sa = FilterDisallowedSpecialFiltersField.GetValue(fa) as ICollection<SpecialThingFilterDef>;
+            var sb = FilterDisallowedSpecialFiltersField.GetValue(fb) as ICollection<SpecialThingFilterDef>;
+            if (sa != null || sb != null)
+            {
+                if (sa == null || sb == null || sa.Count != sb.Count)
                 {
-                    if (sa == null || sb == null || sa.Count != sb.Count)
+                    return false;
+                }
+                foreach (SpecialThingFilterDef spec in sa)
+                {
+                    if (!sb.Contains(spec))
                     {
                         return false;
-                    }
-                    foreach (SpecialThingFilterDef spec in sa)
-                    {
-                        if (!sb.Contains(spec))
-                        {
-                            return false;
-                        }
                     }
                 }
             }

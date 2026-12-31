@@ -77,7 +77,7 @@ namespace MoonLightQoL.YaOpt
         private static bool? accelerationTorchPresent;
 
         public static bool IsProjectEPresent => projectEPresent ??= IsModPresent("natsuki.projecte");
-        public static bool IsReplaceStuffPresent => replaceStuffPresent ??= IsModPresent("memegoddess.replacestuff");
+        public static bool IsReplaceStuffPresent => replaceStuffPresent ??= (IsModPresent("memegoddess.replacestuff") || IsModPresent("uuugggg.replacestuff"));
         public static bool IsNeedBarOverflowPresent => needBarOverflowPresent ??= IsModPresent("amch.needbaroverflow");
         public static bool IsAccelerationTorchPresent => accelerationTorchPresent ??= IsAnyRunningModMatching("accelerationtorch", "acceleration torch", "acceleration_torch");
 
@@ -425,24 +425,57 @@ namespace MoonLightQoL.YaOpt
             {
                 return false;
             }
+            if (Scribe.mode != LoadSaveMode.Inactive || LongEventHandler.AnyEventNowOrWaiting)
+            {
+                Log.Warning("[MoonLightQoL] Deferred YaOpt option update for " + settingId + " because Scribe or a long event is active.");
+                return false;
+            }
+            bool hadPrevious = false;
+            bool previousValue = false;
             try
             {
                 if (enabled && info.LockedOffProperty != null && (bool)info.LockedOffProperty.GetValue(info.Option))
                 {
                     return false;
                 }
+                if (info.EnabledProperty == null || !info.EnabledProperty.CanWrite)
+                {
+                    return false;
+                }
+                previousValue = (bool)info.EnabledProperty.GetValue(info.Option);
+                hadPrevious = true;
                 requiresRestart = (info.RequiresRestartProperty != null && (bool)info.RequiresRestartProperty.GetValue(info.Option))
                     || IsRestartRequiredOption(settingId);
-                enabledProperty?.SetValue(info.Option, enabled);
-                if (writeSettingsMethod != null && modInstance != null)
+                info.EnabledProperty.SetValue(info.Option, enabled);
+                bool readBack = (bool)info.EnabledProperty.GetValue(info.Option);
+                if (readBack != enabled)
                 {
-                    writeSettingsMethod.Invoke(modInstance, null);
+                    fastEnabledCache[settingId] = readBack;
+                    return false;
                 }
-                fastEnabledCache[settingId] = enabled;
+                writeSettingsMethod.Invoke(modInstance, null);
+                fastEnabledCache[settingId] = readBack;
+                ReplaceStuffFrameCacheGuard.OnSettingChanged();
                 return true;
             }
             catch (Exception ex)
             {
+                if (hadPrevious && info.EnabledProperty != null && info.EnabledProperty.CanWrite)
+                {
+                    try
+                    {
+                        info.EnabledProperty.SetValue(info.Option, previousValue);
+                        fastEnabledCache[settingId] = previousValue;
+                    }
+                    catch
+                    {
+                        fastEnabledCache.Remove(settingId);
+                    }
+                }
+                else
+                {
+                    fastEnabledCache.Remove(settingId);
+                }
                 Log.Warning("[MoonLightQoL] Could not update YaOpt option " + settingId + ": " + ex.Message);
                 return false;
             }
@@ -458,6 +491,7 @@ namespace MoonLightQoL.YaOpt
                 case "OptSleepHediffCache":
                 case "OptFastCurToil":
                 case "OptJobDriverToilCache":
+                case "OptMinifiedTickRate":
                     return true;
                 default:
                     return false;

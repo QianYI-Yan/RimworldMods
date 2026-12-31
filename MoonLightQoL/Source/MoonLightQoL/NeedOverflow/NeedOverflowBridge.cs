@@ -280,9 +280,9 @@ namespace MoonLightQoL.NeedOverflow
                 healthShowDetailsField = healthStatsType?.GetField("showDetails", StaticAny);
                 healthAffectProperty = healthStatsType?.GetProperty("AffectHealth", StaticAny);
                 membershipField = checksType?.GetField("membershipSetting", StaticAny);
-                membershipDfltField = checksType?.GetField("dfltSetting", StaticAny);
+                membershipDfltField = checksType?.GetField("dfltMembershipSetting", StaticAny);
                 disablingStringsField = manualType?.GetField("disablingDefs_str", StaticAny);
-                disablingDfltStringsField = manualType?.GetField("dflt_disablingDefs_str", StaticAny);
+                disablingDfltStringsField = manualType?.GetField("dfltDisablingDefNames", StaticAny);
                 parseDisablingDefsMethod = manualType?.GetMethod("ParseDisablingDefs", StaticAny, null, Type.EmptyTypes, null);
                 FieldInfo suffixField = manualType?.GetField("suffix", StaticAny);
                 if (suffixField != null && suffixField.FieldType == typeof(string))
@@ -937,19 +937,25 @@ namespace MoonLightQoL.NeedOverflow
             if (live != null && live.Length == source.Length)
             {
                 // .NET 10 RyuJIT 可能内联 static readonly 数组引用：原地 Copy 保证热路径立即生效；
-                // 若 live 与 dflt 备份槽共享同一实例，先克隆并仅替换冷路径 dflt 槽以保护默认值。
+                // 若 live 与 dflt 备份槽共享同一实例，必须确认已成功分离后再原地覆盖，避免污染恢复默认基准。
                 if (dfltField != null)
                 {
                     try
                     {
                         if (ReferenceEquals(live, dfltField.GetValue(null)))
                         {
-                            StaticArraySlot.TryReplace(dfltField, (T[])live.Clone());
+                            bool replaced = StaticArraySlot.TryReplace(dfltField, (T[])live.Clone());
+                            if (!replaced || ReferenceEquals(live, dfltField.GetValue(null)))
+                            {
+                                WarnOnce("dflt-clone-failed:" + dfltField.Name, "Could not detach shared NBO default backup array '" + dfltField.Name + "'; refusing in-place overwrite.");
+                                return false;
+                            }
                         }
                     }
                     catch (Exception ex)
                     {
                         WarnOnce("dflt-clone:" + dfltField.Name, "Could not detach NBO default backup array '" + dfltField.Name + "': " + ex.Message);
+                        return false;
                     }
                 }
                 Array.Copy(source, live, source.Length);
@@ -991,9 +997,14 @@ namespace MoonLightQoL.NeedOverflow
                     }
                 }
 
-                if ((dirtyMask & DirtyMask.Food) != 0 && foodStatsField != null && workingFoodStats != null)
+                if ((dirtyMask & DirtyMask.Food) != 0)
                 {
-                    if (!TryWriteStaticArrayInPlace(foodStatsField, foodDfltStatsField, workingFoodStats))
+                    if (foodStatsField == null || workingFoodStats == null)
+                    {
+                        ok = false;
+                        WarnOnce("food-missing", "NeedBarOverflow foodStats field is unavailable; keeping dirty flag.");
+                    }
+                    else if (!TryWriteStaticArrayInPlace(foodStatsField, foodDfltStatsField, workingFoodStats))
                     {
                         ok = false;
                     }
@@ -1001,41 +1012,74 @@ namespace MoonLightQoL.NeedOverflow
 
                 if ((dirtyMask & DirtyMask.Drain) != 0)
                 {
+                    bool wroteAnyDrain = false;
                     for (int i = 0; i < workingDrainStats.Length; i++)
                     {
-                        if (drainStatsFields[i] == null || workingDrainStats[i] == null)
+                        if (workingDrainStats[i] == null)
                         {
+                            continue;
+                        }
+                        if (drainStatsFields[i] == null)
+                        {
+                            ok = false;
+                            WarnOnce("drain-missing:" + i, "NeedBarOverflow drainStats field missing for index " + i + "; keeping dirty flag.");
                             continue;
                         }
                         if (!TryWriteStaticArrayInPlace(drainStatsFields[i], drainDfltStatsFields[i], workingDrainStats[i]))
                         {
                             ok = false;
                         }
+                        else
+                        {
+                            wroteAnyDrain = true;
+                            if (drainNeedTypes[i] == typeof(Need_Rest))
+                            {
+                                cachedRestDrainStats = drainStatsFields[i].GetValue(null) as float[];
+                            }
+                        }
+                    }
+                    if (!wroteAnyDrain && ok)
+                    {
+                        ok = false;
+                        WarnOnce("drain-none", "No NeedBarOverflow drainStats targets were written; keeping dirty flag.");
                     }
                 }
 
-                if ((dirtyMask & DirtyMask.Membership) != 0 && membershipField != null && workingMembership != null)
+                if ((dirtyMask & DirtyMask.Membership) != 0)
                 {
-                    if (!TryWriteStaticArrayInPlace(membershipField, membershipDfltField, workingMembership))
+                    if (membershipField == null || workingMembership == null)
+                    {
+                        ok = false;
+                        WarnOnce("membership-missing", "NeedBarOverflow membershipSetting field is unavailable; keeping dirty flag.");
+                    }
+                    else if (!TryWriteStaticArrayInPlace(membershipField, membershipDfltField, workingMembership))
                     {
                         ok = false;
                     }
                 }
 
-                if ((dirtyMask & DirtyMask.Disabling) != 0 && disablingStringsField != null && workingDisablingStrings != null)
+                if ((dirtyMask & DirtyMask.Disabling) != 0)
                 {
-                    if (!TryWriteStaticArrayInPlace(disablingStringsField, disablingDfltStringsField, workingDisablingStrings))
+                    if (disablingStringsField == null || workingDisablingStrings == null)
+                    {
+                        ok = false;
+                        WarnOnce("disabling-missing", "NeedBarOverflow disablingDefs_str field is unavailable; keeping dirty flag.");
+                    }
+                    else if (!TryWriteStaticArrayInPlace(disablingStringsField, disablingDfltStringsField, workingDisablingStrings))
                     {
                         ok = false;
                     }
-                    try
+                    else
                     {
-                        parseDisablingDefsMethod?.Invoke(null, null);
-                    }
-                    catch (Exception ex)
-                    {
-                        ok = false;
-                        WarnOnce("parse-disabling", "Could not parse NeedBarOverflow disablingDefs: " + ex.Message);
+                        try
+                        {
+                            parseDisablingDefsMethod?.Invoke(null, null);
+                        }
+                        catch (Exception ex)
+                        {
+                            ok = false;
+                            WarnOnce("parse-disabling", "Could not parse NeedBarOverflow disablingDefs: " + ex.Message);
+                        }
                     }
                 }
 
@@ -1069,14 +1113,24 @@ namespace MoonLightQoL.NeedOverflow
                 }
                 if (!wrote)
                 {
-                    try
-                    {
-                        applyPatchesMethod?.Invoke(null, null);
-                    }
-                    catch (Exception ex)
+                    if (applyPatchesMethod == null)
                     {
                         ok = false;
-                        WarnOnce("apply-patches", "Could not apply NeedBarOverflow patches: " + ex.Message);
+                        WarnOnce("write-settings-missing", "NeedBarOverflow WriteSettings and ApplyPatches are unavailable; keeping dirty flag.");
+                    }
+                    else
+                    {
+                        try
+                        {
+                            applyPatchesMethod.Invoke(null, null);
+                            ok = false;
+                            WarnOnce("write-settings-fallback", "NeedBarOverflow WriteSettings unavailable; applied runtime patches only, keeping dirty flag.");
+                        }
+                        catch (Exception ex)
+                        {
+                            ok = false;
+                            WarnOnce("apply-patches", "Could not apply NeedBarOverflow patches: " + ex.Message);
+                        }
                     }
                 }
             }

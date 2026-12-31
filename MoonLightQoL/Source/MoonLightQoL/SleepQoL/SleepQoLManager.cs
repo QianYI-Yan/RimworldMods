@@ -820,9 +820,9 @@ namespace MoonLightQoL.SleepQoL
             return false;
         }
 
-        public static bool TryGetWorkPriorityOverride(Pawn pawn, out float priority)
+        public static bool TryGetWorkPriorityOverride(Pawn pawn, float vanillaPriority, out float priority)
         {
-            priority = 0f;
+            priority = vanillaPriority;
             if (!IsEligiblePawn(pawn))
             {
                 return false;
@@ -834,14 +834,24 @@ namespace MoonLightQoL.SleepQoL
             }
             if (g.Mode == SleepQoLMode.Direct && g.WantsSleep)
             {
+                if (vanillaPriority <= 0f)
+                {
+                    return false;
+                }
                 priority = 0f;
                 return true;
             }
             if (SleepQoLSchedule.CurrentAssignment(pawn) == TimeAssignmentDefOf.Sleep)
             {
-                if ((g.IsFree || g.Cooldown) && !IsMedicalOrForcedRest(pawn))
+                if ((g.IsFree || g.Cooldown)
+                    && !IsMedicalOrForcedRest(pawn)
+                    && !pawn.Drafted
+                    && !pawn.Downed
+                    && !pawn.InMentalState
+                    && pawn.workSettings != null
+                    && pawn.workSettings.EverWork)
                 {
-                    priority = 5.5f;
+                    priority = Mathf.Max(vanillaPriority, 5.5f);
                     return true;
                 }
             }
@@ -1129,11 +1139,9 @@ namespace MoonLightQoL.SleepQoL
             {
                 return;
             }
+            // 调用方 MoonLightQoLGameComponent.GameComponentTick 已每 60 tick 统一触发一次，
+            // 此处不再二次按 thingIDNumber % 60 过滤，避免 59/60 殖民者永久跳过。
             int now = Find.TickManager.TicksGame;
-            if (((now % 60) + (pawn.thingIDNumber % 60)) % 60 != 0)
-            {
-                return;
-            }
             if (!IsEligiblePawn(pawn))
             {
                 return;
@@ -1170,11 +1178,6 @@ namespace MoonLightQoL.SleepQoL
                 int capTicks = settings.sleepQolMaxOvertimeHours > 0f
                     ? Mathf.RoundToInt(settings.sleepQolMaxOvertimeHours * SleepQoLSchedule.HourTicks)
                     : 0;
-                if (capTicks <= 0)
-                {
-                    runtime.allowedJobId = job.loadID;
-                    return;
-                }
                 int estimatedBedTick = now + Mathf.Max(0, remainingTicks) + EstimateTicksToBedFrom(pawn, jobEndCell, runtime, now);
                 if (estimatedBedTick <= nearWindow.StartTick + capTicks)
                 {
@@ -1443,6 +1446,54 @@ namespace MoonLightQoL.SleepQoL
         public static void ClearSleepTarget(Pawn pawn)
         {
             SetSleepTarget(pawn, 0f);
+        }
+
+        public static bool HasSleepTargetOverride(Pawn pawn)
+        {
+            PawnSleepQoLRecord record = GetRecord(pawn, false);
+            return record != null && record.sleepTargetOverride >= 0f;
+        }
+
+        public static void ResetSleepTargetToGlobal(Pawn pawn)
+        {
+            if (!IsEligiblePawn(pawn))
+            {
+                return;
+            }
+            PawnSleepQoLRecord record = GetRecord(pawn, false);
+            if (record != null)
+            {
+                record.sleepTargetOverride = -1f;
+            }
+            PawnRuntime runtime = GetRuntime(pawn);
+            runtime.sleepState = SleepQoLState.Idle;
+            runtime.sleepWindowKey = 0;
+            runtime.cachedRequiredTick = -1;
+            runtime.cachedGuidanceTick = -1;
+        }
+
+        public static bool HasSmartOverride(Pawn pawn)
+        {
+            PawnSleepQoLRecord record = GetRecord(pawn, false);
+            return record != null && record.smartOverride >= 0;
+        }
+
+        public static void ResetSmartToGlobal(Pawn pawn)
+        {
+            if (!IsEligiblePawn(pawn))
+            {
+                return;
+            }
+            PawnSleepQoLRecord record = GetRecord(pawn, false);
+            if (record != null)
+            {
+                record.smartOverride = -1;
+            }
+            PawnRuntime runtime = GetRuntime(pawn);
+            runtime.sleepState = SleepQoLState.Idle;
+            runtime.sleepWindowKey = 0;
+            runtime.cachedRequiredTick = -1;
+            runtime.cachedGuidanceTick = -1;
         }
 
         public static void ToggleSmartSchedule(Pawn pawn)

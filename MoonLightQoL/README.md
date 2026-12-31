@@ -3,7 +3,7 @@
 RimWorld 1.7 轻量功能增强模组，提供默认方案重新生成、储物筛选初始化、功能开关与创意工坊发布工作台、Windows 原生系统通知，以及面向常用模组的可选适配面板。面板采用仿桌面窗口设计，内置 **Material Design 3** 与 **Windows 10 Dark** 双风格无缝切换。
 
 - Package ID：`yintx.deepseek.moonlightqol`
-- 版本：`0.7.19`
+- 版本：`0.7.20`
 - 支持版本：RimWorld `1.7`（`net10.0` / `Harmony 2.4.3`）
 - 唯一硬依赖：Harmony（`brrainz.harmony`，Workshop `2009463077`）
 - 语言：简体中文 / English
@@ -31,10 +31,10 @@ RimWorld 1.7 轻量功能增强模组，提供默认方案重新生成、储物�
 - **Mod 上传优化**：
   - 强制显示「上传 / 更新到创意工坊」入口；
   - 跳过上传确认等待倒计时（仅作用于 `Dialog_ConfirmModUpload`，不影响删档等其他危险确认框）；
-  - 统一的「创意工坊发布工作台」（`Dialog_WorkshopWorkbench`，基于 `UiDialogBase`）：16:9 预览图、无千分位可复制 `PublishedFileId`、中英文多行更新日志（支持草稿记忆）、可选同步 `About.xml` 简介（实时显示 `cur / 8000` 校验，可临时微调不改动本地文件）、高级发布选项回写与联动、分阶段上传进度条与失败返回编辑。
+  - 统一的「创意工坊发布工作台」（`Dialog_WorkshopWorkbench`，基于 `UiDialogBase`）：仅接管已有工坊条目更新（首次创建走原版流程）；16:9 预览图、无千分位可复制 `PublishedFileId`、中英文多行更新日志（支持草稿记忆）、可选同步 `About.xml` 简介（按 UTF-8 字节含结束符实时校验 8,000 字节上限，可临时微调不改动本地文件）、高级发布选项回写与联动、分阶段上传进度条与失败返回编辑。
 
 ### 4. 系统通知（进程内原生 WinRT Toast）
-- 通过 `combase.dll` 原生 WinRT COM 直接推送至 Windows 通知中心，**无需额外 `.exe` 或 SDK DLL**（非 Windows 平台安全静默跳过）。
+- 通过 `combase.dll` 原生 WinRT COM 直接推送至 Windows 通知中心，**无需额外 `.exe` 或 SDK DLL**（非 Windows 平台安全静默跳过；Windows 上会按 AUMID 规范创建或校验开始菜单快捷方式以启用通知标识）。
 - 支持仅后台失焦推送、按信件 / 消息类型筛选、信件锚点合并伴随消息（`0 / 1 / 2 / 5` 秒）、200ms 短时去重、仅重大威胁发声。
 - 自动剥离富文本标签、压缩空行、去除重复首行，并严格按 UTF-8 字节截断至 `<= 4200` 字节；含测试通知与恢复默认。
 

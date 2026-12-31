@@ -55,7 +55,6 @@ namespace MoonLightQoL.UI
         private Vector2 nboCategoryScrollPosition;
         private Vector2 nboDetailScrollPosition;
         private bool nboHealthStatsExpanded;
-        private int nboHealthStatsCacheFrame = -1;
         private string nboHealthStatsCachedText = "—";
         private readonly UiSubPageHost nboSubPageHost = new UiSubPageHost(78160);
         private readonly UiSubPageHost nboDetailSubPageHost = new UiSubPageHost(78170);
@@ -159,9 +158,9 @@ namespace MoonLightQoL.UI
                 rect,
                 BuildNboCategoryLabels(),
                 nboCategoryIndex,
-                78125,
-                ref nboCategoryScrollPosition,
                 78120,
+                ref nboCategoryScrollPosition,
+                78115,
                 40f,
                 4f,
                 8f,
@@ -188,7 +187,7 @@ namespace MoonLightQoL.UI
                 BuildNboCategoryLabels(),
                 nboCategoryIndex,
                 columns,
-                78140,
+                78220,
                 32f,
                 8f,
                 BuildNboCategoryTooltips());
@@ -547,7 +546,7 @@ namespace MoonLightQoL.UI
 
         private float MeasureNboHealthStatsContentHeight(float width)
         {
-            if (!nboHealthStatsExpanded && nboHealthStatsCacheFrame < 0)
+            if (!nboHealthStatsExpanded)
             {
                 return 34f;
             }
@@ -605,14 +604,16 @@ namespace MoonLightQoL.UI
             UiTooltip.Register(rect, tip);
         }
 
+        private float nboHealthStatsLastRefreshUnscaled = -10f;
+
         private string GetNboHealthStatsReadOnlyText()
         {
-            int frame = Time.frameCount;
-            if (nboHealthStatsCacheFrame == frame)
+            float now = Time.unscaledTime;
+            if (nboHealthStatsCachedText != null && now - nboHealthStatsLastRefreshUnscaled < 0.5f)
             {
                 return nboHealthStatsCachedText;
             }
-            nboHealthStatsCacheFrame = frame;
+            nboHealthStatsLastRefreshUnscaled = now;
             nboHealthStatsCachedText = BuildNboHealthStatsReadOnlyText();
             return nboHealthStatsCachedText;
         }
@@ -784,7 +785,7 @@ namespace MoonLightQoL.UI
                 {
                     continue;
                 }
-                bool enabled = NeedOverflowBridge.IsDisablingEnabled(i);
+                bool wasEnabled = NeedOverflowBridge.IsDisablingEnabled(i);
                 float toggleRowHeight = MeasureNboDisablingToggleHeight(i, width, out float labelWidth);
                 Rect row = new Rect(x, y, width, toggleRowHeight);
                 UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
@@ -793,21 +794,23 @@ namespace MoonLightQoL.UI
                 float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
                 string label = "MLQ.NboDisablingRow".Translate(NeedOverflowBridge.GetDisablingTypeName(i));
                 float labelHeight = CalcWrappedHeight(label, labelWidth);
-                DrawWrappedText(new Rect(innerX, row.y + 7f + (30f - labelHeight) * 0.5f, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
+                float labelY = labelHeight <= 30f
+                    ? row.y + 7f + (30f - labelHeight) * 0.5f
+                    : row.y + 7f;
+                DrawWrappedText(new Rect(innerX, labelY, labelWidth, labelHeight), label, UiTheme.OnSurface, GameFont.Small);
                 bool newEnabled = UiWidgets.ToggleSwitch(
                     new Rect(row.xMax - 12f - toggleWidth, row.y + 7f, toggleWidth, 30f),
-                    enabled,
+                    wasEnabled,
                     781400 + i * 8,
                     UiTheme.SurfaceContainerHigh,
                     "MLQ.ToggleOn".Translate(),
                     "MLQ.ToggleOff".Translate());
                 string text = NeedOverflowBridge.GetDisablingText(i);
-                if (newEnabled != enabled)
+                if (newEnabled != wasEnabled)
                 {
                     NeedOverflowBridge.SetDisabling(i, newEnabled, text);
-                    enabled = newEnabled;
                 }
-                if (enabled)
+                if (wasEnabled)
                 {
                     Rect fieldRect = new Rect(innerX, row.y + toggleRowHeight + 8f, innerWidth, 32f);
                     string newText = UiWidgets.TextField(fieldRect, text ?? string.Empty, 782701 + i * 8, true, "MLQ.NboDisablingHint".Translate());
@@ -816,7 +819,7 @@ namespace MoonLightQoL.UI
                         NeedOverflowBridge.SetDisabling(i, true, newText);
                     }
                 }
-                float blockHeight = toggleRowHeight + (enabled ? 8f + 32f : 0f);
+                float blockHeight = toggleRowHeight + (wasEnabled ? 8f + 32f : 0f);
                 RegisterNboRowTip(new Rect(row.x, row.y, row.width, blockHeight), "MLQ.NboCatDisablingDesc".Translate() + "\n" + "MLQ.NboDisablingHint".Translate());
                 y += blockHeight + NboRowGap;
             }
