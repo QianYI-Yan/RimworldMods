@@ -62,13 +62,13 @@ namespace YourMod.UiKit.Core
                 direction = selectedIndex > displayedIndex ? 1f : -1f;
                 displayedIndex = selectedIndex;
                 fadingOut = false;
-                transition = 0.25f;
-                UiAnim.SetFloat(animId + 1, 0.25f);
+                transition = 0.05f;
+                UiAnim.SetFloat(animId + 1, 0.05f);
                 return;
             }
             if (transition < 0.999f)
             {
-                transition = UiAnim.Float(animId + 1, 1f, 26f);
+                transition = UiAnim.Float(animId + 1, 1f, 20f);
                 if (canMutateTopology && transition >= 0.999f)
                 {
                     transition = 1f;

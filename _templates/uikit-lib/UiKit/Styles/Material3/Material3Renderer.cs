@@ -488,7 +488,7 @@ namespace YourMod.UiKit.Styles.Material3
             int count = Mathf.Max(2, segmentCount);
             float centerY = rect.y + rect.height / 2f;
             float padX = 10f;
-            var trackRect = new Rect(rect.x + padX, centerY - 1f, Mathf.Max(1f, rect.width - padX * 2f), 2f);
+            var trackRect = new Rect(rect.x + padX, centerY - 3f, Mathf.Max(1f, rect.width - padX * 2f), 6f);
             float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
 
             // 交互：点击轨道任意位置吸附到最近档位（含拖动跟随）
@@ -540,13 +540,14 @@ namespace YourMod.UiKit.Styles.Material3
             }
             for (int i = 0; i < count; i++)
             {
-                var dot = new Rect(trackRect.x + step * i - 5f, centerY - 5f, 10f, 10f);
-                UiDrawPrimitives.DrawRoundedRect(dot, T.SurfaceContainerHighest, dot.width * 0.5f);
+                float dotX = trackRect.x + step * i;
+                var dot = new Rect(dotX - 2f, centerY - 2f, 4f, 4f);
+                Color dotColor = i <= animated + 0.01f ? T.OnPrimary : T.OnSurfaceVariant;
+                dotColor.a *= 0.65f;
+                UiDrawPrimitives.DrawRoundedRect(dot, dotColor, 2f);
             }
-            var selectedDot = new Rect(trackRect.x + step * animated - 5f, centerY - 5f, 10f, 10f);
-            UiDrawPrimitives.DrawRoundedRect(selectedDot, T.Primary, selectedDot.width * 0.5f);
-            Rect selectedInner = selectedDot.ContractedBy(2f);
-            UiDrawPrimitives.DrawRoundedRect(selectedInner, T.Surface, selectedInner.width * 0.5f);
+            var selectedHandle = new Rect(trackRect.x + step * animated - 2f, centerY - 11f, 4f, 22f);
+            UiDrawPrimitives.DrawRoundedRect(selectedHandle, T.Primary, 2f);
             return value;
         }
 

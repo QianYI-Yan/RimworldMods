@@ -31,6 +31,10 @@ namespace YourMod.UiKit.Core
         private readonly List<UiMenuItem> items;
         private readonly float menuWidth;
         private readonly Vector2 anchorUiPosition;
+        private readonly Rect anchorRect;
+        private readonly bool useAnchorRect;
+        private bool dragSelectActive;
+        private bool dragHasEnteredMenu;
         private readonly int animId;
         private readonly List<Rect> itemRects = new List<Rect>();
         private static int nextScrollbarId = 4200000;
@@ -42,6 +46,14 @@ namespace YourMod.UiKit.Core
         private bool closing;
         private bool completed;
         private bool selectedInvoked;
+
+        public UiMenuWindow(IList<UiMenuItem> items, Rect anchorRect, float width = 252f, bool startDragSelect = false)
+            : this(items, new Vector2(anchorRect.x, anchorRect.y), width)
+        {
+            this.anchorRect = anchorRect;
+            useAnchorRect = true;
+            dragSelectActive = startDragSelect;
+        }
 
         public UiMenuWindow(IList<UiMenuItem> items, Vector2 anchorUiPosition, float width = 252f)
         {
@@ -94,8 +106,27 @@ namespace YourMod.UiKit.Core
         protected override void SetInitialSizeAndPosition()
         {
             Vector2 size = InitialSize;
-            float x = anchorUiPosition.x;
-            float y = anchorUiPosition.y;
+            float x;
+            float y;
+            if (useAnchorRect)
+            {
+                x = anchorRect.x;
+                // 优先弹出在触发按钮正上方（不遮挡按钮本身），上方空间不足时退回按钮正下方。
+                float aboveY = anchorRect.y - size.y - 4f;
+                if (aboveY >= 4f)
+                {
+                    y = aboveY;
+                }
+                else
+                {
+                    y = anchorRect.yMax + 4f;
+                }
+            }
+            else
+            {
+                x = anchorUiPosition.x;
+                y = anchorUiPosition.y;
+            }
             if (x + size.x > Verse.UI.screenWidth - 4f)
             {
                 x = Verse.UI.screenWidth - size.x - 4f;
@@ -217,6 +248,22 @@ namespace YourMod.UiKit.Core
             float hover = UiAnim.State(animId + 2 + index * 2, hovered, 24f);
             float pressed = UiAnim.State(animId + 3 + index * 2, hovered && Input.GetMouseButton(0), 32f);
             UiMenuVisuals.DrawMenuItem(itemRect, item, hover, pressed);
+            if (dragSelectActive && !closing)
+            {
+                if (hovered)
+                {
+                    dragHasEnteredMenu = true;
+                }
+                if (Event.current != null && (Event.current.type == EventType.MouseUp || !Input.GetMouseButton(0)))
+                {
+                    dragSelectActive = false;
+                    if (dragHasEnteredMenu && hovered)
+                    {
+                        Choose(item);
+                        return true;
+                    }
+                }
+            }
             if (hovered && Widgets.ButtonInvisible(itemRect))
             {
                 Choose(item);

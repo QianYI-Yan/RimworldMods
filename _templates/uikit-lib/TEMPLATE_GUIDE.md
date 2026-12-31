@@ -1,6 +1,6 @@
 # UiKit 多风格 UI 控件库模板（Material Design 3 / Windows 10 Dark）
 
-零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.21`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
+零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.22`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
 
 ## 零业务依赖规范
 
