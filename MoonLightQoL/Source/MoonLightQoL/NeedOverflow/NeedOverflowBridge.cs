@@ -486,12 +486,28 @@ namespace MoonLightQoL.NeedOverflow
             }
         }
 
+        private static readonly Dictionary<Type, string> needDisplayNameCache = new Dictionary<Type, string>();
+
         public static string GetNeedDisplayName(Type type)
         {
             if (type == null)
             {
                 return string.Empty;
             }
+            if (needDisplayNameCache.TryGetValue(type, out string cached))
+            {
+                return cached;
+            }
+            string resolved = ResolveNeedDisplayName(type);
+            if (!string.IsNullOrEmpty(resolved))
+            {
+                needDisplayNameCache[type] = resolved;
+            }
+            return resolved;
+        }
+
+        private static string ResolveNeedDisplayName(Type type)
+        {
             try
             {
                 if (needDefByTypeProperty?.GetValue(null) is IDictionary map && map[type] is NeedDef[] defs && defs.Length > 0)
@@ -499,16 +515,67 @@ namespace MoonLightQoL.NeedOverflow
                     NeedDef def = defs[0];
                     if (def != null && !string.IsNullOrEmpty(def.label))
                     {
-                        return def.label.CapitalizeFirst();
+                        return def.LabelCap;
                     }
                 }
             }
             catch (Exception)
             {
-                // fall through to CLR name
+                // fall through to DefDatabase lookup
+            }
+            try
+            {
+                List<NeedDef> allDefs = DefDatabase<NeedDef>.AllDefsListForReading;
+                if (allDefs != null)
+                {
+                    for (int i = 0; i < allDefs.Count; i++)
+                    {
+                        NeedDef def = allDefs[i];
+                        if (def != null && def.needClass == type && !string.IsNullOrEmpty(def.label))
+                        {
+                            return def.LabelCap;
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // fall through
+            }
+            if (type.Name == "Need_Chemical" || type.Name == "Need_Chemical_Any")
+            {
+                return "MLQ.NboNeedChemical".Translate();
+            }
+            if (type.Name == "Need")
+            {
+                return "MLQ.NboNeedOther".Translate();
             }
             string name = type.Name;
             return name.StartsWith("Need_", StringComparison.Ordinal) ? name.Substring(5) : name;
+        }
+
+        public static float GetDefaultFoodStat(int index)
+        {
+            EnsureLoaded();
+            if (foodDfltStatsField?.GetValue(null) is float[] dflt && index >= 0 && index < dflt.Length)
+            {
+                return dflt[index];
+            }
+            return index == 2 || index == 3 ? 1f : 0f;
+        }
+
+        public static float? GetDefaultDrainStat(int slot, int statIndex)
+        {
+            EnsureLoaded();
+            if (slot < 0 || slot >= drainDfltStatsFields.Length || drainDfltStatsFields[slot] == null)
+            {
+                return null;
+            }
+            if (drainDfltStatsFields[slot].GetValue(null) is float[] dflt && statIndex >= 0 && statIndex < dflt.Length)
+            {
+                return dflt[statIndex];
+            }
+            return null;
         }
 
         public static float GetOverflowRaw(Type type)

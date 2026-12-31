@@ -422,4 +422,9 @@
   <MLQ.NboDisablingTypeApparel>Apparel</MLQ.NboDisablingTypeApparel>
   <MLQ.NboDisablingTypeHediff>Hediff</MLQ.NboDisablingTypeHediff>
   <MLQ.NboDisablingTypeGene>Gene</MLQ.NboDisablingTypeGene>
+  <MLQ.SliderResetDefaultTip>Reset to default</MLQ.SliderResetDefaultTip>
+  <MLQ.NboCatScope>Scope &amp; Disabling</MLQ.NboCatScope>
+  <MLQ.NboCatScopeDesc>Choose which pawn groups may overflow needs and manually disable by race, apparel, hediff, or gene.</MLQ.NboCatScopeDesc>
+  <MLQ.NboNeedChemical>Chemical</MLQ.NboNeedChemical>
+  <MLQ.NboNeedOther>Other need</MLQ.NboNeedOther>
 </LanguageData>

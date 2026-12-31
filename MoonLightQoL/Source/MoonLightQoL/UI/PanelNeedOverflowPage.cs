@@ -20,10 +20,9 @@ namespace MoonLightQoL.UI
         private static readonly string[] NboCategoryKeys =
         {
             "MLQ.NboCatOverflow",
-            "MLQ.NboCatFood",
             "MLQ.NboCatRate",
-            "MLQ.NboCatMembership",
-            "MLQ.NboCatDisabling"
+            "MLQ.NboCatFood",
+            "MLQ.NboCatScope"
         };
 
         private static readonly string[] NboMembershipLabelKeys =
@@ -246,15 +245,6 @@ namespace MoonLightQoL.UI
                     }
                 case 1:
                     {
-                        for (int i = 0; i < NeedOverflowBridge.FoodStatCount; i++)
-                        {
-                            y += MeasureNboFoodStatRow(i, width) + NboRowGap;
-                        }
-                        y += MeasureHealthStatsReadOnly(width) + NboRowGap;
-                        break;
-                    }
-                case 2:
-                    {
                         for (int slot = 0; slot < NeedOverflowBridge.DrainSlotCount; slot++)
                         {
                             if (!NeedOverflowBridge.IsDrainSlotAvailable(slot))
@@ -272,14 +262,19 @@ namespace MoonLightQoL.UI
                         }
                         break;
                     }
+                case 2:
+                    {
+                        for (int i = 0; i < NeedOverflowBridge.FoodStatCount; i++)
+                        {
+                            y += MeasureNboFoodStatRow(i, width) + NboRowGap;
+                        }
+                        y += MeasureHealthStatsReadOnly(width) + NboRowGap;
+                        break;
+                    }
                 case 3:
                     {
                         UpdateNboMembershipFlow(width);
-                        y += nboMembershipFlowHeight + NboRowGap;
-                        break;
-                    }
-                case 4:
-                    {
+                        y += nboMembershipFlowHeight + NboRowGap + 12f;
                         for (int i = 0; i < NeedOverflowBridge.DisablingTypeCount; i++)
                         {
                             if (!IsNboDisablingTypeVisible(i))
@@ -300,10 +295,9 @@ namespace MoonLightQoL.UI
             switch (category)
             {
                 case 0: descKey = "MLQ.NboCatOverflowDesc"; break;
-                case 1: descKey = "MLQ.NboCatFoodDesc"; break;
-                case 2: descKey = "MLQ.NboCatRateDesc"; break;
-                case 3: descKey = "MLQ.NboCatMembershipDesc"; break;
-                default: descKey = "MLQ.NboCatDisablingDesc"; break;
+                case 1: descKey = "MLQ.NboCatRateDesc"; break;
+                case 2: descKey = "MLQ.NboCatFoodDesc"; break;
+                default: descKey = "MLQ.NboCatScopeDesc"; break;
             }
             return 28f + UiText.CalcCaptionHeight(descKey.Translate(), width) + NboSectionHeaderGap;
         }
@@ -321,20 +315,16 @@ namespace MoonLightQoL.UI
                     descKey = "MLQ.NboCatOverflowDesc";
                     break;
                 case 1:
-                    titleKey = "MLQ.NboCatFood";
-                    descKey = "MLQ.NboCatFoodDesc";
-                    break;
-                case 2:
                     titleKey = "MLQ.NboCatRate";
                     descKey = "MLQ.NboCatRateDesc";
                     break;
-                case 3:
-                    titleKey = "MLQ.NboCatMembership";
-                    descKey = "MLQ.NboCatMembershipDesc";
+                case 2:
+                    titleKey = "MLQ.NboCatFood";
+                    descKey = "MLQ.NboCatFoodDesc";
                     break;
                 default:
-                    titleKey = "MLQ.NboCatDisabling";
-                    descKey = "MLQ.NboCatDisablingDesc";
+                    titleKey = "MLQ.NboCatScope";
+                    descKey = "MLQ.NboCatScopeDesc";
                     break;
             }
             UiText.DrawSectionTitle(new Rect(content.x, y, width, 26f), titleKey.Translate());
@@ -351,15 +341,14 @@ namespace MoonLightQoL.UI
                     DrawNboOverflowCategory(content.x, ref y, width);
                     break;
                 case 1:
-                    DrawNboFoodCategory(content.x, ref y, width);
-                    break;
-                case 2:
                     DrawNboRateCategory(content.x, ref y, width);
                     break;
-                case 3:
-                    DrawNboMembershipCategory(content.x, ref y, width);
+                case 2:
+                    DrawNboFoodCategory(content.x, ref y, width);
                     break;
                 default:
+                    DrawNboMembershipCategory(content.x, ref y, width);
+                    y += 12f;
                     DrawNboDisablingCategory(content.x, ref y, width);
                     break;
             }
@@ -395,7 +384,10 @@ namespace MoonLightQoL.UI
                     ParseNboOverflowLogPosition,
                     0f,
                     "MLQ.ToggleOn".Translate(),
-                    "MLQ.ToggleOff".Translate());
+                    "MLQ.ToggleOff".Translate(),
+                    0f,
+                    OverflowLevelToLogPos(1f),
+                    "MLQ.SliderResetDefaultTip".Translate());
                 if (enabled != oldEnabled)
                 {
                     float newLevel = OverflowPosToLevel(pos);
@@ -469,6 +461,7 @@ namespace MoonLightQoL.UI
                 if (i == 0)
                 {
                     float pos = FoodBonusValueToLogPos(raw);
+                    float dfltPos = FoodBonusValueToLogPos(NeedOverflowBridge.GetDefaultFoodStat(i));
                     float newPos = UiSettingsRows.DrawSliderRow(
                         rowLinear,
                         label,
@@ -480,7 +473,10 @@ namespace MoonLightQoL.UI
                         786230 + i * 4,
                         FormatNboFoodBonusPercent,
                         ParseNboFoodBonusLogPosition,
-                        0f);
+                        0f,
+                        UiSettingsRows.SliderHeight,
+                        dfltPos,
+                        "MLQ.SliderResetDefaultTip".Translate());
                     if (Mathf.Abs(newPos - pos) > 0.0001f)
                     {
                         NeedOverflowBridge.SetFoodStat(i, FoodBonusPosToValue(newPos));
@@ -489,6 +485,7 @@ namespace MoonLightQoL.UI
                 else if (i == 4)
                 {
                     float pos = FoodHediffValueToLogPos(raw);
+                    float dfltPos = FoodHediffValueToLogPos(NeedOverflowBridge.GetDefaultFoodStat(i));
                     float newPos = UiSettingsRows.DrawSliderRow(
                         rowLinear,
                         label,
@@ -500,7 +497,10 @@ namespace MoonLightQoL.UI
                         786230 + i * 4,
                         FormatNboFoodHediffPercent,
                         ParseNboFoodHediffLogPosition,
-                        0f);
+                        0f,
+                        UiSettingsRows.SliderHeight,
+                        dfltPos,
+                        "MLQ.SliderResetDefaultTip".Translate());
                     if (Mathf.Abs(newPos - pos) > 0.0001f)
                     {
                         NeedOverflowBridge.SetFoodStat(i, FoodHediffPosToValue(newPos));
@@ -509,6 +509,7 @@ namespace MoonLightQoL.UI
                 else
                 {
                     float value = Mathf.Clamp01(raw);
+                    float dfltVal = Mathf.Clamp01(NeedOverflowBridge.GetDefaultFoodStat(i));
                     float newValue = UiSettingsRows.DrawSliderRow(
                         rowLinear,
                         label,
@@ -520,7 +521,10 @@ namespace MoonLightQoL.UI
                         786230 + i * 4,
                         FormatNboLinearPercent,
                         ParseNboLinearPercent,
-                        0f);
+                        0f,
+                        UiSettingsRows.SliderHeight,
+                        dfltVal,
+                        "MLQ.SliderResetDefaultTip".Translate());
                     if (Mathf.Abs(newValue - value) > 0.0001f)
                     {
                         NeedOverflowBridge.SetFoodStat(i, RoundLevel(newValue));

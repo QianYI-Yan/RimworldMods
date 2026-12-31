@@ -162,7 +162,9 @@ namespace MoonLightQoL.UiKit.Core
             float step = 0f,
             string onLabel = null,
             string offLabel = null,
-            float toggleReserve = 0f)
+            float toggleReserve = 0f,
+            float? defaultValue = null,
+            string resetTooltip = null)
         {
             UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             float innerWidth = InnerWidth(row.width);
@@ -180,7 +182,7 @@ namespace MoonLightQoL.UiKit.Core
             {
                 y += ToggleSliderGap;
                 Rect sliderRect = new Rect(row.x + PadX, y, innerWidth, SliderHeight);
-                sliderValue = UiWidgets.SliderWithInput(sliderRect, sliderValue, min, max, sliderId, fieldId, formatter, parser, step);
+                sliderValue = UiWidgets.SliderWithInput(sliderRect, sliderValue, min, max, sliderId, fieldId, formatter, parser, step, defaultValue, resetTooltip);
                 y += SliderHeight + DescriptionGap;
             }
             else
@@ -211,7 +213,9 @@ namespace MoonLightQoL.UiKit.Core
             UiSliderValueFormatter formatter = null,
             UiSliderValueParser parser = null,
             float step = 0f,
-            float controlHeight = SliderHeight)
+            float controlHeight = SliderHeight,
+            float? defaultValue = null,
+            string resetTooltip = null)
         {
             UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             float innerWidth = InnerWidth(row.width);
@@ -230,7 +234,9 @@ namespace MoonLightQoL.UiKit.Core
                 fieldId,
                 formatter,
                 parser,
-                step);
+                step,
+                defaultValue,
+                resetTooltip);
             float descHeight = MeasureDescription(description, innerWidth);
             DrawDescription(row, row.x + PadX, innerWidth, sliderY + controlHeight + DescriptionGap, description, descHeight);
             return newValue;

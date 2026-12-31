@@ -125,7 +125,8 @@ namespace MoonLightQoL.UI
                                         0.05f,
                                         true,
                                         78420,
-                                        out newSlider);
+                                        out newSlider,
+                                        1f);
                                     break;
                                 }
                             case QolRowHysteresis:
@@ -140,7 +141,8 @@ namespace MoonLightQoL.UI
                                     0.01f,
                                     true,
                                     78430,
-                                    out newSlider);
+                                    out newSlider,
+                                    0.15f);
                                 break;
                             case QolRowShowGizmo:
                                 changedToggle = true;
@@ -174,7 +176,8 @@ namespace MoonLightQoL.UI
                                     0.5f,
                                     false,
                                     78460,
-                                    out newSlider);
+                                    out newSlider,
+                                    0f);
                                 break;
                             case QolRowNote:
                                 DrawQolNoteContent(local, "MLQ.NboQolGizmoNote");
@@ -368,7 +371,8 @@ namespace MoonLightQoL.UI
             float step,
             bool percentDisplay,
             int controlId,
-            out float newValueOut)
+            out float newValueOut,
+            float? defaultValue = null)
         {
             UiWidgets.DrawSurfaceTile(row, UiTheme.SurfaceContainerHigh);
             float innerX = row.x + QolRowPadX;
@@ -390,7 +394,9 @@ namespace MoonLightQoL.UI
                 785000 + controlId,
                 percentDisplay ? FormatQolPercentInput : FormatQolHoursInput,
                 percentDisplay ? ParseQolPercentInput : ParseQolHoursInput,
-                step);
+                step,
+                defaultValue,
+                "MLQ.SliderResetDefaultTip".Translate());
             string desc = descKey.Translate();
             float descHeight = UiText.CalcCaptionHeight(desc, innerWidth);
             UiText.DrawWrappedCaption(new Rect(innerX, sliderY + 28f + 6f, innerWidth, descHeight), desc);

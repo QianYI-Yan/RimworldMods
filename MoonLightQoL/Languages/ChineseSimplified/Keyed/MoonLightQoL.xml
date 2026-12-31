@@ -422,4 +422,9 @@
   <MLQ.NboDisablingTypeApparel>服装</MLQ.NboDisablingTypeApparel>
   <MLQ.NboDisablingTypeHediff>健康状况</MLQ.NboDisablingTypeHediff>
   <MLQ.NboDisablingTypeGene>基因</MLQ.NboDisablingTypeGene>
+  <MLQ.SliderResetDefaultTip>重置为默认值</MLQ.SliderResetDefaultTip>
+  <MLQ.NboCatScope>适用范围与禁用</MLQ.NboCatScope>
+  <MLQ.NboCatScopeDesc>设置哪些成员类型允许需求溢出，并按种族、服装、健康状况或基因手动禁用。</MLQ.NboCatScopeDesc>
+  <MLQ.NboNeedChemical>成瘾品</MLQ.NboNeedChemical>
+  <MLQ.NboNeedOther>其他需求</MLQ.NboNeedOther>
 </LanguageData>

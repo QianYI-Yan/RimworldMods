@@ -13,22 +13,22 @@ namespace MoonLightQoL.UiKit.Styles.Material3
     {
         // ── MD3 默认色板 ──────────────────────────────────────
         // M3 Dark Theme：Primary 采用 Tone 80 柔和去饱和浅蓝（配 Tone 20 深色 OnPrimary），避免高饱和刺眼。
-        public static readonly Color DefaultPrimary = new Color32(156, 202, 255, 255);       // #9CCAFF tone 80
-        public static readonly Color DefaultOnPrimary = new Color32(0, 50, 88, 255);          // #003258 tone 20
-        public static readonly Color DefaultPrimaryContainer = new Color32(0, 74, 110, 255);
-        public static readonly Color DefaultOnPrimaryContainer = new Color32(205, 238, 255, 255);
-        public static readonly Color DefaultSecondaryContainer = new Color32(38, 72, 92, 255);
-        public static readonly Color DefaultOnSecondaryContainer = new Color32(190, 232, 245, 255);
-        public static readonly Color DefaultSurface = new Color32(22, 24, 33, 255);
-        public static readonly Color DefaultSurfaceContainerLowest = new Color32(14, 16, 23, 255);
-        public static readonly Color DefaultSurfaceContainerLow = new Color32(25, 27, 38, 255);
-        public static readonly Color DefaultSurfaceContainer = new Color32(30, 33, 45, 255);
-        public static readonly Color DefaultSurfaceContainerHigh = new Color32(38, 42, 58, 255);
-        public static readonly Color DefaultSurfaceContainerHighest = new Color32(47, 52, 72, 255);
-        public static readonly Color DefaultOnSurface = new Color32(230, 230, 236, 255);
-        public static readonly Color DefaultOnSurfaceVariant = new Color32(154, 155, 166, 255);
-        public static readonly Color DefaultOutline = new Color32(99, 102, 118, 255);
-        public static readonly Color DefaultOutlineVariant = new Color32(58, 62, 78, 255);
+        public static readonly Color DefaultPrimary = new Color32(168, 199, 250, 255);       // #A8C7FA MD3 Dark tone 80
+        public static readonly Color DefaultOnPrimary = new Color32(6, 46, 111, 255);          // #062E6F MD3 Dark tone 20
+        public static readonly Color DefaultPrimaryContainer = new Color32(40, 71, 119, 255);  // #284777
+        public static readonly Color DefaultOnPrimaryContainer = new Color32(214, 227, 255, 255); // #D6E3FF
+        public static readonly Color DefaultSecondaryContainer = new Color32(40, 71, 119, 255);
+        public static readonly Color DefaultOnSecondaryContainer = new Color32(214, 227, 255, 255);
+        public static readonly Color DefaultSurface = new Color32(17, 19, 24, 255);            // #111318
+        public static readonly Color DefaultSurfaceContainerLowest = new Color32(12, 14, 18, 255); // #0C0E12
+        public static readonly Color DefaultSurfaceContainerLow = new Color32(22, 25, 32, 255); // #161920
+        public static readonly Color DefaultSurfaceContainer = new Color32(28, 32, 38, 255);   // #1C2026
+        public static readonly Color DefaultSurfaceContainerHigh = new Color32(39, 43, 51, 255); // #272B33
+        public static readonly Color DefaultSurfaceContainerHighest = new Color32(49, 54, 64, 255); // #313640
+        public static readonly Color DefaultOnSurface = new Color32(226, 226, 233, 255);       // #E2E2E9
+        public static readonly Color DefaultOnSurfaceVariant = new Color32(196, 198, 208, 255); // #C4C6D0
+        public static readonly Color DefaultOutline = new Color32(142, 145, 153, 255);         // #8E9199
+        public static readonly Color DefaultOutlineVariant = new Color32(68, 71, 78, 255);     // #44474E
         public static readonly Color DefaultDisabledText = new Color32(128, 128, 140, 255);
         public static readonly Color DefaultError = new Color32(196, 43, 28, 255);
         public static readonly Color DefaultOnError = new Color32(255, 255, 255, 255);
@@ -219,7 +219,7 @@ namespace MoonLightQoL.UiKit.Styles.Material3
                 WindowCornerRadius = 12f,
                 CardCornerRadius = 12f,
                 DialogCornerRadius = 28f,
-                InputCornerRadius = 4f,
+                InputCornerRadius = 10f,
                 ControlCornerRadius = 8f,
                 NavigationCornerRadius = 16f,
                 NavPillCornerRadius = 16f,

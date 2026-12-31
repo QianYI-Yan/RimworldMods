@@ -120,7 +120,7 @@ namespace MoonLightQoL.UI
         private void DrawNotificationsContent(Rect viewRect)
         {
             float contentWidth = Mathf.Max(160f, viewRect.width - ScrollbarReserve);
-            int columns = contentWidth >= NotificationsTwoColumnBreakpoint ? 2 : 1;
+            int columns = UiFlowLayout.ComputeResponsiveColumns(contentWidth, 420f, NotificationsCardGap, 1, 3);
             UiFlowLayout.ComputeColumns(contentWidth, columns, NotificationsCardGap, null, null, notificationsSlotWidths);
             float cardWidth = notificationsSlotWidths[0];
 

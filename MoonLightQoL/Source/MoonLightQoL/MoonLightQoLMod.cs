@@ -16,7 +16,7 @@ namespace MoonLightQoL
 {
     public class MoonLightQoLMod : Mod
     {
-        public const string PackageId = "yintx.deepseek.moonlightqol";
+        public const string PackageId = "yintx.moonlightqol";
 
         public static MoonLightQoLMod Instance;
         public static MoonLightQoLSettings Settings;
@@ -91,6 +91,11 @@ namespace MoonLightQoL
                 if (dialog != null)
                 {
                     Find.WindowStack.TryRemove(dialog, false);
+                }
+                Dialog_Options optionsDialog = Find.WindowStack?.WindowOfType<Dialog_Options>();
+                if (optionsDialog != null)
+                {
+                    Find.WindowStack.TryRemove(optionsDialog, false);
                 }
                 OpenPanel();
             }

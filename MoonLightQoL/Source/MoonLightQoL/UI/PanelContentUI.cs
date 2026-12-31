@@ -65,7 +65,8 @@ namespace MoonLightQoL.UI
         private readonly float[] featuresSlotWidths = new float[4];
         private readonly UiFlowLayout notificationsFlow = new UiFlowLayout(6830, 15f);
         private readonly List<UiFlowItem> notificationsFlowItems = new List<UiFlowItem>(6);
-        private readonly float[] notificationsSlotWidths = new float[2];
+        private readonly float[] notificationsSlotWidths = new float[3];
+        private bool navScrubDragging;
         private readonly int[] lastMetricValues = new int[5];
         private bool metricValuesInitialized;
         private int lastActionSelectedCount = -1;
@@ -363,8 +364,9 @@ namespace MoonLightQoL.UI
         {
             int pageIndex = (int)page;
             bool isCurrent = currentPage == page;
+            bool isOver = Mouse.IsOver(itemRect);
             float active = UiAnim.State(1000 + pageIndex, isCurrent, 18f);
-            float hover = UiAnim.State(1010 + pageIndex, Mouse.IsOver(itemRect), 22f);
+            float hover = UiAnim.State(1010 + pageIndex, isOver, 22f);
 
             // 导航项视觉完全由风格渲染器绘制（MD3 胶囊指示器 / Win10 贴边 Accent 竖条）。
             UiWidgets.DrawNavItem(
@@ -378,16 +380,48 @@ namespace MoonLightQoL.UI
                 badge);
 
             UiTooltip.Register(itemRect, expandedLabelKey.Translate());
+
+            Event ev = Event.current;
+            if (ev != null)
+            {
+                if (ev.type == EventType.MouseDown && ev.button == 0 && isOver)
+                {
+                    navScrubDragging = true;
+                    SwitchPanelPage(page, pageIndex);
+                    ev.Use();
+                    return;
+                }
+                if (navScrubDragging)
+                {
+                    if (!Input.GetMouseButton(0) || ev.type == EventType.MouseUp)
+                    {
+                        navScrubDragging = false;
+                    }
+                    else if (isOver && currentPage != page)
+                    {
+                        SwitchPanelPage(page, pageIndex);
+                    }
+                }
+            }
             if (Widgets.ButtonInvisible(itemRect) && currentPage != page)
             {
-                if (currentPage == PanelPage.NeedOverflow)
-                {
-                    FlushNboQolSettings();
-                }
-                pageSlideDirection = pageIndex > (int)currentPage ? 1 : -1;
-                UiAnim.SetFloat(901, 0f);
-                currentPage = page;
+                SwitchPanelPage(page, pageIndex);
             }
+        }
+
+        private void SwitchPanelPage(PanelPage page, int pageIndex)
+        {
+            if (currentPage == page)
+            {
+                return;
+            }
+            if (currentPage == PanelPage.NeedOverflow)
+            {
+                FlushNboQolSettings();
+            }
+            pageSlideDirection = pageIndex > (int)currentPage ? 1 : -1;
+            UiAnim.SetFloat(901, 0.25f);
+            currentPage = page;
         }
 
         private void DrawPageTitleWithInfo(Rect titleRect, string titleKey, string detailTipKey)

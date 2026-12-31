@@ -294,17 +294,19 @@ namespace MoonLightQoL.YaOpt
             return true;
         }
 
-        private static bool TryGetPortablePrefix(Pawn pawn, IConstructible constructible, out ThingDef targetDef, out int missingCount, out int stockCount, ref bool __result)
+        private static bool TryGetPortablePrefix(Pawn pawn, IConstructible constructible, object[] __args, ref bool __result)
         {
-            targetDef = null;
-            missingCount = 0;
-            stockCount = 0;
             if (!GuardEnabled)
             {
                 return true;
             }
             if (scanDepth > 0 || !HasReliableReach(pawn, constructible as Thing))
             {
+                if (__args != null && __args.Length >= 5)
+                {
+                    __args[3] = null;
+                    __args[4] = 0;
+                }
                 __result = false;
                 return false;
             }
