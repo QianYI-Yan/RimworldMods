@@ -145,7 +145,17 @@ namespace MoonLightQoL.UiKit.Core
             if (defaultValue.HasValue && showReset)
             {
                 Rect resetRect = new Rect(inputRect.xMax + resetBtnGap, rect.center.y - resetBtnSize * 0.5f, resetBtnSize, resetBtnSize);
-                if (MiniButton(resetRect, "↺", GUI.enabled, sliderId + 9100))
+                bool resetHovered = GUI.enabled && Mouse.IsOver(resetRect);
+                float resetHoverT = UiAnim.State(sliderId + 9100, resetHovered, 24f);
+                if (resetHoverT > 0.01f)
+                {
+                    Color hoverBg = UiTheme.SurfaceContainerHighest;
+                    hoverBg.a *= resetHoverT;
+                    DrawRoundedRect(resetRect, hoverBg, resetBtnSize * 0.5f);
+                }
+                Color iconColor = Color.Lerp(UiTheme.OnSurfaceVariant, UiTheme.Primary, resetHoverT);
+                UiText.DrawLabel(resetRect, "↺", iconColor, TextAnchor.MiddleCenter, GameFont.Small);
+                if (GUI.enabled && Widgets.ButtonInvisible(resetRect))
                 {
                     value = defaultValue.Value;
                     state.Text = FormatSliderInputValue(value, formatter);

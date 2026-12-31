@@ -671,23 +671,19 @@ namespace MoonLightQoL.UI
                     innerCard.yMax - titleBar.yMax - bodyPadding * 2f);
                 if (body.width > 10f && body.height > 10f)
                 {
-                    // 窗口几何动画期间按稳定（最大）布局尺寸绘制内容并用动画窗口裁切，
-                    // 避免最大化 / 还原 / 展开过程中每帧按动画宽度重排导致文本高频闪烁。
-                    if (windowAnimating && TryGetStableContentLayout(body, out Rect stableLayoutSize))
+                    // 始终用 BeginGroup(body) 统一 DrawPanelContent 坐标原点为 (0,0)，
+                    // 避免最大化/还原动画起止瞬间坐标系在 (14,58) 与 (0,0) 之间跳变导致导航胶囊与指示条闪烁错位。
+                    Rect contentLayout = windowAnimating && TryGetStableContentLayout(body, out Rect stableLayoutSize)
+                        ? stableLayoutSize
+                        : new Rect(0f, 0f, body.width, body.height);
+                    GUI.BeginGroup(body);
+                    try
                     {
-                        GUI.BeginGroup(body);
-                        try
-                        {
-                            DrawPanelContent(stableLayoutSize);
-                        }
-                        finally
-                        {
-                            GUI.EndGroup();
-                        }
+                        DrawPanelContent(contentLayout);
                     }
-                    else
+                    finally
                     {
-                        DrawPanelContent(body);
+                        GUI.EndGroup();
                     }
                 }
             }

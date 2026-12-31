@@ -295,9 +295,9 @@ namespace MoonLightQoL.UI
                 currentY += itemHeight + 6f;
             }
 
-            float targetIndicatorY = itemRects[selectedIndex].y;
-            float navIndicatorY = UiAnim.Float(902, targetIndicatorY, 18f);
-            Rect indicatorItemRect = new Rect(rect.x + itemInset, navIndicatorY, itemWidth, itemHeight);
+            float targetIndicatorOffsetY = itemRects[selectedIndex].y - rect.y;
+            float navIndicatorOffsetY = UiAnim.Float(902, targetIndicatorOffsetY, 18f);
+            Rect indicatorItemRect = new Rect(rect.x + itemInset, rect.y + navIndicatorOffsetY, itemWidth, itemHeight);
             // 选中指示器由渲染器统一绘制（支持跨导航项垂直平滑滑动）。
             UiWidgets.DrawNavIndicator(rect, indicatorItemRect, t, 1f);
 

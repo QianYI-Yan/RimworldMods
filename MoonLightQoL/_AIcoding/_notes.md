@@ -8,7 +8,7 @@
 | --- | --- |
 | 目录 | `MoonLightQoL/` |
 | Package ID | `yintx.moonlightqol` |
-| 当前版本 | `0.7.22`（`AssemblyVersion 0.7.22.0`） |
+| 当前版本 | `0.7.23`（`AssemblyVersion 0.7.23.0`） |
 | 目标环境 | RimWorld `1.7`（Waylith / `net10.0` / `Krafs.Rimworld.Ref 1.7.5041` / `Lib.Harmony 2.4.3`） |
 | 构建脚本 | `MoonLightQoL\build.bat`（设 `MLQ_NO_PAUSE=1` 无暂停部署至游戏 `Mods\MoonLightQoL`） |
 | 工程约束 | `MoonLightQoL.csproj` 设 `<EnableDefaultItems>false</EnableDefaultItems>`，增删 `.cs` 必须手动登记 `<Compile Include>` |
