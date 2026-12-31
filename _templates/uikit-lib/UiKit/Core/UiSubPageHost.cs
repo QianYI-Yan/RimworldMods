@@ -73,8 +73,9 @@ namespace YourMod.UiKit.Core
                     displayedIndex = pendingIndex >= 0 ? pendingIndex : displayedIndex;
                     pendingIndex = -1;
                     fadingOut = false;
-                    transition = 0f;
-                    UiAnim.SetFloat(animId + 1, 0f);
+                    // 避免切页结束同帧 Repaint 因帧幂等拿到 0 而出现整帧空白。
+                    transition = 0.08f;
+                    UiAnim.SetFloat(animId + 1, 0.08f);
                 }
                 return;
             }

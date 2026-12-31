@@ -1,6 +1,6 @@
 # UiKit 多风格 UI 控件库模板（Material Design 3 / Windows 10 Dark）
 
-零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.19`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
+零业务依赖的 RimWorld 模组自绘 UI 控件库，支持在 **Material Design 3** 与 **Windows 10 Dark（UWP / Fluent 1）** 两种结构级风格之间无缝切换。整套底盘已同步自参考实现 `0.7.20`，共 **24 个 `.cs` 文件**，包含主题 Token、双风格渲染器、控件 Facade、动画 / 流式推容、弹窗与菜单底盘、输入控件、子页宿主、Master-Detail 导航及窗口 / HUD 双通道 Tooltip。
 
 ## 零业务依赖规范
 
@@ -19,7 +19,7 @@ UiKit/
 │   ├── IUiStyleRenderer.cs        // 双风格渲染器接口
 │   ├── UiTheme.cs                 // 统一入口（CurrentStyle / Tokens / Renderer / 常用 Token 快捷属性）
 │   ├── UiDrawPrimitives.cs        // 圆角矩形、纹理缓存、描边、分割线、主题化滚动条、整数像素对齐等绘制原语
-│   ├── UiWidgets.cs               // 控件 Facade：按钮 / 复选框 / 开关 / 滑条 / 输入框 / 卡片 / ProgressBar / Badge
+│   ├── UiWidgets.cs               // 控件 Facade：按钮 / 开关 / 滑条 / 输入框 / 卡片 / ProgressBar / Badge
 │   ├── UiSliderWithInput.cs       // 滑条 + 固定宽度语义输入框（校验态、回车提交、退焦刷新）
 │   ├── UiText.cs                  // 3 级字号文本辅助（Medium / Small / Tiny）
 │   ├── UiAnim.cs                  // 动画状态机（Float / Bool / Color / Rect / State / Reveal，帧幂等进度）

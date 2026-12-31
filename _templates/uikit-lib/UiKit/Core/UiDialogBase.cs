@@ -162,10 +162,11 @@ namespace YourMod.UiKit.Core
                     DrawFooter(footerRect);
                 }
                 HandleEscapeKey();
-                UiTooltip.EndFrame(inRect, ownerId);
+                UiWidgets.FlushPendingFocusBlur();
             }
             finally
             {
+                UiTooltip.EndFrame(inRect, ownerId);
                 UiTheme.GlobalAlpha = previousGlobalAlpha;
             }
         }
@@ -183,6 +184,7 @@ namespace YourMod.UiKit.Core
             float titleHeight = DialogTitleHeight;
             Rect titleBar = new Rect(card.x, card.y, card.width, titleHeight);
             UiWidgets.DrawTitleBarBackground(titleBar, Mathf.Max(0f, UiTheme.DialogCornerRadius - 1f), false);
+            UiWidgets.DrawTitleBarDivider(card, titleBar.yMax);
 
             bool flushTop = UiTheme.Tokens.CaptionButtonsFlushTop;
             Rect closeRect;

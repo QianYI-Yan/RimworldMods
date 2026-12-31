@@ -398,14 +398,18 @@ namespace YourMod.UiKit.Styles.Win10
             float trackWidth = Mathf.Max(1f, rect.width - handleWidth);
             float centerY = rect.y + rect.height * 0.5f;
 
-            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
-            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool isMouseDrag = Event.current != null && Event.current.type == EventType.MouseDrag;
+            bool mouseDown = GUI.enabled && Event.current != null && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
+            if (!GUI.enabled && draggingSliderId == sliderId)
+            {
+                draggingSliderId = -1;
+            }
             if (mouseDown)
             {
                 draggingSliderId = sliderId;
             }
-            if (draggingSliderId == sliderId)
+            if (draggingSliderId == sliderId && Event.current != null)
             {
                 if (mouseDown || Event.current.type == EventType.MouseDrag)
                 {
@@ -469,14 +473,18 @@ namespace YourMod.UiKit.Styles.Win10
             Rect trackRect = new Rect(Round(rect.x + padX), Round(centerY - 1f), Mathf.Max(1f, Round(rect.width - padX * 2f)), 2f);
             float step = Mathf.Max(0.0001f, trackRect.width / (count - 1));
 
-            bool isMouseDrag = Event.current.type == EventType.MouseDrag;
-            bool mouseDown = Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
+            bool isMouseDrag = Event.current != null && Event.current.type == EventType.MouseDrag;
+            bool mouseDown = GUI.enabled && Event.current != null && Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(rect);
             bool consumed = false;
+            if (!GUI.enabled && draggingSliderId == sliderId)
+            {
+                draggingSliderId = -1;
+            }
             if (mouseDown)
             {
                 draggingSliderId = sliderId;
             }
-            if (draggingSliderId == sliderId)
+            if (draggingSliderId == sliderId && Event.current != null)
             {
                 if (mouseDown || Event.current.type == EventType.MouseDrag)
                 {

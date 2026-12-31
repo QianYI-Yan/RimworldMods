@@ -42,20 +42,31 @@ namespace YourMod.UiKit.Core
             UiSliderValueParser parser = null,
             float step = 0f)
         {
-            float inputWidth = rect.width >= 280f ? DefaultInputWidth : CompactInputWidth;
+            float inputWidth = rect.width >= 280f
+                ? DefaultInputWidth
+                : Mathf.Min(CompactInputWidth, Mathf.Max(42f, rect.width * 0.42f));
             Rect sliderRect = new Rect(rect.x, rect.y, Mathf.Max(12f, rect.width - inputWidth - InputGap), rect.height);
             Rect inputRect = new Rect(sliderRect.xMax + InputGap, rect.center.y - InputHeight * 0.5f, inputWidth, InputHeight);
 
             bool maxIsPositiveInf = float.IsPositiveInfinity(max);
             float sliderMin = float.IsFinite(min) ? min : 0f;
-            float sliderMax = maxIsPositiveInf
-                ? Mathf.Max(sliderMin + 1f, float.IsFinite(value) ? Mathf.Max(value, sliderMin + 100f) : sliderMin + 100f)
+            float finiteBound = maxIsPositiveInf
+                ? Mathf.Max(sliderMin + 100f, float.IsFinite(value) ? Mathf.Max(value * 1.25f, value + 25f) : sliderMin + 100f)
                 : (float.IsFinite(max) && max > sliderMin ? max : sliderMin + 1f);
+            float sliderMax = maxIsPositiveInf ? finiteBound + Mathf.Max(1f, (finiteBound - sliderMin) * 0.05f) : finiteBound;
             float sliderInputVal = maxIsPositiveInf && float.IsPositiveInfinity(value) ? sliderMax : value;
             float rawSliderValue = Slider(sliderRect, sliderInputVal, sliderMin, sliderMax, sliderId);
-            float sliderValue = maxIsPositiveInf && rawSliderValue >= sliderMax - 0.0001f
+            if (!maxIsPositiveInf && step > 0.0001f)
+            {
+                rawSliderValue = Mathf.Clamp(
+                    sliderMin + Mathf.Round((rawSliderValue - sliderMin) / step) * step,
+                    sliderMin,
+                    sliderMax);
+            }
+            bool snappedToInf = maxIsPositiveInf && rawSliderValue >= sliderMax - 0.0001f;
+            float sliderValue = snappedToInf
                 ? float.PositiveInfinity
-                : rawSliderValue;
+                : (maxIsPositiveInf ? Mathf.Min(rawSliderValue, finiteBound) : rawSliderValue);
             if (!SliderInputStates.TryGetValue(fieldId, out SliderInputState state))
             {
                 state = new SliderInputState();
