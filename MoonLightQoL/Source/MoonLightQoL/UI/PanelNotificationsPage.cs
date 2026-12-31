@@ -182,11 +182,17 @@ namespace MoonLightQoL.UI
 
         private void DrawNotificationCard(int cardIndex, Rect drawRect, Rect targetRect)
         {
-            float enabledT = UiAnim.Bool(201200 + cardIndex * 2, IsNotificationSubgroupEnabled(cardIndex), 18f);
+            bool subgroupEnabled = IsNotificationSubgroupEnabled(cardIndex);
+            float enabledT = UiAnim.Bool(201200 + cardIndex * 2, subgroupEnabled, 18f);
             UiWidgets.DrawCard(drawRect, UiTheme.SurfaceContainer);
+            bool prevEnabled = GUI.enabled;
             GUI.BeginGroup(drawRect);
             try
             {
+                if (!subgroupEnabled)
+                {
+                    GUI.enabled = false;
+                }
                 Rect card = UiFlowLayout.LocalContentRect(targetRect);
                 switch (cardIndex)
                 {
@@ -218,6 +224,7 @@ namespace MoonLightQoL.UI
             }
             finally
             {
+                GUI.enabled = prevEnabled;
                 GUI.EndGroup();
             }
         }
@@ -354,14 +361,29 @@ namespace MoonLightQoL.UI
                     toggleWidth,
                     32f);
                 int switchId = NotificationsSwitchBase + cardIndex * 200 + i * 4;
-                bool newValue = UiWidgets.ToggleSwitch(
-                    toggleRect,
-                    values[i],
-                    switchId,
-                    UiTheme.SurfaceContainerHigh,
-                    "MLQ.ToggleOn".Translate(),
-                    "MLQ.ToggleOff".Translate());
-                if (newValue != values[i])
+                bool subRowDisabled = cardIndex == NotificationCardGeneral && i > 0
+                    && MoonLightQoLMod.Settings != null && !MoonLightQoLMod.Settings.enableWindowsNotifications;
+                bool prevRowEnabled = GUI.enabled;
+                if (subRowDisabled)
+                {
+                    GUI.enabled = false;
+                }
+                bool newValue;
+                try
+                {
+                    newValue = UiWidgets.ToggleSwitch(
+                        toggleRect,
+                        values[i],
+                        switchId,
+                        UiTheme.SurfaceContainerHigh,
+                        "MLQ.ToggleOn".Translate(),
+                        "MLQ.ToggleOff".Translate());
+                }
+                finally
+                {
+                    GUI.enabled = prevRowEnabled;
+                }
+                if (!subRowDisabled && newValue != values[i])
                 {
                     SetNotificationToggleValue(cardIndex, i, newValue);
                 }

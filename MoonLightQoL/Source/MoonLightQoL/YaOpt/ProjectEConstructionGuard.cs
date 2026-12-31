@@ -74,9 +74,24 @@ namespace MoonLightQoL.YaOpt
                     return;
                 }
 
-                MethodInfo blueprintHasJob = FindMethod(typeof(WorkGiver_ConstructDeliverResourcesToBlueprints), "HasJobOnThing", 3, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                MethodInfo frameHasJob = FindMethod(typeof(WorkGiver_ConstructDeliverResourcesToFrames), "HasJobOnThing", 3, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                MethodInfo resourceDeliver = FindMethod(typeof(WorkGiver_ConstructDeliverResources), "ResourceDeliverJobFor", 4, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                MethodInfo blueprintHasJob = typeof(WorkGiver_ConstructDeliverResourcesToBlueprints).GetMethod(
+                    "HasJobOnThing",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                    null,
+                    new[] { typeof(Pawn), typeof(Thing), typeof(bool) },
+                    null);
+                MethodInfo frameHasJob = typeof(WorkGiver_ConstructDeliverResourcesToFrames).GetMethod(
+                    "HasJobOnThing",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                    null,
+                    new[] { typeof(Pawn), typeof(Thing), typeof(bool) },
+                    null);
+                MethodInfo resourceDeliver = typeof(WorkGiver_ConstructDeliverResources).GetMethod(
+                    "ResourceDeliverJobFor",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                    null,
+                    new[] { typeof(Pawn), typeof(IConstructible), typeof(bool), typeof(bool) },
+                    null);
                 if (blueprintHasJob == null || frameHasJob == null || resourceDeliver == null)
                 {
                     Degrade("Vanilla construction workgiver signatures changed");

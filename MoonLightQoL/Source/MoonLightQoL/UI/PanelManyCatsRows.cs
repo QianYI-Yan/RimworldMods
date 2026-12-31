@@ -480,7 +480,7 @@ namespace MoonLightQoL.UI
             if (UiWidgets.Button(addRect, ManyCatsText("MCT_RangeFinder_AddColor", true), false, animBase + 1))
             {
                 IList colors = ManyCatsBridge.GetRangeFinderColors(createIfNull: true);
-                if (colors != null)
+                if (colors != null && !colors.IsReadOnly && !colors.IsFixedSize && colors.Count < 64)
                 {
                     colors.Add(RangeFinderPalette[colors.Count % RangeFinderPalette.Length]);
                     ManyCatsBridge.MarkMainDirty();
@@ -490,7 +490,7 @@ namespace MoonLightQoL.UI
             if (UiWidgets.Button(resetRect, ManyCatsText("MCT_RangeFinder_ResetColors", true), false, animBase + 2))
             {
                 IList colors = ManyCatsBridge.GetRangeFinderColors();
-                if (colors != null && colors.Count > 0)
+                if (colors != null && !colors.IsReadOnly && !colors.IsFixedSize && colors.Count > 0)
                 {
                     colors.Clear();
                     ManyCatsBridge.MarkMainDirty();
@@ -526,10 +526,10 @@ namespace MoonLightQoL.UI
                 outline.a = 0.8f;
                 UiWidgets.DrawRoundedRectOutline(swatchRect, outline, swatchRadius, 1f, color);
 
-                float removeWidth = 72f;
-                float slidersX = swatchRect.xMax + 12f;
-                float slidersWidth = Mathf.Max(60f, colorRow.xMax - 16f - removeWidth - 8f - slidersX);
-                float eachWidth = Mathf.Max(20f, (slidersWidth - 16f) / 3f);
+                float removeWidth = Mathf.Min(72f, Mathf.Max(48f, colorRow.width * 0.16f));
+                float slidersX = swatchRect.xMax + 10f;
+                float slidersWidth = Mathf.Max(60f, colorRow.xMax - 12f - removeWidth - 8f - slidersX);
+                float eachWidth = Mathf.Max(20f, (slidersWidth - 12f) / 3f);
                 float changed = 0f;
                 for (int channel = 0; channel < 3; channel++)
                 {
@@ -558,15 +558,15 @@ namespace MoonLightQoL.UI
                         changed = 1f;
                     }
                 }
-                if (changed > 0f)
+                if (changed > 0f && !colorList.IsReadOnly)
                 {
                     color.a = 1f;
                     colorList[i] = color;
                     ManyCatsBridge.MarkMainDirty();
                 }
 
-                Rect removeRect = new Rect(colorRow.xMax - 16f - removeWidth, colorRow.y + (colorRow.height - 28f) * 0.5f, removeWidth, 28f);
-                if (UiWidgets.Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, 2800000 + i * 8 + 4))
+                Rect removeRect = new Rect(colorRow.xMax - 12f - removeWidth, colorRow.y + (colorRow.height - 28f) * 0.5f, removeWidth, 28f);
+                if (!colorList.IsReadOnly && !colorList.IsFixedSize && UiWidgets.Button(removeRect, ManyCatsText("MCT_RangeFinder_RemoveColor", true), false, 2800000 + i * 8 + 4))
                 {
                     colorList.RemoveAt(i);
                     i--;

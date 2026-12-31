@@ -839,17 +839,18 @@ namespace MoonLightQoL.UI
                 diff.SnapshotTotal,
                 diff.SkippedCount,
                 diff.AddedCount).ToString() + warning;
+            string expectedCaptureId = info.CaptureId;
             Find.WindowStack.Add(new Dialog_UiConfirm(
                 "MLQ.SnapshotMergeConfirmTitle".Translate(),
                 confirmText,
                 "MLQ.DialogConfirm".Translate(),
                 "MLQ.DialogCancel".Translate(),
-                ApplyImportedSnapshotFromPanel));
+                () => ApplyImportedSnapshotFromPanel(expectedCaptureId)));
         }
 
-        private void ApplyImportedSnapshotFromPanel()
+        private void ApplyImportedSnapshotFromPanel(string expectedCaptureId)
         {
-            if (!PolicySnapshotWorkflow.ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error))
+            if (!PolicySnapshotWorkflow.ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error, expectedCaptureId))
             {
                 SetPolicySnapshotStatus(error, true);
                 return;

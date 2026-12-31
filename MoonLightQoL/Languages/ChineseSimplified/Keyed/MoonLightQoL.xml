@@ -416,4 +416,10 @@
   <MLQ.YaOptDisableDoneReload>YaOpt 设置已更新，请重新加载存档生效。</MLQ.YaOptDisableDoneReload>
   <MLQ.YaOptDisableFailed>更新 YaOpt 设置失败。</MLQ.YaOptDisableFailed>
   <MLQ.SleepGizmoFollowGlobal>跟随全局</MLQ.SleepGizmoFollowGlobal>
+  <MLQ.WorkshopWorkbenchLogHardWarning>更新日志当前为 {0} UTF-8 字节（含结束符），已超过 {1} 字节上限；请精简后再上传。</MLQ.WorkshopWorkbenchLogHardWarning>
+  <MLQ.WorkshopWorkbenchDescSyncFailed>模组文件已提交，但工坊简介同步失败；请在确认页或 Steam 后台检查简介内容。</MLQ.WorkshopWorkbenchDescSyncFailed>
+  <MLQ.NboDisablingTypeRace>种族</MLQ.NboDisablingTypeRace>
+  <MLQ.NboDisablingTypeApparel>服装</MLQ.NboDisablingTypeApparel>
+  <MLQ.NboDisablingTypeHediff>健康状况</MLQ.NboDisablingTypeHediff>
+  <MLQ.NboDisablingTypeGene>基因</MLQ.NboDisablingTypeGene>
 </LanguageData>

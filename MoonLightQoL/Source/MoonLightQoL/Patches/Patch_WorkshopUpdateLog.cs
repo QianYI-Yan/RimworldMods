@@ -198,37 +198,52 @@ namespace MoonLightQoL.Patches
             ResetPending();
         }
 
+        private static string GetModDraftKey(ModMetaData mod)
+        {
+            if (mod == null)
+            {
+                return string.Empty;
+            }
+            PublishedFileId_t id = mod.GetPublishedFileId();
+            if (id != PublishedFileId_t.Invalid)
+            {
+                return id.m_PublishedFileId.ToString();
+            }
+            return mod.PackageIdPlayerFacing ?? mod.Name ?? string.Empty;
+        }
+
         private static void OpenWorkbench(ModMetaData mod, MoonLightQoLSettings settings)
         {
             if (Find.WindowStack == null)
             {
                 return;
             }
+            string key = GetModDraftKey(mod);
             Dialog_WorkshopWorkbench workbench = new Dialog_WorkshopWorkbench(
                 mod,
-                settings.workshopUpdateLogDraft ?? string.Empty,
-                settings.workshopUpdateLogSyncDescription,
+                settings.GetWorkshopDraftFor(key),
+                settings.GetWorkshopSyncFor(key),
                 settings.skipUploadWait);
             activeWorkbench = workbench;
             Find.WindowStack.Add(workbench);
         }
 
-        public static void PersistDraftAndSync(string draft, bool sync)
+        public static void PersistDraftAndSync(string draft, bool sync, ModMetaData mod = null)
         {
             MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
             if (settings == null)
             {
                 return;
             }
-            settings.workshopUpdateLogDraft = draft ?? string.Empty;
-            settings.workshopUpdateLogSyncDescription = sync;
+            string key = GetModDraftKey(mod ?? activeWorkbench?.TargetMod ?? pendingTargetMod);
+            settings.SetWorkshopDraftAndSyncFor(key, draft ?? string.Empty, sync);
             MoonLightQoLMod.Instance?.MarkSettingsDirty();
             MoonLightQoLMod.Instance?.SaveSettingsIfDirty();
         }
 
         public static void StartUpload(ModMetaData mod, string draft, bool syncDescription, string description)
         {
-            PersistDraftAndSync(draft, syncDescription);
+            PersistDraftAndSync(draft, syncDescription, mod);
             if (Workshop.CurStage != WorkshopInteractStage.None)
             {
                 activeWorkbench?.NotifyUploadFailure("UploadAlreadyInProgress".Translate());

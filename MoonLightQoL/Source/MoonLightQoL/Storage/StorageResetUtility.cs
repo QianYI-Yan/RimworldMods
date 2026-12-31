@@ -509,6 +509,10 @@ namespace MoonLightQoL.Storage
                 return false;
             }
             target.Settings.CopyFrom(template);
+            if (template.filter != null && template.filter.AllowedDefCount == 0)
+            {
+                Log.Message("[MoonLightQoL] Applied explicit empty default storage filter for " + target.DebugLabel + ".");
+            }
             return true;
         }
 

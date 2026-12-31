@@ -761,12 +761,24 @@ namespace MoonLightQoL.UI
             return typeName != "Gene" || ModsConfig.BiotechActive;
         }
 
+        private static string LocalizeNboDisablingTypeName(string typeName)
+        {
+            switch (typeName)
+            {
+                case "Race": return "MLQ.NboDisablingTypeRace".Translate();
+                case "Apparel": return "MLQ.NboDisablingTypeApparel".Translate();
+                case "Hediff": return "MLQ.NboDisablingTypeHediff".Translate();
+                case "Gene": return "MLQ.NboDisablingTypeGene".Translate();
+                default: return typeName ?? string.Empty;
+            }
+        }
+
         private float MeasureNboDisablingToggleHeight(int index, float width, out float labelWidth)
         {
             float innerWidth = Mathf.Max(40f, width - 24f);
             float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
             labelWidth = Mathf.Max(40f, innerWidth - toggleWidth - 12f);
-            string label = "MLQ.NboDisablingRow".Translate(NeedOverflowBridge.GetDisablingTypeName(index));
+            string label = "MLQ.NboDisablingRow".Translate(LocalizeNboDisablingTypeName(NeedOverflowBridge.GetDisablingTypeName(index)));
             float labelHeight = CalcWrappedHeight(label, labelWidth);
             return Mathf.Max(NboToggleRowHeight, 14f + labelHeight);
         }
@@ -792,7 +804,7 @@ namespace MoonLightQoL.UI
                 float innerX = row.x + 12f;
                 float innerWidth = Mathf.Max(40f, row.width - 24f);
                 float toggleWidth = UiWidgets.ToggleWidth(innerWidth);
-                string label = "MLQ.NboDisablingRow".Translate(NeedOverflowBridge.GetDisablingTypeName(i));
+                string label = "MLQ.NboDisablingRow".Translate(LocalizeNboDisablingTypeName(NeedOverflowBridge.GetDisablingTypeName(i)));
                 float labelHeight = CalcWrappedHeight(label, labelWidth);
                 float labelY = labelHeight <= 30f
                     ? row.y + 7f + (30f - labelHeight) * 0.5f

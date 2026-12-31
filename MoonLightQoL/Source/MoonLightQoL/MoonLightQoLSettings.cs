@@ -25,6 +25,45 @@ namespace MoonLightQoL
         public bool enableWorkshopUpdateLog = false;
         public string workshopUpdateLogDraft = string.Empty;
         public bool workshopUpdateLogSyncDescription = false;
+        public System.Collections.Generic.Dictionary<string, string> workshopUpdateLogDraftsById = new System.Collections.Generic.Dictionary<string, string>();
+        public System.Collections.Generic.Dictionary<string, bool> workshopUpdateLogSyncById = new System.Collections.Generic.Dictionary<string, bool>();
+
+        public string GetWorkshopDraftFor(string key)
+        {
+            if (!string.IsNullOrEmpty(key) && workshopUpdateLogDraftsById != null && workshopUpdateLogDraftsById.TryGetValue(key, out string draft))
+            {
+                return draft ?? string.Empty;
+            }
+            return workshopUpdateLogDraft ?? string.Empty;
+        }
+
+        public bool GetWorkshopSyncFor(string key)
+        {
+            if (!string.IsNullOrEmpty(key) && workshopUpdateLogSyncById != null && workshopUpdateLogSyncById.TryGetValue(key, out bool sync))
+            {
+                return sync;
+            }
+            return workshopUpdateLogSyncDescription;
+        }
+
+        public void SetWorkshopDraftAndSyncFor(string key, string draft, bool sync)
+        {
+            if (workshopUpdateLogDraftsById == null)
+            {
+                workshopUpdateLogDraftsById = new System.Collections.Generic.Dictionary<string, string>();
+            }
+            if (workshopUpdateLogSyncById == null)
+            {
+                workshopUpdateLogSyncById = new System.Collections.Generic.Dictionary<string, bool>();
+            }
+            if (!string.IsNullOrEmpty(key))
+            {
+                workshopUpdateLogDraftsById[key] = draft ?? string.Empty;
+                workshopUpdateLogSyncById[key] = sync;
+            }
+            workshopUpdateLogDraft = draft ?? string.Empty;
+            workshopUpdateLogSyncDescription = sync;
+        }
 
         // ── YAOPT 兼容小补丁 ──
         public bool yaoptCompatProjectEConstructionGuard = true;
@@ -207,6 +246,16 @@ namespace MoonLightQoL
             Scribe_Values.Look(ref enableWorkshopUpdateLog, "enableWorkshopUpdateLog", false);
             Scribe_Values.Look(ref workshopUpdateLogDraft, "workshopUpdateLogDraft", string.Empty);
             Scribe_Values.Look(ref workshopUpdateLogSyncDescription, "workshopUpdateLogSyncDescription", false);
+            Scribe_Collections.Look(ref workshopUpdateLogDraftsById, "workshopUpdateLogDraftsById", LookMode.Value, LookMode.Value);
+            Scribe_Collections.Look(ref workshopUpdateLogSyncById, "workshopUpdateLogSyncById", LookMode.Value, LookMode.Value);
+            if (workshopUpdateLogDraftsById == null)
+            {
+                workshopUpdateLogDraftsById = new System.Collections.Generic.Dictionary<string, string>();
+            }
+            if (workshopUpdateLogSyncById == null)
+            {
+                workshopUpdateLogSyncById = new System.Collections.Generic.Dictionary<string, bool>();
+            }
             Scribe_Values.Look(ref yaoptCompatProjectEConstructionGuard, "yaoptCompatProjectEConstructionGuard", true);
             Scribe_Values.Look(ref yaoptCompatReplaceStuffFrameCacheGuard, "yaoptCompatReplaceStuffFrameCacheGuard", true);
             Scribe_Values.Look(ref sleepQolSmartSchedule, "sleepQolSmartSchedule", true);

@@ -196,6 +196,16 @@ namespace MoonLightQoL.Notifications
             }
         }
 
+        private static volatile bool lastKnownGameFocused = true;
+
+        public static void UpdateFocusSnapshot()
+        {
+            if (WinRtToastNative.IsSupportedPlatform)
+            {
+                lastKnownGameFocused = WindowFocusHelper.IsGameWindowFocused();
+            }
+        }
+
         public static void CaptureLetter(Letter letter)
         {
             try
@@ -204,6 +214,7 @@ namespace MoonLightQoL.Notifications
                 {
                     return;
                 }
+                UpdateFocusSnapshot();
                 MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
                 if (settings == null || !settings.enableWindowsNotifications || !settings.enableLetterPush)
                 {
@@ -749,6 +760,11 @@ namespace MoonLightQoL.Notifications
         private static void EmitPayload(ToastPayload payload)
         {
             if (payload == null || !IsMasterSwitchEnabled())
+            {
+                return;
+            }
+            MoonLightQoLSettings settings = MoonLightQoLMod.Settings;
+            if (settings != null && settings.notifyOnlyWhenUnfocused && lastKnownGameFocused)
             {
                 return;
             }

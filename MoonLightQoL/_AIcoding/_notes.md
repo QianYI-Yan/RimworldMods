@@ -8,7 +8,7 @@
 | --- | --- |
 | 目录 | `MoonLightQoL/` |
 | Package ID | `yintx.deepseek.moonlightqol` |
-| 当前版本 | `0.7.19`（`AssemblyVersion 0.7.19.0`） |
+| 当前版本 | `0.7.20`（`AssemblyVersion 0.7.20.0`） |
 | 目标环境 | RimWorld `1.7`（Waylith / `net10.0` / `Krafs.Rimworld.Ref 1.7.5041` / `Lib.Harmony 2.4.3`） |
 | 构建脚本 | `MoonLightQoL\build.bat`（设 `MLQ_NO_PAUSE=1` 无暂停部署至游戏 `Mods\MoonLightQoL`） |
 | 工程约束 | `MoonLightQoL.csproj` 设 `<EnableDefaultItems>false</EnableDefaultItems>`，增删 `.cs` 必须手动登记 `<Compile Include>` |
@@ -17,7 +17,7 @@
 ## 项目硬底线（必须遵守）
 
 1. **只读零副作用**：启动、加载、打开面板、扫描/刷新、捕获基线等只读行为禁止修改方案数据库、储物设定、第三方 ModSettings 或存档数据。
-2. **无数据不覆盖**：默认值解析失败、来源为空、区域预设未知、共享组默认不明确时保持原样（no-op）并提示；严禁写入空筛选、猜测预设或 `EverStorable` 等替代值。
+2. **无数据不覆盖，显式空默认尊重并提示**：默认值解析失败、来源为空、区域预设未知、共享组默认不明确时保持原样（no-op）并提示；原版或模组明确声明的空默认筛选（`AllowedDefCount == 0`）尊重原版语义写入并明确告知玩家。
 3. **显式触发才写入**：仅在用户明确点击「插入所选/全部方案」「初始化储存设定」「确认修改 YAOPT/上传」或改动设置开关后才允许写入；多目标按目标隔离并保留回滚校验。
 4. **`UiKit/` 零业务依赖**：所有跨页可复用控件、导航、折叠卡、弹窗底盘、菜单、滑条输入框与 Tooltip 必须放进 `Source/MoonLightQoL/UiKit/`，严禁引用任何业务命名空间。
 5. **文档与 `About.xml` 底线**：`About/About.xml` 的 `<description>` 严格面向 Steam 玩家（≤ 2,500 字符），严禁堆版本流水账、内部类名与 Harmony 补丁名；`README.md` 保持精炼并与当前代码一致。

@@ -687,6 +687,7 @@ namespace MoonLightQoL.UI
                 }
             }
 
+            UiWidgets.FlushPendingFocusBlur();
             string focusedControl = GUI.GetNameOfFocusedControl();
             textFieldFocused = focusedControl != null && focusedControl.StartsWith("UiTextField");
             if (textFieldFocused)

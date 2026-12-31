@@ -311,11 +311,16 @@ namespace MoonLightQoL.UiKit.Core
                                     state.LastCursorIndex = cursorIdx;
                                     state.LastTextLength = len;
                                     float lineHeight = Mathf.Max(16f, Text.LineHeight);
-                                    float cursorY = style.CalcHeight(
-                                        new GUIContent(result != null && cursorIdx > 0
-                                            ? result.Substring(0, Mathf.Clamp(cursorIdx, 0, result.Length))
-                                            : string.Empty),
-                                        textWidth) - lineHeight;
+                                    string prefix = result != null && cursorIdx > 0
+                                        ? result.Substring(0, Mathf.Clamp(cursorIdx, 0, result.Length))
+                                        : string.Empty;
+                                    // GUIStyle.CalcHeight 会忽略尾随换行，追加占位空格补足新行高度。
+                                    if (prefix.EndsWith("\n", StringComparison.Ordinal))
+                                    {
+                                        prefix += " ";
+                                    }
+                                    MultilineMeasureContent.text = prefix;
+                                    float cursorY = style.CalcHeight(MultilineMeasureContent, textWidth) - lineHeight;
                                     cursorY = Mathf.Max(0f, cursorY);
                                     if (cursorY < scroll.y)
                                     {

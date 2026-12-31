@@ -97,6 +97,7 @@ namespace MoonLightQoL
             // 储存目标缓存只在一个渲染帧内复用，帧首清理避免长期持有地图对象。
             StorageResetUtility.ClearCache();
             SleepQoLManager.GameComponentUpdate();
+            MoonLightQoL.Notifications.NotificationCenter.UpdateFocusSnapshot();
         }
 
         public override void GameComponentTick()

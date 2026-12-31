@@ -231,6 +231,13 @@ namespace MoonLightQoL.UI
         {
             string query = manyCatsSearchQuery ?? string.Empty;
             object language = LanguageDatabase.activeLanguage;
+            if (!ReferenceEquals(manyCatsSearchLanguage, language))
+            {
+                manyCatsLabelCache.Clear();
+                manyCatsTooltipCache.Clear();
+                Array.Clear(manyCatsSearchTabHeaders, 0, manyCatsSearchTabHeaders.Length);
+                manyCatsSearchRows = null;
+            }
             if (manyCatsSearchRows != null
                 && string.Equals(manyCatsSearchCachedQuery, query, StringComparison.Ordinal)
                 && ReferenceEquals(manyCatsSearchLanguage, language))

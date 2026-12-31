@@ -46,6 +46,10 @@ namespace MoonLightQoL.Patches
             {
                 return true;
             }
+            if (Find.UIRoot != null && Find.UIRoot.screenshotMode != null && Find.UIRoot.screenshotMode.FiltersCurrentEvent)
+            {
+                return true;
+            }
             WindowStack stack = Find.WindowStack;
             if (stack == null)
             {
@@ -63,7 +67,7 @@ namespace MoonLightQoL.Patches
                 {
                     return true;
                 }
-                if (window.layer == WindowLayer.GameUI && window is MainTabWindow && !(window is MainTabWindow_Inspect))
+                if (window.layer == WindowLayer.GameUI && !(window is MainTabWindow_Inspect))
                 {
                     return true;
                 }

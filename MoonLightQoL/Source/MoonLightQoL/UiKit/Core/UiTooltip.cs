@@ -223,7 +223,7 @@ namespace MoonLightQoL.UiKit.Core
 
         private static void DrawChannel(Channel channel, Rect bounds, bool useImmediateOverlayWindow = false)
         {
-            if (Event.current == null)
+            if (Event.current == null || !UiAnim.IsRepaint)
             {
                 return;
             }
@@ -283,7 +283,7 @@ namespace MoonLightQoL.UiKit.Core
                 tipHeight = textHeight + padding * 2f;
             }
             string tipText = channel.DisplayText;
-            float maxTipHeight = Mathf.Max(120f, Mathf.Min(bounds.height - 8f, Verse.UI.screenHeight - 24f));
+            float maxTipHeight = Mathf.Max(40f, Mathf.Min(bounds.height - 8f, Verse.UI.screenHeight - 24f));
             if (tipHeight > maxTipHeight)
             {
                 tipHeight = maxTipHeight;
@@ -309,31 +309,7 @@ namespace MoonLightQoL.UiKit.Core
             x = Mathf.Clamp(x, bounds.x + 4f, Mathf.Max(bounds.x + 4f, bounds.xMax - tipWidth - 4f));
             y = Mathf.Clamp(y, bounds.y + 4f, Mathf.Max(bounds.y + 4f, bounds.yMax - tipHeight - 4f));
             Rect tipRect = new Rect(Mathf.Round(x), Mathf.Round(y), tipWidth, tipHeight);
-
-            if (useImmediateOverlayWindow && Find.WindowStack != null)
-            {
-                float alpha = shownAlpha;
-                string drawText = tipText;
-                float drawTextW = textWidth;
-                float drawTextH = textHeight;
-                float drawPad = padding;
-                Find.WindowStack.ImmediateWindow(
-                    OverlayImmediateWindowId,
-                    tipRect,
-                    WindowLayer.Super,
-                    () => DrawTooltipVisuals(
-                        new Rect(0f, 0f, tipRect.width, tipRect.height),
-                        T,
-                        alpha,
-                        drawText,
-                        drawTextW,
-                        drawTextH,
-                        drawPad),
-                    doBackground: false,
-                    absorbInputAroundWindow: false,
-                    shadowAlpha: 0f);
-                return;
-            }
+            // Overlay 通道已在 UIRootOnGUI Priority.Last Postfix（窗口栈之后）执行，直接同帧绘制可消除 ImmediateWindow 晚一帧延迟与残影。
             DrawTooltipVisuals(tipRect, T, shownAlpha, tipText, textWidth, textHeight, padding);
         }
 

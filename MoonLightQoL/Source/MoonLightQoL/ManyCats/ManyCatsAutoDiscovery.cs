@@ -82,7 +82,11 @@ namespace MoonLightQoL.ManyCats
             for (int i = 0; i < fields.Length; i++)
             {
                 FieldInfo field = fields[i];
-                if (field == null || field.IsStatic || field.IsLiteral || field.IsInitOnly)
+                if (field == null || field.IsStatic || field.IsLiteral || field.IsInitOnly || field.IsDefined(typeof(NonSerializedAttribute), false))
+                {
+                    continue;
+                }
+                if (field.IsDefined(typeof(UnsavedAttribute), true))
                 {
                     continue;
                 }

@@ -365,6 +365,11 @@ namespace MoonLightQoL.Policies
                 PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(false, null);
                 return;
             }
+            bool oldFromImported = baselineFromImportedSnapshot;
+            bool oldOriginLegacy = baselineOriginLegacy;
+            bool oldHasBaseline = hasPolicyBaseline;
+            Dictionary<PolicyCategory, List<PolicyTemplateSource>> oldTemplates =
+                new Dictionary<PolicyCategory, List<PolicyTemplateSource>>(baselineTemplates);
             baselineFromImportedSnapshot = false;
             baselineOriginLegacy = false;
             baselineTemplates.Clear();
@@ -380,7 +385,15 @@ namespace MoonLightQoL.Policies
                 snapshotSaved = SaveNewGameSnapshot(PolicySnapshotWorkflow.EnsureCaptureId(), out snapshotError);
                 if (!snapshotSaved)
                 {
-                    Log.Warning("[MoonLightQoL] New-game policy snapshot capture failed; treating this capture as failed: " + snapshotError);
+                    baselineTemplates.Clear();
+                    foreach (KeyValuePair<PolicyCategory, List<PolicyTemplateSource>> pair in oldTemplates)
+                    {
+                        baselineTemplates[pair.Key] = pair.Value;
+                    }
+                    baselineFromImportedSnapshot = oldFromImported;
+                    baselineOriginLegacy = oldOriginLegacy;
+                    hasPolicyBaseline = oldHasBaseline;
+                    Log.Warning("[MoonLightQoL] New-game policy snapshot capture failed; rolled back in-memory baseline: " + snapshotError);
                 }
             }
             PolicySnapshotWorkflow.NotifyNewGameCaptureFinished(hasPolicyBaseline && snapshotSaved, snapshotError);
@@ -908,9 +921,21 @@ namespace MoonLightQoL.Policies
 
         public static bool MergeNewGameSnapshot(out PolicySnapshotMergeResult result, out PolicySnapshotInfo info)
         {
+            return MergeNewGameSnapshot(out result, out info, null);
+        }
+
+        public static bool MergeNewGameSnapshot(out PolicySnapshotMergeResult result, out PolicySnapshotInfo info, string expectedCaptureId)
+        {
             result = null;
             if (!TryLoadNewGameSnapshot(out PolicyNewGameSnapshot snapshot, out info))
             {
+                return false;
+            }
+            if (!string.IsNullOrEmpty(expectedCaptureId)
+                && !string.Equals(info.CaptureId, expectedCaptureId, StringComparison.Ordinal))
+            {
+                Log.Warning("[MoonLightQoL] Aborted policy snapshot merge because snapshot changed since preview (expected "
+                    + expectedCaptureId + ", got " + (info.CaptureId ?? "null") + ").");
                 return false;
             }
             if (!TryBuildSnapshotMergePlan(snapshot, out SnapshotMergePlan plan))

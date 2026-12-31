@@ -259,9 +259,11 @@ namespace MoonLightQoL.UI
             phase = WorkbenchPhase.Compose;
         }
 
+        public ModMetaData TargetMod => mod;
+
         private void PersistDraft()
         {
-            WorkshopUpdateLogGuard.PersistDraftAndSync(draft ?? string.Empty, syncDescription);
+            WorkshopUpdateLogGuard.PersistDraftAndSync(draft ?? string.Empty, syncDescription, mod);
         }
 
         private void BeginUpload()
@@ -581,13 +583,18 @@ namespace MoonLightQoL.UI
             float y = card.y + CardPad;
 
             int count = MeasureSteamUtf8Bytes(draft);
+            bool logOverLimit = count > MoonLightQoLSettings.WorkshopDescriptionHardLimit;
             string countText = "MLQ.WorkshopWorkbenchChangelogCount".Translate(count);
             float badgeWidth = UiWidgets.BadgeWidth(countText, 7f);
             Rect clearRect = new Rect(card.xMax - CardPad - 54f, y, 54f, 26f);
             Rect badgeRect = new Rect(clearRect.x - 8f - badgeWidth, y + 2f, badgeWidth, 22f);
             float titleWidth = Mathf.Max(40f, badgeRect.x - innerX - 8f);
             UiText.DrawLabelEllipsized(new Rect(innerX, y, titleWidth, 26f), "MLQ.WorkshopWorkbenchChangelogTitle".Translate(), UiTheme.OnSurface, TextAnchor.MiddleLeft, GameFont.Small);
-            UiWidgets.Badge(badgeRect, countText, UiTheme.SurfaceContainerHighest, UiTheme.OnSurfaceVariant);
+            UiWidgets.Badge(
+                badgeRect,
+                countText,
+                logOverLimit ? UiTheme.Error : UiTheme.SurfaceContainerHighest,
+                logOverLimit ? UiTheme.OnError : UiTheme.OnSurfaceVariant);
             if (UiWidgets.MiniButton(clearRect, "MLQ.WorkshopWorkbenchClear".Translate(), !string.IsNullOrEmpty(draft), DialogAnimBase + 5))
             {
                 draft = string.Empty;
@@ -598,8 +605,17 @@ namespace MoonLightQoL.UI
                 new Rect(innerX, y, innerWidth, LogAreaHeight),
                 draft,
                 LogFieldId,
-                true,
+                !logOverLimit,
                 "MLQ.WorkshopLogFieldHint".Translate()) ?? string.Empty;
+            if (logOverLimit)
+            {
+                UiText.DrawLabelEllipsized(
+                    new Rect(innerX, y + LogAreaHeight + 2f, innerWidth, 18f),
+                    "MLQ.WorkshopWorkbenchLogHardWarning".Translate(count, MoonLightQoLSettings.WorkshopDescriptionHardLimit),
+                    UiTheme.Error,
+                    TextAnchor.MiddleLeft,
+                    GameFont.Tiny);
+            }
             if (initialFocusPending)
             {
                 GUI.FocusControl(UiWidgets.TextFieldControlName(LogFieldId));
@@ -831,7 +847,14 @@ namespace MoonLightQoL.UI
             y += descHeight + 10f;
             UiText.DrawLabelEllipsized(new Rect(x, y, w, 20f), BuildMetaLine(), UiTheme.OnSurfaceVariant, TextAnchor.MiddleLeft, GameFont.Tiny);
             y += 24f;
-            UiText.DrawWrappedCaption(new Rect(x, y, w, 34f), "MLQ.WorkshopWorkbenchCompletedHint".Translate());
+            string hintText = descriptionSyncFailed
+                ? "MLQ.WorkshopWorkbenchDescSyncFailed".Translate()
+                : "MLQ.WorkshopWorkbenchCompletedHint".Translate();
+            UiText.DrawWrappedText(
+                new Rect(x, y, w, 34f),
+                hintText,
+                descriptionSyncFailed ? UiTheme.Error : UiTheme.OnSurfaceVariant,
+                GameFont.Tiny);
         }
 
         private void DrawFailedBody(Rect contentRect)

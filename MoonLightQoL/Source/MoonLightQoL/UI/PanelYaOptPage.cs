@@ -341,6 +341,9 @@ namespace MoonLightQoL.UI
                 }
                 MoonLightQoLMod.Instance?.MarkSettingsDirty();
                 MoonLightQoLMod.Instance?.SaveSettings();
+                settingEnabled = newValue;
+                yaOptDiagCache.Clear();
+                yaOptDiagCacheUntilUnscaledTime = 0f;
             }
 
             string statusText = BuildYaOptGuardStatusText(modDetected, state, settingEnabled, detail, out Color statusColor);

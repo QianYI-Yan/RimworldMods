@@ -672,11 +672,11 @@ namespace MoonLightQoL.Policies
             }
         }
 
-        public static bool ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error)
+        public static bool ApplyCachedSnapshot(out PolicySnapshotMergeResult result, out string error, string expectedCaptureId = null)
         {
             result = null;
             error = null;
-            if (!PolicyRegenerator.MergeNewGameSnapshot(out result, out _))
+            if (!PolicyRegenerator.MergeNewGameSnapshot(out result, out _, expectedCaptureId))
             {
                 error = "MLQ.SnapshotImportFailed".Translate();
                 return false;

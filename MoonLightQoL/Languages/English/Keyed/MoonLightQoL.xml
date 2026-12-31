@@ -416,4 +416,10 @@
   <MLQ.YaOptDisableDoneReload>YaOpt settings updated. Reload a save to apply.</MLQ.YaOptDisableDoneReload>
   <MLQ.YaOptDisableFailed>Could not update YaOpt settings.</MLQ.YaOptDisableFailed>
   <MLQ.SleepGizmoFollowGlobal>Follow global</MLQ.SleepGizmoFollowGlobal>
+  <MLQ.WorkshopWorkbenchLogHardWarning>The change note is {0} UTF-8 bytes (incl. NUL), exceeding the {1}-byte limit. Trim it before uploading.</MLQ.WorkshopWorkbenchLogHardWarning>
+  <MLQ.WorkshopWorkbenchDescSyncFailed>Mod files were submitted, but syncing the Workshop description failed. Check the description on Steam.</MLQ.WorkshopWorkbenchDescSyncFailed>
+  <MLQ.NboDisablingTypeRace>Race</MLQ.NboDisablingTypeRace>
+  <MLQ.NboDisablingTypeApparel>Apparel</MLQ.NboDisablingTypeApparel>
+  <MLQ.NboDisablingTypeHediff>Hediff</MLQ.NboDisablingTypeHediff>
+  <MLQ.NboDisablingTypeGene>Gene</MLQ.NboDisablingTypeGene>
 </LanguageData>

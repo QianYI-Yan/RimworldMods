@@ -89,15 +89,25 @@ namespace MoonLightQoL.ManyCats
             EnsureLoaded();
         }
 
+        private static float lastTypeLookupAttemptRealtime = -10f;
+
         private static void EnsureLoaded()
         {
             if (!typeLookupDone)
             {
-                typeLookupDone = true;
-                mainModType = FindType("ManyCatsToolbox.ManyCatsToolboxMod");
-                mainSettingsType = FindType("ManyCatsToolbox.ManyCatsToolboxSettings");
-                maintenanceModType = FindType("ManyCatsToolbox.Maintenance.MaintenanceMod");
-                maintenanceSettingsType = FindType("ManyCatsToolbox.Maintenance.MaintenanceSettings");
+                float now = UnityEngine.Time.realtimeSinceStartup;
+                if (now - lastTypeLookupAttemptRealtime >= 2f)
+                {
+                    lastTypeLookupAttemptRealtime = now;
+                    mainModType = FindType("ManyCatsToolbox.ManyCatsToolboxMod");
+                    mainSettingsType = FindType("ManyCatsToolbox.ManyCatsToolboxSettings");
+                    maintenanceModType = FindType("ManyCatsToolbox.Maintenance.MaintenanceMod");
+                    maintenanceSettingsType = FindType("ManyCatsToolbox.Maintenance.MaintenanceSettings");
+                    if (mainModType != null || maintenanceModType != null)
+                    {
+                        typeLookupDone = true;
+                    }
+                }
             }
             if (mainModType != null)
             {
@@ -153,7 +163,10 @@ namespace MoonLightQoL.ManyCats
             {
                 found = null;
             }
-            typeCache[fullName] = found;
+            if (found != null)
+            {
+                typeCache[fullName] = found;
+            }
             return found;
         }
 
